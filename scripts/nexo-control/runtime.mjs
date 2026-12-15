@@ -23,7 +23,7 @@ export function fixture() {
   const owner = "owner@example.invalid";
   const state = {
     owner, active: owner, effective: owner, props: new Map([["NEXO_OWNER_EMAIL", owner]]),
-    locked: false, created: 0, reads: 0,
+    locked: false, created: 0, reads: 0, writes: 0,
     file: {
       ownedByMe: true, shared: false, trashed: false,
       mimeType: "application/vnd.google-apps.spreadsheet",
@@ -64,6 +64,26 @@ export function fixture() {
         state.id = randomUUID();
         if (state.timeout) throw new Error("Tiempo agotado");
         return { spreadsheetId: state.id };
+      },
+      batchUpdate: ({ requests }, id) => {
+        assert.ok(state.locked);
+        assert.equal(id, state.id);
+        const next = structuredClone(state.book);
+        for (const { appendCells, updateCells } of requests) {
+          const request = appendCells ?? updateCells;
+          const sheetId = appendCells ? request.sheetId : request.start.sheetId;
+          const grid = next.sheets.find(s => s.properties.sheetId === sheetId).data[0].rowData;
+          assert.equal(request.fields, "userEnteredValue");
+          if (appendCells) grid.push(...structuredClone(request.rows));
+          else {
+            assert.equal(request.start.columnIndex, 0);
+            assert.ok(request.start.rowIndex > 0 && request.start.rowIndex < grid.length);
+            grid[request.start.rowIndex] = structuredClone(request.rows[0]);
+          }
+        }
+        if (state.rejectBatch) throw new Error("Lote rechazado");
+        state.book = next;
+        state.writes++;
       },
       get: id => {
         assert.ok(state.locked);

@@ -4,7 +4,7 @@ El POS sigue operativo durante la transición. Cada avance parte de la última r
 
 | Orden | Entrega y criterio de salida |
 | --- | --- |
-| 1 | NEXO Control privado y NEXO Access API separado. Libro de 16 tablas, validación de relaciones, aislamiento, auditoría y catálogo inicial modificable. En curso. |
+| 1 | NEXO Control privado y NEXO Access API separado. Libro de 16 tablas, validación de relaciones, aislamiento, auditoría y catálogo inicial modificable. Estructura y validación listas. Falta el catálogo. |
 | 2 | Panel privado de negocios, propietarios, usuarios, planes, matriz de módulos, límites, pruebas, pagos, renovaciones, vendedores, comisiones y estados de autorización fiscal. |
 | 3 | Gestión de empleados, invitaciones, roles y permisos por negocio. El propietario ocupa una plaza y elige a quién conservar al reducir cupos. Suspensión y vencimiento conservan historial y exportación para el propietario autenticado. |
 | 4 | Verificar identidad con tokens auténticos. Licencias firmadas por identidad, negocio, dispositivo y versión. Renovar cada 24 h, sin conexión hasta 7 días o el vencimiento, lo que suceda antes. Verificar permisos en interfaz, servicios y motores. |

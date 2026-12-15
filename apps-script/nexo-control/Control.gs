@@ -41,6 +41,7 @@ function withControl_(initialize, operation) {
     if (versions.length !== 1 || versions[0].version !== "1") {
       throw new Error("Versión de Control incompatible");
     }
+    validateControl_(schema, book.tables);
     return operation({ ...book, schema, adminId, created });
   } finally {
     lock.releaseLock();

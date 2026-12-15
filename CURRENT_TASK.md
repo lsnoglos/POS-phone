@@ -1,7 +1,5 @@
-# Fase 1 · Base administrativa
+# Fase 1 · Catálogo comercial
 
-Último avance en `feature/nexo-control-01-base`. La inicialización y los controles de acceso están disponibles en [apps-script](apps-script/README.md).
+Último avance en `feature/nexo-control-02-integridad`. El almacenamiento privado ya valida el estado completo y escribe cambios junto a la auditoría. Partir de esta rama para sembrar planes y módulos una sola vez, conservar ajustes y separar la contratación de la disponibilidad técnica.
 
-El siguiente avance debe partir de esta rama. Validar tipos, claves, relaciones y alcance del negocio en lectura y escritura. Agrupar las modificaciones y su auditoría en una sola operación. Después, inicializar planes y módulos sin sobrescribir personalizaciones.
-
-Ejecutar `node --test scripts/nexo-control/*.test.mjs` antes de publicar. Conservar la separación de proyectos, la cuenta del propietario en propiedades privadas y la API de clientes cerrada.
+Ejecutar `node --test scripts/nexo-control/*.test.mjs`. No conectar aún los clientes al libro. Los comandos internos de [Repository.gs](apps-script/nexo-control/Repository.gs) no constituyen una interfaz pública.

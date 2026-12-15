@@ -12,3 +12,11 @@
 El propietario de NEXO se identifica por la sesión de Google y la configuración privada. ADMINISTRADORES conserva la referencia de auditoría. USUARIOS representa personas y MEMBRESIAS las vincula con NEGOCIOS. Los vendedores tienen su propia relación y no reciben acceso administrativo. El correo es información de contacto.
 
 La inicialización comprueba la privacidad, estructura, administrador y versión. El bloqueo abarca todo el proyecto Control y no protege ediciones directas de Sheets ni operaciones de otros proyectos. Evitar ediciones manuales y mantener el libro sin compartir. Las cadenas se guardan literalmente y se rechazan fórmulas al leer.
+
+## Integridad y concurrencia
+
+Cada operación pasa por `withControl_`. El escritor privado prepara cambios con `insertControl_` o `reviseControl_` y los entrega a `commitControl_` bajo el mismo bloqueo. Una revisión obsoleta detiene el lote. El ámbito es un UUID de negocio o null para el catálogo global. El lector `businessRecords_` filtra por negocio y proyecta solo los datos de contacto de sus miembros.
+
+Se comprueban tipos, claves únicas, referencias, pertenencia, un propietario activo como miembro y una suscripción por negocio. Los estados y fechas permiten mantener registros vencidos. Los cambios del catálogo y los datos de negocio usan lotes separados. Cada lote se valida primero en memoria y se aplica en una llamada a [spreadsheets.batchUpdate](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/batchUpdate) junto con los eventos de auditoría. Cada evento registra actor, fecha, entidad, operación y nombres de campos, sin valores sensibles.
+
+No se ofrece borrado, edición de pagos o de eventos ni vinculación manual de identidades externas. El historial de la hoja no constituye un archivo fiscal inalterable. El control de revisiones presupone un solo escritor y el volumen inicial de una administración pequeña. Reevaluar la lectura completa al crecer la auditoría.

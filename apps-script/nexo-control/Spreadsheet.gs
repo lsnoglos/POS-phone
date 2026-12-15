@@ -92,3 +92,26 @@ function readControlBook_(id, schema) {
   }
   return { id, tables, sheetIds };
 }
+
+// Send edits, inserts and audit rows together. Never clear or rewrite entire sheets.
+function persistControl_(book, tables, edits) {
+  const requests = edits.map(({ table, position, row }) => ({
+    updateCells: {
+      start: { sheetId: book.sheetIds[table], rowIndex: position + 1, columnIndex: 0 },
+      rows: [rowData_(Object.keys(book.schema[table]), row)],
+      fields: "userEnteredValue",
+    },
+  }));
+  for (const [table, rows] of Object.entries(tables)) {
+    const added = rows.slice(book.tables[table].length);
+    if (!added.length) continue;
+    const columns = Object.keys(book.schema[table]);
+    requests.push({ appendCells: {
+      sheetId: book.sheetIds[table],
+      rows: added.map(row => rowData_(columns, row)),
+      fields: "userEnteredValue",
+    } });
+  }
+  requirePrivateBook_(book.id);
+  Sheets.Spreadsheets.batchUpdate({ requests }, book.id);
+}
