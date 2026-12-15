@@ -34,3 +34,7 @@ El registro de contacto crea un usuario pendiente. No inicia sesión ni vincula 
 La proyección administrativa utiliza el día local de Managua con fecha final inclusiva. Una prueba predeterminada nunca se extiende más allá del contrato. Un valor nulo de precio o límite hereda el del plan. Cero es un precio válido. Las funciones pueden heredarse, incluirse o excluirse para cada negocio.
 
 La matriz devuelve una columna por módulo y una fila por negocio. Calcula contratación, disponibilidad técnica y habilitación administrativa. Al superar las plazas marca la necesidad de selección sin suspender empleados. El propietario ocupa una plaza. La proyección no emite licencias ni decide permisos de usuario. NEXO Fiscal permanece bloqueado. El tope de cajas simultáneas es uno mientras esté vigente el contrato y cero si está bloqueado.
+
+## Panel privado
+
+El acceso web de Apps Script pasa por la misma comprobación de cuenta, administrador activo, libro privado y esquema que cada función posterior. Las plantillas locales no incluyen datos del usuario. El cliente solicita un resumen por sesión y los detalles de un solo negocio al abrirlo. Inserta los valores como texto, conserva las revisiones y bloquea envíos repetidos mientras guarda. No persiste la sesión ni los datos en el navegador.

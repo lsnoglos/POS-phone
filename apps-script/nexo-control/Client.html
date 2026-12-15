@@ -1,0 +1,147 @@
+<script>
+"use strict";
+const find = id => document.getElementById(id);
+const main = find("main"), editor = find("editor"), pages = new Map();
+let data, selected, busy = false, section = "Negocios";
+
+function el(tag, props = {}, ...parts) {
+  const node = document.createElement(tag);
+  const { value, ...attributes } = props;
+  for (const [key, setting] of Object.entries(attributes)) {
+    if (key.startsWith("aria-")) node.setAttribute(key, setting);
+    else node[key] = setting;
+  }
+  for (const part of parts.flat()) if (part != null) node.append(part);
+  if (value != null) node.value = String(value);
+  return node;
+}
+const box = (className, ...parts) => el("div", { className }, ...parts);
+const btn = (label, onclick, className = "") => el("button", { type: "button", className, onclick }, label);
+const title = (name, caption, action) => box("title", box("", el("h1", {}, name), el("p", {}, caption)), action);
+const empty = (name, hint, action) => box("empty", el("h2", {}, name), el("p", {}, hint), action);
+const input = (label, name, value, opts = {}, css = "") =>
+  el("label", { className: css }, label, el("input", { name, value, required: true, maxLength: 254, ...opts }));
+const select = (name, choices, value, opts = {}) =>
+  el("select", { name, value, required: true, ...opts },
+    choices.map(([id, label]) => el("option", { value: id }, label)));
+const field = (label, control, css = "") => el("label", { className: css }, label, control);
+const currency = value => "C$" + (value / 100).toLocaleString("es-NI", { minimumFractionDigits: 2 });
+const dateText = iso => iso ? iso.slice(0, 10).split("-").reverse().join("/") : "—";
+const day = () => data.matriz.fecha;
+const user = id => data.usuarios.find(u => u.id === id);
+const business = id => data.matriz.filas.find(b => b.negocio_id === id);
+const statusLabel = {
+  activa:"Activa", activo:"Activo", suspendida:"Suspendida", suspendido:"Suspendido",
+  vencida:"Vencida", prueba:"En prueba", pendiente:"Pendiente", invitado:"Invitado",
+};
+const badge = state => el("span", { className: "badge " + state }, statusLabel[state] || state);
+function table(headers, rows, className = "directory") {
+  return box("scroll", el("table", { className },
+    el("thead", {}, el("tr", {}, headers.map(h => el("th", { scope:"col" }, h)))),
+    el("tbody", {}, rows.map(row => el("tr", {}, row.map((item, i) => {
+      const cell = el("td", {}, item);
+      if (i && headers[i]) cell.dataset.label = headers[i];
+      return cell;
+    }))))));
+}
+function rpc(method, ...args) {
+  return new Promise((resolve, reject) => {
+    google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[method](...args);
+  });
+}
+function announce(message, style = "success") {
+  find("message").replaceChildren(...(message ? [box("line note " + style,
+    el("span", {}, message), btn("Cerrar", () => announce(""), "link"))] : []));
+}
+async function run(task) {
+  if (busy) return;
+  busy = true;
+  const submit = editor.querySelector("button[type=submit]");
+  if (submit) submit.textContent = "Guardando…";
+  const blocks = [main, find("nav"), find("refresh"), editor];
+  blocks.forEach(area => { area.inert = true; });
+  find("progress").hidden = false;
+  try {
+    await task();
+  } catch (error) {
+    const text = error.message || "No se pudo completar la operación. Actualice los datos antes de reintentar.";
+    if (editor.open) editor.querySelector('[role="alert"]').textContent = text;
+    else announce(text, "error");
+  } finally {
+    busy = false;
+    blocks.forEach(area => { area.inert = false; });
+    if (submit) submit.textContent = submit.dataset.caption;
+    find("progress").hidden = true;
+  }
+}
+
+function edit(name, body, onSave, caption = "Guardar cambios", wide = false) {
+  const submit = el("button", { type:"submit", className:"primary" }, caption);
+  submit.dataset.caption = caption;
+  const error = box("error note");
+  error.setAttribute("role", "alert");
+  const form = el("form", {},
+    box("line", el("h2", { id:"dialog-title" }, name)),
+    box("body stack", body), error,
+    box("foot", btn("Cancelar", () => editor.close()), submit));
+  form.onsubmit = event => {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(form));
+    run(async () => {
+      error.textContent = "";
+      const next = await onSave(values, form);
+      editor.close();
+      await reload("Cambios guardados.", next);
+    });
+  };
+  editor.className = wide ? "wide" : "";
+  editor.replaceChildren(form);
+  if (!editor.open) editor.showModal();
+}
+
+function navigate(name, detail = null) {
+  section = name;
+  selected = detail;
+  announce("");
+  render();
+  window.scrollTo(0, 0);
+}
+function render() {
+  const nav = find("nav");
+  for (const item of nav.children) {
+    if (item.textContent === section) item.setAttribute("aria-current", "page");
+    else item.removeAttribute("aria-current");
+  }
+  if (selected) showBusiness();
+  else pages.get(section)();
+}
+async function reload(message = "", next) {
+  try {
+    data = await rpc("obtenerPanelControl");
+    if (next && next.section) section = next.section;
+    const id = next && next.id || (selected && selected.NEGOCIOS[0].id);
+    selected = id ? await rpc("obtenerNegocioControl", id) : null;
+    render();
+    announce(message);
+    if (next && next.continueWith) newBusiness(next.continueWith);
+  } catch (error) {
+    data = null;
+    selected = null;
+    main.replaceChildren(empty("Datos no disponibles",
+      message ? "El cambio se guardó. Actualice para ver el resultado." : "Revise la sesión y la instalación de NEXO Control.",
+      btn("Volver a cargar", () => run(() => reload()))));
+    throw error;
+  }
+}
+function openBusiness(id) {
+  run(async () => navigate("Negocios", await rpc("obtenerNegocioControl", id)));
+}
+function startPanel() {
+  for (const name of pages.keys()) {
+    find("nav").append(btn(name, () => { if (data) navigate(name); }));
+  }
+  editor.oncancel = event => { if (busy) event.preventDefault(); };
+  find("refresh").onclick = () => run(() => reload("Datos actualizados."));
+  run(() => reload());
+}
+</script>

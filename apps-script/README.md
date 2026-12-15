@@ -5,7 +5,7 @@
 3. En las propiedades de secuencia de comandos de **Control**, definir solo `NEXO_OWNER_EMAIL` con el correo principal de Google del propietario. Nunca incluirlo en el código. No guardar contraseñas, claves, tokens o archivos de credenciales en Git ni en Sheets.
 4. Ejecutar `inicializarControl` desde el editor con esa cuenta y conceder los permisos. En Mi unidad debe aparecer un único libro privado **NEXO Control** con 16 pestañas. Las propiedades `NEXO_CONTROL_SHEET_ID` y `NEXO_CONTROL_ADMIN_ID` vinculan el libro y al administrador. No enviarlas a clientes.
 5. Repetir la inicialización y ejecutar `verificarControl`. Revisar que se mantienen los ID, el registro de instalación y cualquier dato existente. Ambas funciones devuelven solo un resumen. La prueba en Google requiere una cuenta del propietario, separada de las pruebas locales.
-6. No publicar los proyectos en esta fase. Conservar el acceso exclusivo al propietario. La API de clientes carece de ámbitos sobre Drive y Sheets. Tanto GET como POST devuelven `ok=false` incluso si el transporte devuelve HTTP 200.
+6. Para probar el panel, crear una implementación web privada de Control con acceso exclusivo al propietario y ejecución como usuario que accede. No publicar Access API. La API de clientes carece de ámbitos sobre Drive y Sheets. Tanto GET como POST devuelven `ok=false` incluso si el transporte devuelve HTTP 200.
 
 ## Recuperación
 
@@ -31,9 +31,9 @@ Al terminar la primera instalación, el resumen debe indicar 16 tablas, 3 planes
 
 Se adoptan un dispositivo y cero días de prueba por defecto. Son configurables, igual que la sucursal inicial de Básico y Comercial. Los límites de cajas son comerciales. Todavía no hay operación simultánea.
 
-El proyecto privado ofrece `obtenerCatalogoControl()` y `editarPlanControl(planId, revision, campos, modulos)`. Usar los identificadores y revisiones de la lectura. Los importes se expresan en centavos. Cada elemento de modulos contiene `modulo_id`, `revision` de la asignación y `contratado` booleano. Un conflicto exige volver a leer antes de guardar. Estas funciones servirán al panel de la fase 2.
+El proyecto privado ofrece `obtenerCatalogoControl()` y `editarPlanControl(planId, revision, campos, modulos)`. Usar los identificadores y revisiones de la lectura. Los importes se expresan en centavos. Cada elemento de modulos contiene `modulo_id`, `revision` de la asignación y `contratado` booleano. Un conflicto exige volver a leer antes de guardar. Estas funciones alimentan el panel privado.
 
-## Funciones privadas para la siguiente fase
+## Funciones privadas de Control
 
 | Función en NEXO Control | Contrato |
 | --- | --- |
@@ -46,3 +46,9 @@ El proyecto privado ofrece `obtenerCatalogoControl()` y `editarPlanControl(planI
 | `obtenerMatrizControl()` | Devuelve fecha, columnas y filas. Cada celda está en funciones bajo el código del módulo e indica herencia, contratación, disponibilidad y habilitación. |
 
 Los estados de la suscripción son prueba, activa, suspendida y vencida. Los ajustes de módulos son heredar, incluir y excluir. La selección de empleados y la aplicación en los motores del POS aún están pendientes. No enviar a Access API las respuestas administrativas.
+
+## Abrir el panel
+
+En el proyecto NEXO Control conservar los nombres de todos los archivos .gs y .html. Abrir la implementación privada con la cuenta configurada. En **Negocios** se puede filtrar por nombre, propietario o estado. **Nuevo negocio** permite registrar primero un contacto si hace falta. **Abrir** muestra los usuarios asociados y permite editar el estado sin borrar su historial. **Usuarios** muestra los contactos y enlaces a sus negocios. Una membresía activa no autentica al contacto.
+
+Ante un conflicto de revisión, revisar los valores del formulario, cancelar y pulsar **Actualizar** antes de volver a editar. Para probar una nueva versión modificar la implementación privada sin ampliar su audiencia.

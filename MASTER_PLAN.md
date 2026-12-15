@@ -22,3 +22,7 @@ El POS sigue operativo durante la transición. Cada avance parte de la última r
 - Instalador de Windows, firma estable de APK, sincronización transaccional entre Windows y Android y actualizaciones sin pérdida de datos.
 
 Antes de implementar, contrastar el inventario existente en cada plataforma. El contrato comercial nunca activa por sí solo múltiples cajas simultáneas ni prestaciones pendientes.
+
+## Avance de la fase 2
+
+El directorio de negocios y usuarios ya está en la fase 2. Continuar con los editores de planes y suscripciones y la matriz, después con vendedores, pagos, renovaciones, comisiones y expedientes fiscales.

@@ -1,0 +1,121 @@
+<script>
+const roles = { owner:"Propietario", admin:"Administrador", inventory:"Inventario", cashier:"Cajero",
+  supervisor:"Supervisor", accountant:"Contador", custom:"Personalizado" };
+const detailSections = [];
+function identity(name, subtitle) {
+  const letters = name.split(/\s+/).slice(0,2).map(word => word[0]).join("").toUpperCase();
+  return box("identity", box("avatar", letters), box("", el("strong", {}, name), el("small", {}, subtitle)));
+}
+function directory(items, searchText, placeholder, headers, cells, filter) {
+  const result = box("");
+  const search = el("input", { type:"search", placeholder, "aria-label":placeholder });
+  const count = el("small", { "aria-live":"polite" });
+  function update() {
+    const term = search.value.toLowerCase().trim();
+    const rows = items.filter(item => searchText(item).toLowerCase().includes(term) &&
+      (!filter || !filter.value || item.estado === filter.value));
+    count.textContent = rows.length + " de " + items.length;
+    result.replaceChildren(rows.length ? table(headers, rows.map(cells)) :
+      empty("Sin coincidencias", "Pruebe con otro nombre o cambie los filtros."));
+  }
+  search.oninput = update;
+  if (filter) filter.onchange = update;
+  update();
+  return box("panel", box("line tools", search, filter), result, box("foot", count));
+}
+function showBusinesses() {
+  const rows = data.matriz.filas;
+  const total = (label, n, style = "") => box("total " + style, el("small", {}, label), el("b", {}, n));
+  const count = states => rows.filter(row => states.includes(row.estado)).length;
+  const create = () => newBusiness();
+  const filter = select("estado", [["","Todos los estados"], ...["activa","prueba","pendiente","vencida","suspendida"]
+    .map(s => [s, statusLabel[s]])], "", { required:false, "aria-label":"Filtrar por estado" });
+  main.replaceChildren(
+    title("Negocios", "Suscripciones al " + dateText(day()) + " · Nicaragua",
+      btn("Nuevo negocio", create, "primary")),
+    box("panel totals", total("Negocios", rows.length), total("Activos", count(["activa"]), "good"),
+      total("En prueba", count(["prueba"])), total("Vencidos o suspendidos", count(["vencida","suspendida"]), "warn")),
+    rows.length ? directory(rows, b => b.nombre + " " + user(b.propietario_id).nombre,
+      "Buscar negocio o propietario", ["Negocio y propietario","Plan","Usuarios","Vigencia","Estado",""],
+      b => [identity(b.nombre, user(b.propietario_id).nombre), box("", b.plan, el("small", {}, currency(b.condiciones.mensual_centavos) + " / mes")),
+        box("", b.usuarios_ocupados + " de " + b.condiciones.usuarios, b.requiere_seleccion ? el("small", {}, "Revisar cupo") : null),
+        dateText(b.estado === "prueba" ? b.prueba_hasta : b.vencimiento), badge(b.estado),
+        btn("Abrir", () => openBusiness(b.negocio_id))], filter)
+      : box("panel", empty("Registre el primer negocio", "Cree un contacto para el propietario y elija el plan de su negocio.",
+        btn("Registrar propietario", () => newContact(true)))));
+}
+function showUsers() {
+  main.replaceChildren(title("Usuarios", "Contactos y membresías de los negocios.",
+    btn("Nuevo contacto", () => newContact(), "primary")),
+    data.usuarios.length ? directory(data.usuarios, u => u.nombre + " " + u.correo,
+      "Buscar nombre o correo", ["Contacto","Identidad","Negocios y roles"],
+      u => {
+        const links = data.miembros.filter(m => m.usuario_id === u.id);
+        return [identity(u.nombre, u.correo), badge(u.estado), links.length ?
+          box("actions", links.map(m => btn(business(m.negocio_id).nombre + " · " + roles[m.rol],
+            () => openBusiness(m.negocio_id), "link"))) : "Sin membresías"];
+      }) : box("panel", empty("Aún no hay contactos", "Use Nuevo contacto para registrar un propietario.")));
+}
+function newContact(forBusiness = false) {
+  edit("Nuevo contacto", box("grid", input("Nombre", "nombre", "", {}, "full"),
+    input("Correo de contacto", "correo", "", { type:"email" }, "full"),
+    el("p", { className:"full" }, "El contacto quedará pendiente de verificar su identidad.")),
+    async fields => {
+      const result = await rpc("registrarUsuarioControl", fields);
+      return forBusiness ? { continueWith:result.id } : { section:"Usuarios" };
+    }, forBusiness ? "Guardar y continuar" : "Registrar contacto");
+}
+const eligibleUsers = () => data.usuarios.filter(u => u.estado !== "suspendido");
+const userChoices = () => eligibleUsers().map(u => [u.id, u.nombre + " · " + u.correo]);
+function planChoices(current) {
+  return data.catalogo.planes.filter(p => p.estado === "activo" || p.id === current)
+    .map(p => [p.id, p.nombre + " · " + currency(p.mensual_centavos) + " / mes"]);
+}
+function newBusiness(owner = "") {
+  if (!eligibleUsers().length) return newContact(true);
+  const ownerSelect = select("propietario_id", [["", "Seleccione un contacto"], ...userChoices()], owner);
+  const plans = select("plan_id", [["", "Seleccione un plan"], ...planChoices()], "");
+  const trial = select("trial", [["plan","Según el plan"],["none","Sin prueba"],["date","Elegir fecha final"]], "plan");
+  const end = input("Fin de prueba", "prueba_hasta", "", { type:"date", disabled:true });
+  trial.onchange = () => { end.querySelector("input").disabled = trial.value !== "date"; };
+  edit("Nuevo negocio", box("grid",
+    field("Propietario", ownerSelect, "full"),
+    btn("Registrar otro contacto", () => newContact(true), "link full"),
+    input("Nombre comercial", "nombre", "", {}, "full"), field("Plan", plans, "full"),
+    input("Inicio", "inicio", day(), { type:"date" }), input("Vencimiento", "vencimiento", "", { type:"date" }),
+    field("Período de prueba", trial), end),
+    async fields => {
+      if (fields.trial === "none") fields.prueba_hasta = null;
+      delete fields.trial;
+      const result = await rpc("registrarNegocioControl", fields);
+      return { id:result.negocio_id };
+    }, "Registrar negocio");
+}
+function editBusiness(b) {
+  edit("Editar negocio", box("stack", input("Nombre comercial", "nombre", b.nombre),
+    field("Estado del negocio", select("estado", [["activo","Activo"],["suspendido","Suspendido"]], b.estado)),
+    el("p", {}, "La suspensión se registra en Control y conserva el historial. La integración con las cajas está pendiente.")),
+    fields => rpc("editarNegocioControl", b.id, b.revision, fields).then(() => null));
+}
+function showBusiness() {
+  const b = selected.NEGOCIOS[0];
+  const row = business(b.id);
+  const members = selected.MEMBRESIAS.map(m => {
+    const u = selected.USUARIOS.find(person => person.id === m.usuario_id);
+    return [identity(u.nombre, u.correo), roles[m.rol], badge(m.estado), badge(u.estado)];
+  });
+  main.replaceChildren(btn("← Todos los negocios", () => navigate("Negocios"), "link"),
+    title(b.nombre, row.plan + " · " + currency(row.condiciones.mensual_centavos) + " al mes",
+      btn("Editar negocio", () => editBusiness(b), "primary")),
+    box("stack",
+      box("panel line pad", box("", el("h2", {}, "Suscripción"), el("p", {}, "Vence el " + dateText(row.vencimiento) +
+        (row.estado === "prueba" ? " · Prueba hasta el " + dateText(row.prueba_hasta) : ""))), badge(row.estado)),
+      row.requiere_seleccion ? box("note warnbox", "Se excedió el cupo. El propietario debe elegir qué empleados conservar.") : null,
+      ...detailSections.map(section => section(b, row)),
+      box("panel", box("line pad", el("h2", {}, "Usuarios asociados"),
+        el("small", {}, row.usuarios_ocupados + " de " + row.condiciones.usuarios + " plazas ocupadas")),
+        table(["Contacto","Rol","Membresía","Identidad"], members))));
+}
+pages.set("Negocios", showBusinesses);
+pages.set("Usuarios", showUsers);
+</script>

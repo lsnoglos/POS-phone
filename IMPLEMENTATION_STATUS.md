@@ -6,7 +6,8 @@
 | `feature/nexo-control-02-integridad` | `feature/nexo-control-01-base` en `35dc701` | Validaciones de esquema y relaciones, aislamiento, revisiones y escritura por lote auditada | 13 pruebas acumuladas. Incluyen cruces de negocio, fallo de lote y conflicto de revisión |
 | `feature/nexo-control-03-planes` | `feature/nexo-control-02-integridad` en `abf5c09` | Tres planes, 29 módulos, 87 asignaciones, configuración global y comprobación de la versión | 18 pruebas acumuladas. Incluyen tarifas, límites, exclusiones, reintentos y conservación de ajustes |
 | `feature/nexo-control-04-negocios` | `feature/nexo-control-03-planes` en `e81fec1` | Contactos pendientes, alta vinculada, ajustes por negocio, estados y datos de la matriz | 24 pruebas acumuladas. Incluyen cupos, fechas, herencia, suspensión y conservación de historial |
+| `feature/nexo-control-05-panel` | `feature/nexo-control-04-negocios` en `1770704` | Panel privado de negocios y contactos, filtros, alta y edición | 27 pruebas acumuladas. Acceso, registro, suspensión y conflictos |
 
 Las ramas son acumulativas. Revisar el diferencial de cada rama contra su padre, integrar en orden o revisar la última completa. No fusionar automáticamente. Ningún cambio en los clientes web y Android, sus datos o la autenticación actual.
 
-Las pruebas de Node ejecutan los archivos .gs con sustitutos locales de los servicios de Google. Quedan pendientes la prueba en una cuenta privada real, el despliegue y la integración con los clientes. Ver [CURRENT_TASK.md](CURRENT_TASK.md).
+Las pruebas de Node ejecutan los archivos .gs con sustitutos locales de los servicios de Google y prueban la lógica cliente en un DOM simulado. No cubren la presentación visual. Quedan pendientes la prueba en una cuenta privada real, el despliegue y la integración con los clientes. Ver [CURRENT_TASK.md](CURRENT_TASK.md).

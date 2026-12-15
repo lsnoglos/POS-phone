@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es-NI">
+<head>
+  <base target="_top">
+  <?!= panelPart_('Styles'); ?>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <div class="brand"><strong>NEXO</strong> Control</div>
+      <div class="private">Administración privada</div>
+      <button id="refresh" class="outline">Actualizar</button>
+    </div>
+    <nav class="wrap" aria-label="Secciones" id="nav"></nav>
+  </header>
+  <div id="message" class="wrap" aria-live="polite"></div>
+  <main class="wrap" id="main" tabindex="-1"><p role="status">Cargando negocios…</p></main>
+  <dialog id="editor" aria-labelledby="dialog-title"></dialog>
+  <div role="status" id="progress" hidden>Consultando…</div>
+  <?!= panelPart_('Client'); ?>
+  <?!= panelPart_('Directory'); ?>
+  <script>startPanel();</script>
+</body>
+</html>

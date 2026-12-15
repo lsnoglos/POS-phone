@@ -30,6 +30,18 @@ export function fixture() {
     },
   };
   const api = project("nexo-control", {
+    HtmlService: {
+      createTemplateFromFile: name => ({
+        evaluate() {
+          assert.equal(name, "Index");
+          return {
+            setTitle(title) { this.title = title; return this; },
+            addMetaTag(key, value) { this[key] = value; return this; },
+          };
+        },
+      }),
+      createHtmlOutputFromFile: name => ({ getContent: () => name }),
+    },
     Utilities: {
       getUuid: randomUUID,
       formatDate: (_date, zone, format) => {
