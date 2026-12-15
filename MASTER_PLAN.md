@@ -25,4 +25,4 @@ Antes de implementar, contrastar el inventario existente en cada plataforma. El 
 
 ## Avance de la fase 2
 
-La fase 2 incluye negocios, contactos, planes, matriz y gestión de vendedores. Continuar con cobros y renovaciones auditados, comisiones por pago, expedientes fiscales y consulta de auditoría.
+La fase 2 cubre hasta el registro de pagos, renovaciones y comisiones. Continuar con estados de expedientes fiscales y consulta de auditoría. Preservar el bloqueo de la emisión y de cualquier verificación no respaldada.

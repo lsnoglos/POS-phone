@@ -1,0 +1,65 @@
+<script>
+const sellerById = id => data.vendedores.find(s => s.id === id);
+const sellerName = id => user(sellerById(id).usuario_id).nombre;
+Object.assign(statusLabel, { pagada:"Pagada", anulada:"Anulada" });
+
+function paymentEditor(b, row) {
+  const sub = selected.SUSCRIPCIONES[0];
+  const seller = sellerById(b.vendedor_id);
+  const eligible = seller && seller.estado === "activo" && user(seller.usuario_id).estado !== "suspendido";
+  const sellerText = !seller ? "Sin vendedor asociado" : sellerName(seller.id) + " · " +
+    (eligible ? "Comisión del " + percent(seller.comision_pb) : "Sin comisión por suspensión");
+  const fee = amount("Importe recibido (C$)", "monto", row.condiciones.mensual_centavos || null);
+  edit("Registrar pago", box("stack",
+    box("", el("h3", {}, b.nombre), el("p", {}, sellerText)),
+    box("grid", input("Referencia del pago", "referencia", "", {}, "full"), fee,
+      input("Fecha de pago", "fecha", day(), { type:"date", max:day() }),
+      input("Renovar hasta (opcional)", "renovado_hasta", "", { type:"date", required:false }, "full")),
+    el("p", {}, "Vencimiento actual " + dateText(sub.vencimiento) +
+      ". Si deja la renovación en blanco, se conservará la vigencia. Una suspensión seguirá vigente."),
+    box("note warnbox", "Registre solo pagos ya recibidos. El registro es permanente y no mueve dinero.")),
+    async values => {
+      await rpc("registrarPagoControl", b.id, sub.revision, {
+        referencia:values.referencia, monto_centavos:hundredths(values.monto), fecha:values.fecha,
+        renovado_hasta:values.renovado_hasta || null,
+        revision_negocio:b.revision, revision_vendedor:seller ? seller.revision : null,
+      });
+    }, "Registrar pago");
+}
+
+function settleCommission(c, payment) {
+  edit("Resolver comisión", box("stack",
+    box("", el("h3", {}, sellerName(c.vendedor_id) + " · " + currency(c.monto_centavos)),
+      el("p", {}, "Referencia " + payment.referencia + " · " + percent(c.comision_pb))),
+    field("Estado final", select("estado", [["","Elija un estado"],["pagada","Pagada"],["anulada","Anulada"]], "")),
+    box("note warnbox", "La decisión se registrará en la auditoría. Esta acción no transfiere dinero.")),
+    async values => { await rpc("resolverComisionControl", c.negocio_id, c.id, c.revision, values.estado); },
+    "Confirmar estado");
+}
+
+function showPayments() {
+  const rows = [...data.matriz.filas].sort((a, b) => b.pagos.pendientes - a.pagos.pendientes);
+  main.replaceChildren(title("Pagos y comisiones", "Abra un negocio para registrar un pago, renovar o resolver una comisión."),
+    rows.length ? directory(rows, b => b.nombre, "Buscar negocio",
+      ["Negocio","Pagos","Último pago","Comisiones pendientes",""],
+      b => [identity(b.nombre, b.plan), b.pagos.cantidad, dateText(b.pagos.ultima_fecha), b.pagos.pendientes,
+        btn("Ver historial", () => openBusiness(b.negocio_id))])
+      : box("panel", empty("Sin negocios registrados", "Registre un negocio antes de anotar el primer pago.")));
+}
+detailSections.push((b, row) => {
+  const commissions = new Map(selected.COMISIONES.map(c => [c.pago_id, c]));
+  const payments = [...selected.PAGOS].reverse().map(p => {
+    const c = commissions.get(p.id);
+    return [box("", el("strong", {}, p.referencia), el("small", {}, dateText(p.fecha))), currency(p.monto_centavos),
+      dateText(p.renovado_hasta), c ? box("", sellerName(c.vendedor_id),
+        el("small", {}, percent(c.comision_pb) + " · " + currency(c.monto_centavos))) : "—",
+      !c ? "—" : c.estado === "pendiente" ? btn("Resolver", () => settleCommission(c, p)) : badge(c.estado)];
+  });
+  return box("panel", box("line pad", box("", el("h2", {}, "Pagos y comisiones"),
+    el("p", {}, b.vendedor_id ? "Vendedor actual · " + sellerName(b.vendedor_id) : "Sin vendedor asignado")),
+    btn("Registrar pago", () => paymentEditor(b, row))),
+    payments.length ? table(["Referencia","Importe","Renovación","Comisión","Estado"], payments)
+      : box("foot", el("small", {}, "Aún no hay pagos registrados.")));
+});
+pages.set("Pagos", showPayments);
+</script>

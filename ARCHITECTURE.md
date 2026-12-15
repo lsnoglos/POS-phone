@@ -46,3 +46,7 @@ Un plan nuevo se registra con todas sus relaciones en un solo lote. Los editores
 ## Vendedores
 
 Un vendedor tiene un único contacto global y puede figurar en varios negocios. Las asignaciones nuevas exigen vendedor activo y contacto sin suspensión. El porcentaje se valida en puntos básicos entre 0 y 10 000. No se crea una membresía ni se amplía el acceso administrativo.
+
+## Cobros y comisiones
+
+Control registra pagos recibidos sin ejecutar transferencias. La referencia es única por negocio. Se verifican las revisiones del negocio, la suscripción y el vendedor. El pago, la prórroga opcional, la comisión positiva y la auditoría se escriben en un lote. Una prórroga debe ampliar la vigencia y nunca levantar una suspensión. La tarifa del vendedor activo queda fijada en cada comisión con redondeo al centavo más cercano y mitades hacia arriba. Una comisión pendiente admite una sola resolución en su negocio.

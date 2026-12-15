@@ -62,3 +62,9 @@ En **Matriz**, filtrar por negocio o módulo y seleccionar una celda para editar
 ## Vendedores
 
 Registrar primero al contacto en **Usuarios**. En **Vendedores**, elegir el contacto y crear su ficha con una comisión entre 0 y 100 %, con hasta dos decimales. Al crear o editar un negocio se puede elegir un vendedor, sustituirlo o quitar la asignación. La suspensión conserva los vínculos previos y evita asignaciones nuevas.
+
+## Pagos y comisiones
+
+En **Pagos** abrir el historial del negocio y elegir **Registrar pago**. Introducir la referencia, la fecha real y el monto recibido. El vencimiento solo cambia si se elige una fecha posterior en **Renovar hasta**. Revisar el historial antes de reintentar tras un corte. El registro es permanente.
+
+Un vendedor activo con tasa positiva genera una comisión pendiente si el importe redondeado alcanza un centavo. Se usa la tasa al registrar el pago. En la ficha, **Resolver** permite asentar el estado final pagada o anulada. Ninguna acción mueve dinero.

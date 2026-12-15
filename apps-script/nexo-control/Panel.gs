@@ -7,7 +7,7 @@ function doGet() {
 }
 
 function panelPart_(name) {
-  if (!["Styles", "Client", "Directory", "Plans", "Sellers"].includes(name)) throw new Error("Recurso inválido");
+  if (!["Styles", "Client", "Directory", "Plans", "Sellers", "Billing"].includes(name)) throw new Error("Recurso inválido");
   return HtmlService.createHtmlOutputFromFile(name).getContent();
 }
 
@@ -15,6 +15,7 @@ function obtenerPanelControl() {
   return withControl_(false, book => {
     const day = Utilities.formatDate(new Date(), "America/Managua", "yyyy-MM-dd");
     const matrix = businessMatrix_(book.tables, day);
+    billingSummary_(book.tables, matrix);
     const businesses = new Map(book.tables.NEGOCIOS.map(b => [b.id, b]));
     for (const row of matrix.filas) {
       const b = businesses.get(row.negocio_id);

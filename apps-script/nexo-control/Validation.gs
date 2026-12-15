@@ -123,6 +123,12 @@ function validateControl_(schema, tables) {
       throw new Error("Período de suscripción inválido");
     }
   }
+  for (const commission of tables.COMISIONES) {
+    const payment = index.PAGOS.get(commission.pago_id);
+    if (commission.monto_centavos !== commissionCents_(payment.monto_centavos, commission.comision_pb)) {
+      throw new Error("La comisión no corresponde al pago y a la tasa registrada");
+    }
+  }
   for (const a of tables.AUTORIZACIONES_FISCALES) {
     if ((a.version_id && index.VERSIONES.get(a.version_id).componente !== "fiscal") ||
         (a.estado === "verificada" && (!a.numero || !a.fecha || !a.version_id))) {
