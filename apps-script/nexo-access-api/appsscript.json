@@ -1,0 +1,7 @@
+{
+  "timeZone": "America/Managua",
+  "runtimeVersion": "V8",
+  "dependencies": {},
+  "oauthScopes": [],
+  "webapp": { "access": "MYSELF", "executeAs": "USER_ACCESSING" }
+}

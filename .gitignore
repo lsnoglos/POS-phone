@@ -3,3 +3,13 @@ node_modules/
 .github_repo
 .env
 .env.*
+
+# Credenciales y enlaces locales de Apps Script
+.clasp*.json
+.clasprc*
+*.pem
+*.p12
+*.key
+apps-script/**/credentials*.json
+apps-script/**/client_secret*.json
+apps-script/**/service-account*.json

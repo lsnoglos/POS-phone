@@ -1,0 +1,24 @@
+# NEXO POS · Plan maestro
+
+El POS sigue operativo durante la transición. Cada avance parte de la última rama compatible y se publica por separado. La cadena de integración está en [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
+
+| Orden | Entrega y criterio de salida |
+| --- | --- |
+| 1 | NEXO Control privado y NEXO Access API separado. Libro de 16 tablas, validación de relaciones, aislamiento, auditoría y catálogo inicial modificable. En curso. |
+| 2 | Panel privado de negocios, propietarios, usuarios, planes, matriz de módulos, límites, pruebas, pagos, renovaciones, vendedores, comisiones y estados de autorización fiscal. |
+| 3 | Gestión de empleados, invitaciones, roles y permisos por negocio. El propietario ocupa una plaza y elige a quién conservar al reducir cupos. Suspensión y vencimiento conservan historial y exportación para el propietario autenticado. |
+| 4 | Verificar identidad con tokens auténticos. Licencias firmadas por identidad, negocio, dispositivo y versión. Renovar cada 24 h, sin conexión hasta 7 días o el vencimiento, lo que suceda antes. Verificar permisos en interfaz, servicios y motores. |
+| 5 | NEXO Fiscal en el menú superior de tres puntos, solo con módulo y permiso. Separar configuración, emisión, reportes y anulaciones. Contrastar la Disposición Técnica 09-2007 y requisitos vigentes con la DGI. |
+| 6 | Documentos fiscales separados de comprobantes internos, formatos 58/80 mm, carta y preimpresos, PDF, numeración transaccional, originales inalterables, anulaciones, devoluciones, notas vinculadas, contingencia, reportes, manuales, muestras y expediente. Demostración con «MUESTRA SIN VALIDEZ FISCAL». Bloquear emisión real hasta comprobar autorización, configuración, formato y versión. |
+| 7 | Drive propio del negocio con drive.file independiente del inicio de sesión, copias diarias cifradas por dispositivo, integridad y restauración. Mantener SQLite en Android y a futuro en Windows. |
+| 8 | Proveedores intercambiables, vinculación segura de Google y correo con contraseña, Firebase Authentication, activación, recuperación y gestión de cuentas. |
+| 9 | Mejoras comerciales después de verificar las fases anteriores. |
+
+## Cartera de mejoras
+
+- CODE 128 automático, lectores USB y Bluetooth, escaneo con cámara e impresoras térmicas.
+- Caja en córdobas y dólares, pagos mixtos multimoneda y arqueo por denominaciones.
+- Cantidades fraccionarias, equivalencias de unidades y presentaciones, importación desde Excel, apartados, combos y fidelización.
+- Instalador de Windows, firma estable de APK, sincronización transaccional entre Windows y Android y actualizaciones sin pérdida de datos.
+
+Antes de implementar, contrastar el inventario existente en cada plataforma. El contrato comercial nunca activa por sí solo múltiples cajas simultáneas ni prestaciones pendientes.
