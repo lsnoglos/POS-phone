@@ -33,6 +33,7 @@ function registrarNegocioControl(fields) {
     ]);
     const owner = book.tables.USUARIOS.find(row => row.id === fields.propietario_id);
     if (!owner || owner.estado === "suspendido") throw new Error("Propietario inexistente o suspendido");
+    if (fields.vendedor_id != null) activeSeller_(book, fields.vendedor_id);
     const plan = activePlan_(book, fields.plan_id);
     if (!validDate_(fields.inicio, false) || !validDate_(fields.vencimiento, false)) {
       throw new Error("Fechas de alta inválidas");
@@ -63,6 +64,7 @@ function registrarNegocioControl(fields) {
 function editarNegocioControl(businessId, revision, fields) {
   return withControl_(false, book => {
     requireFields_(fields, ["nombre", "estado", "vendedor_id"]);
+    if (fields.vendedor_id != null) activeSeller_(book, fields.vendedor_id);
     commitControl_(book, businessId, [reviseControl_("NEGOCIOS", businessId, revision, fields)]);
     return businessRecords_(book, businessId);
   });

@@ -83,19 +83,25 @@ function newBusiness(owner = "") {
     btn("Registrar otro contacto", () => newContact(true), "link full"),
     input("Nombre comercial", "nombre", "", {}, "full"), field("Plan", plans, "full"),
     input("Inicio", "inicio", day(), { type:"date" }), input("Vencimiento", "vencimiento", "", { type:"date" }),
-    field("Período de prueba", trial), end),
+    field("Período de prueba", trial), end, sellerField()),
     async fields => {
       if (fields.trial === "none") fields.prueba_hasta = null;
       delete fields.trial;
+      fields.vendedor_id = fields.vendedor_id || null;
       const result = await rpc("registrarNegocioControl", fields);
       return { id:result.negocio_id };
     }, "Registrar negocio");
 }
 function editBusiness(b) {
   edit("Editar negocio", box("stack", input("Nombre comercial", "nombre", b.nombre),
+    sellerField(b.vendedor_id),
     field("Estado del negocio", select("estado", [["activo","Activo"],["suspendido","Suspendido"]], b.estado)),
     el("p", {}, "La suspensión se registra en Control y conserva el historial. La integración con las cajas está pendiente.")),
-    fields => rpc("editarNegocioControl", b.id, b.revision, fields).then(() => null));
+    async fields => {
+      const patch = changed(b, { ...fields, vendedor_id:fields.vendedor_id || null });
+      if (!Object.keys(patch).length) throw new Error("No hay cambios pendientes.");
+      await rpc("editarNegocioControl", b.id, b.revision, patch);
+    });
 }
 function showBusiness() {
   const b = selected.NEGOCIOS[0];

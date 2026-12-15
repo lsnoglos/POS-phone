@@ -25,4 +25,4 @@ Antes de implementar, contrastar el inventario existente en cada plataforma. El 
 
 ## Avance de la fase 2
 
-El directorio, los planes, las suscripciones y la matriz están implementados. Continuar la fase 2 con vendedores, pagos, renovaciones, comisiones, estados fiscales y auditoría.
+La fase 2 incluye negocios, contactos, planes, matriz y gestión de vendedores. Continuar con cobros y renovaciones auditados, comisiones por pago, expedientes fiscales y consulta de auditoría.

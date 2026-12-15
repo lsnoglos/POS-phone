@@ -42,3 +42,7 @@ El acceso web de Apps Script pasa por la misma comprobación de cuenta, administ
 ## Edición comercial
 
 Un plan nuevo se registra con todas sus relaciones en un solo lote. Los editores envían las diferencias y las revisiones de los registros afectados. El precio de la interfaz admite coma o punto con hasta dos decimales y llega al servicio en centavos enteros. La matriz mantiene el estado técnico fuera de la edición comercial.
+
+## Vendedores
+
+Un vendedor tiene un único contacto global y puede figurar en varios negocios. Las asignaciones nuevas exigen vendedor activo y contacto sin suspensión. El porcentaje se valida en puntos básicos entre 0 y 10 000. No se crea una membresía ni se amplía el acceso administrativo.

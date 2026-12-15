@@ -58,3 +58,7 @@ Ante un conflicto de revisión, revisar los valores del formulario, cancelar y p
 En **Planes** se crean y editan tarifas, días de prueba, cupos y módulos. El código del plan es permanente. En la ficha del negocio, **Editar suscripción** permite fijar fechas, cambiar el plan y reemplazar límites. Deje un valor en blanco para heredar el del plan. Un cero en la mensualidad representa gratuidad.
 
 En **Matriz**, filtrar por negocio o módulo y seleccionar una celda para editarla. También se pueden ajustar varias funciones desde la ficha. Un módulo contratado y pendiente de validación continúa inactivo.
+
+## Vendedores
+
+Registrar primero al contacto en **Usuarios**. En **Vendedores**, elegir el contacto y crear su ficha con una comisión entre 0 y 100 %, con hasta dos decimales. Al crear o editar un negocio se puede elegir un vendedor, sustituirlo o quitar la asignación. La suspensión conserva los vínculos previos y evita asignaciones nuevas.

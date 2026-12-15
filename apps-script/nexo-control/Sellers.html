@@ -1,0 +1,46 @@
+<script>
+const percent = pb => (pb / 100).toLocaleString("es-NI", { maximumFractionDigits:2 }) + " %";
+function sellerField(current = null) {
+  const choices = data.vendedores.filter(s => s.id === current ||
+    (s.estado === "activo" && user(s.usuario_id).estado !== "suspendido")).map(s => {
+      const contact = user(s.usuario_id);
+      return [s.id, contact.nombre + " · " + contact.correo + " · " +
+        (s.estado === "activo" ? percent(s.comision_pb) : "Suspendido")];
+    });
+  return field("Vendedor", select("vendedor_id", [["","Sin vendedor"], ...choices], current || "", { required:false }), "full");
+}
+function sellerEditor(seller) {
+  const choices = userChoices().filter(([id]) => !data.vendedores.some(s => s.usuario_id === id));
+  if (!seller && !choices.length) return newContact();
+  const identityField = seller ? el("h3", {}, user(seller.usuario_id).nombre)
+    : field("Contacto", select("usuario_id", [["","Seleccione un contacto"], ...choices], ""));
+  edit(seller ? "Editar vendedor" : "Nuevo vendedor", box("stack", identityField,
+    amount("Comisión por pago (%)", "tasa", seller ? seller.comision_pb : 0),
+    seller ? field("Estado", select("estado", [["activo","Activo"],["suspendido","Suspendido"]], seller.estado)) : null,
+    el("p", {}, "Un vendedor puede asociarse a varios negocios. Este registro no otorga acceso al panel ni a las cajas.")),
+    async values => {
+      const rate = hundredths(values.tasa);
+      if (rate > 10000) throw new Error("La comisión no puede superar el 100 %.");
+      if (seller) {
+        const patch = changed(seller, { comision_pb:rate, estado:values.estado });
+        if (!Object.keys(patch).length) throw new Error("No hay cambios pendientes.");
+        await rpc("editarVendedorControl", seller.id, seller.revision, patch);
+      } else await rpc("registrarVendedorControl", { usuario_id:values.usuario_id, comision_pb:rate });
+    }, seller ? "Guardar vendedor" : "Registrar vendedor");
+}
+function showSellers() {
+  const eligible = eligibleUsers().some(u => !data.vendedores.some(s => s.usuario_id === u.id));
+  const action = eligible ? btn("Nuevo vendedor", () => sellerEditor(), "primary") :
+    btn("Registrar contacto", () => newContact(), "primary");
+  main.replaceChildren(title("Vendedores", "Asigne un vendedor desde la ficha de cada negocio.", action),
+    data.vendedores.length ? directory(data.vendedores, s => user(s.usuario_id).nombre + " " + user(s.usuario_id).correo,
+      "Buscar vendedor", ["Vendedor","Comisión","Estado","Negocios",""], s => {
+        const u = user(s.usuario_id);
+        const clients = data.matriz.filas.filter(row => row.vendedor_id === s.id);
+        return [identity(u.nombre, u.correo), percent(s.comision_pb), badge(s.estado),
+          clients.length ? box("actions", clients.map(row => btn(row.nombre, () => openBusiness(row.negocio_id), "link"))) :
+          "Sin asignaciones", btn("Editar", () => sellerEditor(s))];
+      }) : box("panel", empty("Sin vendedores", "Elija un contacto registrado y defina su comisión por pago.")));
+}
+pages.set("Vendedores", showSellers);
+</script>

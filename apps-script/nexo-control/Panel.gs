@@ -7,7 +7,7 @@ function doGet() {
 }
 
 function panelPart_(name) {
-  if (!["Styles", "Client", "Directory", "Plans"].includes(name)) throw new Error("Recurso inválido");
+  if (!["Styles", "Client", "Directory", "Plans", "Sellers"].includes(name)) throw new Error("Recurso inválido");
   return HtmlService.createHtmlOutputFromFile(name).getContent();
 }
 
@@ -20,10 +20,13 @@ function obtenerPanelControl() {
       const b = businesses.get(row.negocio_id);
       row.propietario_id = b.propietario_id;
       row.estado_negocio = b.estado;
+      row.vendedor_id = b.vendedor_id;
     }
     return {
       matriz: matrix,
       catalogo: catalogView_(book),
+      vendedores: book.tables.VENDEDORES.map(({ id, usuario_id, estado, revision, comision_pb }) =>
+        ({ id, usuario_id, estado, revision, comision_pb })),
       usuarios: book.tables.USUARIOS.map(({ id, nombre, correo, estado }) => ({ id, nombre, correo, estado })),
       miembros: book.tables.MEMBRESIAS.map(({ usuario_id, negocio_id, rol, estado }) =>
         ({ usuario_id, negocio_id, rol, estado })),
