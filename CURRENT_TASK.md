@@ -1,5 +1,5 @@
-# Fase 1 · Catálogo comercial
+# Fase 1 · Ajustes por negocio
 
-Último avance en `feature/nexo-control-02-integridad`. El almacenamiento privado ya valida el estado completo y escribe cambios junto a la auditoría. Partir de esta rama para sembrar planes y módulos una sola vez, conservar ajustes y separar la contratación de la disponibilidad técnica.
+Partir de `feature/nexo-control-03-planes`. La instalación ya incluye Básico, Comercial y Profesional. Falta preparar el alta vinculada de negocios, los ajustes de suscripción y los datos de la matriz para el panel. Usar siempre el bloqueo y la escritura validada. Mantener la API cerrada y las cajas simultáneas deshabilitadas.
 
-Ejecutar `node --test scripts/nexo-control/*.test.mjs`. No conectar aún los clientes al libro. Los comandos internos de [Repository.gs](apps-script/nexo-control/Repository.gs) no constituyen una interfaz pública.
+Pruebas locales con `node --test scripts/nexo-control/*.test.mjs`. Instalación privada en [apps-script/README.md](apps-script/README.md).

@@ -42,6 +42,7 @@ function withControl_(initialize, operation) {
       throw new Error("Versión de Control incompatible");
     }
     validateControl_(schema, book.tables);
+    if (!initialize && !checkCatalog_(book.tables)) throw new Error("Inicialice el catálogo de Control");
     return operation({ ...book, schema, adminId, created });
   } finally {
     lock.releaseLock();
@@ -52,11 +53,12 @@ function controlSummary_(book) {
   return {
     creado: book.created, tablas: Object.keys(book.tables).length,
     negocios: book.tables.NEGOCIOS.length, planes: book.tables.PLANES.length,
+    modulos: book.tables.MODULOS.length, asignaciones: book.tables.PLAN_MODULOS.length,
   };
 }
 
 function inicializarControl() {
-  return withControl_(true, controlSummary_);
+  return withControl_(true, installCatalog_);
 }
 
 function verificarControl() {

@@ -18,3 +18,17 @@ Si cambian encabezados, versión o permisos, detener las escrituras y recuperar 
 Desde la raíz, `node --test scripts/nexo-control/*.test.mjs` ejecuta los scripts reales en Node sin credenciales ni datos de clientes. La simulación de los servicios se limita a las pruebas.
 
 Referencias de Google para [acceso a aplicaciones](https://developers.google.com/apps-script/manifest/web-app-api-executable), [sesiones](https://developers.google.com/apps-script/reference/base/session), [bloqueos](https://developers.google.com/apps-script/reference/lock/lock-service) y [creación de hojas](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/create).
+
+## Catálogo inicial
+
+Al terminar la primera instalación, el resumen debe indicar 16 tablas, 3 planes, 29 módulos y 87 asignaciones. No se crean clientes, usuarios de prueba ni autorizaciones fiscales.
+
+| Plan | C$ por mes | Usuarios | Cajas contratadas | Dispositivos | Sucursales |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Básico | 100 | 1 | 1 | 1 | 1 |
+| Comercial | 150 | 2 | 3 | 1 | 1 |
+| Profesional | 200 | 3 | 5 | 1 | 2 |
+
+Se adoptan un dispositivo y cero días de prueba por defecto. Son configurables, igual que la sucursal inicial de Básico y Comercial. Los límites de cajas son comerciales. Todavía no hay operación simultánea.
+
+El proyecto privado ofrece `obtenerCatalogoControl()` y `editarPlanControl(planId, revision, campos, modulos)`. Usar los identificadores y revisiones de la lectura. Los importes se expresan en centavos. Cada elemento de modulos contiene `modulo_id`, `revision` de la asignación y `contratado` booleano. Un conflicto exige volver a leer antes de guardar. Estas funciones servirán al panel de la fase 2.

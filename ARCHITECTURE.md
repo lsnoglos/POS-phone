@@ -20,3 +20,9 @@ Cada operación pasa por `withControl_`. El escritor privado prepara cambios con
 Se comprueban tipos, claves únicas, referencias, pertenencia, un propietario activo como miembro y una suscripción por negocio. Los estados y fechas permiten mantener registros vencidos. Los cambios del catálogo y los datos de negocio usan lotes separados. Cada lote se valida primero en memoria y se aplica en una llamada a [spreadsheets.batchUpdate](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/batchUpdate) junto con los eventos de auditoría. Cada evento registra actor, fecha, entidad, operación y nombres de campos, sin valores sensibles.
 
 No se ofrece borrado, edición de pagos o de eventos ni vinculación manual de identidades externas. El historial de la hoja no constituye un archivo fiscal inalterable. El control de revisiones presupone un solo escritor y el volumen inicial de una administración pequeña. Reevaluar la lectura completa al crecer la auditoría.
+
+## Catálogo administrable
+
+La versión 1 del catálogo establece 29 módulos y 87 relaciones explícitas con los tres planes. La inclusión acumulativa se calcula solo al instalar. Los cambios posteriores de un plan son independientes. Un lote incorpora todas las relaciones y la versión de catálogo. Sin esta versión no se usa el libro operativo. Una segunda instalación conserva precios, límites, identificadores y exclusiones.
+
+Los módulos nacen pendientes de validación para el nuevo sistema de licencias. Los ajustes comerciales no modifican su estado técnico. Los clientes existentes conservan su comportamiento durante esta transición.
