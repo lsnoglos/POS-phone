@@ -7,6 +7,7 @@
 | `feature/nexo-control-03-planes` | `feature/nexo-control-02-integridad` en `abf5c09` | Tres planes, 29 módulos, 87 asignaciones, configuración global y comprobación de la versión | 18 pruebas acumuladas. Incluyen tarifas, límites, exclusiones, reintentos y conservación de ajustes |
 | `feature/nexo-control-04-negocios` | `feature/nexo-control-03-planes` en `e81fec1` | Contactos pendientes, alta vinculada, ajustes por negocio, estados y datos de la matriz | 24 pruebas acumuladas. Incluyen cupos, fechas, herencia, suspensión y conservación de historial |
 | `feature/nexo-control-05-panel` | `feature/nexo-control-04-negocios` en `1770704` | Panel privado de negocios y contactos, filtros, alta y edición | 27 pruebas acumuladas. Acceso, registro, suspensión y conflictos |
+| `feature/nexo-control-06-matriz` | `feature/nexo-control-05-panel` en `2b6664c` | Planes personalizados, suscripciones y matriz de contratación | 30 pruebas acumuladas. Altas y ajustes, tarifas cero, herencia, fiscal bloqueado |
 
 Las ramas son acumulativas. Revisar el diferencial de cada rama contra su padre, integrar en orden o revisar la última completa. No fusionar automáticamente. Ningún cambio en los clientes web y Android, sus datos o la autenticación actual.
 

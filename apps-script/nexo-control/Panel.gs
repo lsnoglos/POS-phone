@@ -7,7 +7,7 @@ function doGet() {
 }
 
 function panelPart_(name) {
-  if (!["Styles", "Client", "Directory"].includes(name)) throw new Error("Recurso inválido");
+  if (!["Styles", "Client", "Directory", "Plans"].includes(name)) throw new Error("Recurso inválido");
   return HtmlService.createHtmlOutputFromFile(name).getContent();
 }
 

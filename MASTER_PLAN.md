@@ -25,4 +25,4 @@ Antes de implementar, contrastar el inventario existente en cada plataforma. El 
 
 ## Avance de la fase 2
 
-El directorio de negocios y usuarios ya está en la fase 2. Continuar con los editores de planes y suscripciones y la matriz, después con vendedores, pagos, renovaciones, comisiones y expedientes fiscales.
+El directorio, los planes, las suscripciones y la matriz están implementados. Continuar la fase 2 con vendedores, pagos, renovaciones, comisiones, estados fiscales y auditoría.

@@ -52,3 +52,9 @@ Los estados de la suscripción son prueba, activa, suspendida y vencida. Los aju
 En el proyecto NEXO Control conservar los nombres de todos los archivos .gs y .html. Abrir la implementación privada con la cuenta configurada. En **Negocios** se puede filtrar por nombre, propietario o estado. **Nuevo negocio** permite registrar primero un contacto si hace falta. **Abrir** muestra los usuarios asociados y permite editar el estado sin borrar su historial. **Usuarios** muestra los contactos y enlaces a sus negocios. Una membresía activa no autentica al contacto.
 
 Ante un conflicto de revisión, revisar los valores del formulario, cancelar y pulsar **Actualizar** antes de volver a editar. Para probar una nueva versión modificar la implementación privada sin ampliar su audiencia.
+
+## Configurar las suscripciones
+
+En **Planes** se crean y editan tarifas, días de prueba, cupos y módulos. El código del plan es permanente. En la ficha del negocio, **Editar suscripción** permite fijar fechas, cambiar el plan y reemplazar límites. Deje un valor en blanco para heredar el del plan. Un cero en la mensualidad representa gratuidad.
+
+En **Matriz**, filtrar por negocio o módulo y seleccionar una celda para editarla. También se pueden ajustar varias funciones desde la ficha. Un módulo contratado y pendiente de validación continúa inactivo.

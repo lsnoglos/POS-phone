@@ -38,3 +38,7 @@ La matriz devuelve una columna por módulo y una fila por negocio. Calcula contr
 ## Panel privado
 
 El acceso web de Apps Script pasa por la misma comprobación de cuenta, administrador activo, libro privado y esquema que cada función posterior. Las plantillas locales no incluyen datos del usuario. El cliente solicita un resumen por sesión y los detalles de un solo negocio al abrirlo. Inserta los valores como texto, conserva las revisiones y bloquea envíos repetidos mientras guarda. No persiste la sesión ni los datos en el navegador.
+
+## Edición comercial
+
+Un plan nuevo se registra con todas sus relaciones en un solo lote. Los editores envían las diferencias y las revisiones de los registros afectados. El precio de la interfaz admite coma o punto con hasta dos decimales y llega al servicio en centavos enteros. La matriz mantiene el estado técnico fuera de la edición comercial.

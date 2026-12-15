@@ -1,0 +1,150 @@
+<script>
+const limits = { usuarios:"Usuarios", cajas:"Cajas", dispositivos:"Dispositivos", sucursales:"Sucursales" };
+const planById = id => data.catalogo.planes.find(p => p.id === id);
+const planLinks = id => data.catalogo.asignaciones.filter(a => a.plan_id === id);
+function hundredths(value) {
+  if (!/^\d{1,12}([.,]\d{1,2})?$/.test(value)) throw new Error("Use un importe con hasta dos decimales.");
+  const [whole, fraction = ""] = value.split(/[.,]/);
+  return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+}
+const amount = (label, key, cents, opts = {}) => input(label, key,
+  cents == null ? "" : (cents / 100).toFixed(2), { inputMode:"decimal", ...opts });
+function termFields(item, defaults) {
+  const optional = Boolean(defaults);
+  return box("grid",
+    amount("Mensualidad (C$)", "mensual_centavos", item.mensual_centavos,
+      { required:!optional, placeholder:optional ? currency(defaults.mensual_centavos) : "" }),
+    ...Object.entries(limits).map(([key, label]) => input(label, key, item[key], {
+      type:"number", min:"1", step:"1", required:!optional, placeholder:optional ? String(defaults[key]) : "",
+    })),
+    optional ? null : input("Días de prueba", "prueba_dias", item.prueba_dias, { type:"number", min:"0", step:"1" }));
+}
+function readTerms(values) {
+  const fields = { mensual_centavos: values.mensual_centavos === "" ? null : hundredths(values.mensual_centavos) };
+  for (const key of Object.keys(limits)) fields[key] = values[key] === "" ? null : Number(values[key]);
+  return fields;
+}
+function changed(original, fields) {
+  return Object.fromEntries(Object.entries(fields).filter(([key, value]) => value !== original[key]));
+}
+function planEditor(plan) {
+  const model = plan || { nombre:"", estado:"activo", usuarios:1, cajas:1, dispositivos:1, sucursales:1, prueba_dias:0 };
+  const links = planLinks(model.id);
+  const modules = data.catalogo.modulos.map(m => {
+    const link = links.find(a => a.modulo_id === m.id);
+    const checkbox = el("input", { name:m.codigo, type:"checkbox", checked:Boolean(link && link.contratado) });
+    return { m, link, checkbox };
+  });
+  edit(plan ? "Editar " + plan.nombre : "Nuevo plan", box("stack",
+    box("grid", input("Nombre", "nombre", model.nombre),
+      field("Estado", select("estado", [["activo","Activo"],["suspendido","Suspendido"]], model.estado)),
+      plan ? null : input("Código permanente", "codigo", "", { placeholder:"Ej. EMPRESA" })),
+    termFields(model),
+    box("note warnbox", "Los cambios afectan a los negocios de este plan, salvo los ajustes propios. Suspenderlo bloquea su vigencia en Control."),
+    el("h3", {}, "Módulos contratados"),
+    box("grid checks", modules.map(({ m, checkbox }) => el("label", { className:"check" }, checkbox, m.nombre)))),
+    async values => {
+      const fields = { ...readTerms(values), nombre:values.nombre, estado:values.estado, prueba_dias:Number(values.prueba_dias) };
+      if (!plan) {
+        const ids = modules.filter(x => x.checkbox.checked).map(x => x.m.id);
+        await rpc("crearPlanControl", { ...fields, codigo:values.codigo.trim().toUpperCase() }, ids);
+      } else {
+        const patches = modules.filter(x => x.link.contratado !== x.checkbox.checked)
+          .map(x => ({ modulo_id:x.m.id, revision:x.link.revision, contratado:x.checkbox.checked }));
+        const diff = changed(plan, fields);
+        if (!Object.keys(diff).length && !patches.length) throw new Error("No hay cambios pendientes.");
+        await rpc("editarPlanControl", plan.id, plan.revision, diff, patches);
+      }
+    }, plan ? "Guardar plan" : "Crear plan", true);
+}
+function showPlans() {
+  main.replaceChildren(title("Planes", "Tarifas mensuales en córdobas y límites por negocio.",
+    btn("Nuevo plan", () => planEditor(), "primary")),
+    box("plans", data.catalogo.planes.map(p =>
+      box("panel pad stack", box("line", el("h2", {}, p.nombre), badge(p.estado)),
+        box("", el("strong", { className:"price" }, currency(p.mensual_centavos)), " / mes"),
+        box("stack", ...Object.entries(limits).map(([key, label]) => box("line", label, el("b", {}, p[key]))),
+          box("line", "Días de prueba", el("b", {}, p.prueba_dias)),
+          box("line", "Módulos", el("b", {}, planLinks(p.id).filter(link => link.contratado).length))),
+        btn("Editar " + p.nombre, () => planEditor(p))))),
+    box("pad", el("p", {}, "Los cupos de cajas son comerciales. La operación simultánea sigue deshabilitada.")));
+}
+
+function subscriptionEditor(b) {
+  const sub = selected.SUSCRIPCIONES[0];
+  const plans = select("plan_id", planChoices(sub.plan_id), sub.plan_id);
+  const terms = termFields(sub, planById(sub.plan_id));
+  const states = ["activa","prueba","suspendida","vencida"];
+  const state = select("estado", states.map(s => [s, statusLabel[s]]), sub.estado);
+  const trial = input("Fin de prueba", "prueba_hasta", sub.prueba_hasta, { type:"date", required:sub.estado === "prueba" });
+  state.onchange = () => { trial.querySelector("input").required = state.value === "prueba"; };
+  plans.onchange = () => {
+    const p = planById(plans.value);
+    for (const label of terms.children) {
+      const control = label.querySelector("input");
+      control.placeholder = control.name === "mensual_centavos" ? currency(p.mensual_centavos) : String(p[control.name]);
+    }
+  };
+  edit("Suscripción de " + b.nombre, box("stack",
+    box("grid", field("Plan", plans), field("Estado", state),
+      input("Inicio", "inicio", sub.inicio, { type:"date" }),
+      input("Vencimiento", "vencimiento", sub.vencimiento, { type:"date" }), trial),
+    box("", el("h3", {}, "Condiciones propias"), el("p", {}, "Deje en blanco para usar el valor del plan. Un precio de cero es gratuito.")),
+    terms), async values => {
+      const diff = changed(sub, { ...readTerms(values), plan_id:values.plan_id, estado:values.estado,
+        inicio:values.inicio, vencimiento:values.vencimiento, prueba_hasta:values.prueba_hasta || null });
+      if (!Object.keys(diff).length) throw new Error("No hay cambios pendientes.");
+      await rpc("editarSuscripcionControl", b.id, sub.revision, diff, []);
+    }, "Guardar suscripción", true);
+}
+function moduleEditor(row, columns) {
+  const items = columns.map(m => {
+    const cell = row.funciones[m.codigo];
+    const control = select(m.codigo, [["heredar",cell.en_plan ? "Heredar · incluido" : "Heredar · excluido"],
+      ["incluir","Incluir"],["excluir","Excluir"]], cell.ajuste);
+    return { m, cell, control };
+  });
+  edit("Módulos de " + row.nombre, box("stack",
+    el("p", {}, "El ajuste solo afecta a este negocio. La contratación no activa funciones pendientes de validación."),
+    box("grid", items.map(({ m, control }) => field(m.nombre, control)))),
+    async () => {
+      const patches = items.filter(x => x.cell.ajuste !== x.control.value)
+        .map(x => ({ modulo_id:x.m.id, revision:x.cell.revision, ajuste:x.control.value }));
+      if (!patches.length) throw new Error("No hay cambios pendientes.");
+      await rpc("editarSuscripcionControl", row.negocio_id, row.revision_suscripcion, {}, patches);
+    }, "Guardar módulos", items.length > 1);
+}
+function showMatrix() {
+  const search = el("input", { type:"search", placeholder:"Buscar negocio", "aria-label":"Buscar negocio" });
+  const filter = select("feature", [["","Todos los módulos"], ...data.matriz.columnas.map(m => [m.id, m.nombre])], "",
+    { required:false, "aria-label":"Filtrar módulo" });
+  const result = box("");
+  function update() {
+    const rows = data.matriz.filas.filter(b => b.nombre.toLowerCase().includes(search.value.trim().toLowerCase()));
+    const columns = data.matriz.columnas.filter(m => !filter.value || m.id === filter.value);
+    result.replaceChildren(rows.length ?
+      table(["Negocio", ...columns.map(m => m.nombre)], rows.map(row => [
+        btn(row.nombre, () => openBusiness(row.negocio_id), "link"),
+        ...columns.map(m => {
+          const cell = row.funciones[m.codigo];
+          const text = cell.habilitado ? "Habilitado" : !cell.contratado ? "Excluido" : cell.disponible ? "Suspendido" : "Pendiente";
+          const button = btn(text, () => moduleEditor(row, [m]), cell.habilitado ? "on" : cell.contratado ? "waiting" : "off");
+          button.setAttribute("aria-label", row.nombre + " · " + m.nombre + " · " + text);
+          return button;
+        }),
+      ]), "matrix") : empty("Sin negocios", "Revise la búsqueda o registre un negocio."));
+  }
+  search.oninput = filter.onchange = update;
+  update();
+  main.replaceChildren(title("Matriz de módulos", "Seleccione una celda para ajustar el contrato de ese negocio."),
+    box("panel", box("line tools", search, filter), result,
+      box("foot", el("small", {}, "Pendiente significa que el módulo está contratado y aún falta validarlo. NEXO Fiscal permanece bloqueado."))));
+}
+detailSections.push((b, row) => box("panel pad stack",
+  box("line", el("h2", {}, "Condiciones del plan"), btn("Editar suscripción", () => subscriptionEditor(b))),
+  box("actions", Object.entries(limits).map(([key, label]) => el("span", { className:"badge" }, label + " · " + row.condiciones[key]))),
+  box("line", el("p", {}, Object.values(row.funciones).filter(cell => cell.contratado).length + " módulos contratados"),
+    btn("Ajustar módulos", () => moduleEditor(row, data.matriz.columnas)))));
+pages.set("Planes", showPlans);
+pages.set("Matriz", showMatrix);
+</script>

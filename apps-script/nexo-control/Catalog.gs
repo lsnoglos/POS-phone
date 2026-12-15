@@ -132,3 +132,21 @@ function editarPlanControl(planId, revision, fields, modules) {
     return catalogView_(book);
   });
 }
+
+function crearPlanControl(fields, moduleIds) {
+  return withControl_(false, book => {
+    requireFields_(fields, [
+      "codigo", "nombre", "mensual_centavos", "usuarios", "cajas", "dispositivos",
+      "sucursales", "prueba_dias", "estado",
+    ]);
+    const known = new Set(book.tables.MODULOS.map(row => row.id));
+    if (!Array.isArray(moduleIds) || !moduleIds.length || new Set(moduleIds).size !== moduleIds.length ||
+        moduleIds.some(id => !known.has(id))) throw new Error("Seleccione módulos válidos para el plan");
+    const plan = insertControl_("PLANES", fields);
+    const links = book.tables.MODULOS.map(row => insertControl_("PLAN_MODULOS", {
+      plan_id: plan.id, modulo_id: row.id, contratado: moduleIds.includes(row.id),
+    }));
+    commitControl_(book, null, [plan, ...links]);
+    return { id: plan.id };
+  });
+}

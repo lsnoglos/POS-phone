@@ -115,4 +115,20 @@ label input:not([type=checkbox]),label select {width:100%; min-width:0; font-siz
  button,input,select,label input:not([type=checkbox]),label select {font-size:16px}
 }
 @media(prefers-reduced-motion:reduce) {* {transition:none!important}}
+dialog.wide {width:min(800px,96vw)}
+.plans {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:18px}
+.price {font-size:1.85rem; letter-spacing:-.04em; line-height:1.2}
+.check {display:flex; gap:10px; align-items:center; min-height:44px; padding-block:6px; border-bottom:1px solid var(--line)}
+.check input {accent-color:var(--teal); width:20px; height:20px; flex:none; cursor:pointer}
+.checks {gap:0 20px}
+.matrix {font-size:.86rem}
+.matrix th,.matrix td {padding:10px 12px; text-align:center; min-width:140px}
+.matrix th {white-space:normal}
+.matrix th:first-child,.matrix td:first-child {position:sticky; left:0; z-index:1; min-width:150px; max-width:200px; text-align:left; background:var(--paper); box-shadow:1px 0 var(--line)}
+.matrix td:not(:first-child) button {width:100%; min-height:48px; font-size:.85rem; padding:8px}
+.matrix button.on {background:var(--mint); color:var(--teal)}
+.matrix button.waiting {background:var(--cream); color:var(--amber)}
+.matrix button.off {color:var(--sub); font-weight:400}
+.matrix button:hover {border-color:var(--teal)}
+@media(max-width:600px){.matrix th:first-child,.matrix td:first-child {min-width:116px; max-width:130px}}
 </style>
