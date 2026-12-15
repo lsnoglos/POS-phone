@@ -5,6 +5,7 @@
 | `feature/nexo-control-01-base` | `main` en `e7d2e47` | Dos proyectos privados, esquema de 16 tablas, inicialización, verificación y registro de instalación | 7 pruebas de arranque, privacidad, concurrencia y denegación |
 | `feature/nexo-control-02-integridad` | `feature/nexo-control-01-base` en `35dc701` | Validaciones de esquema y relaciones, aislamiento, revisiones y escritura por lote auditada | 13 pruebas acumuladas. Incluyen cruces de negocio, fallo de lote y conflicto de revisión |
 | `feature/nexo-control-03-planes` | `feature/nexo-control-02-integridad` en `abf5c09` | Tres planes, 29 módulos, 87 asignaciones, configuración global y comprobación de la versión | 18 pruebas acumuladas. Incluyen tarifas, límites, exclusiones, reintentos y conservación de ajustes |
+| `feature/nexo-control-04-negocios` | `feature/nexo-control-03-planes` en `e81fec1` | Contactos pendientes, alta vinculada, ajustes por negocio, estados y datos de la matriz | 24 pruebas acumuladas. Incluyen cupos, fechas, herencia, suspensión y conservación de historial |
 
 Las ramas son acumulativas. Revisar el diferencial de cada rama contra su padre, integrar en orden o revisar la última completa. No fusionar automáticamente. Ningún cambio en los clientes web y Android, sus datos o la autenticación actual.
 

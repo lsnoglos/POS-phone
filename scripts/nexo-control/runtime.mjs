@@ -22,7 +22,7 @@ export function manifest(name) {
 export function fixture() {
   const owner = "owner@example.invalid";
   const state = {
-    owner, active: owner, effective: owner, props: new Map([["NEXO_OWNER_EMAIL", owner]]),
+    day: "2026-12-15", owner, active: owner, effective: owner, props: new Map([["NEXO_OWNER_EMAIL", owner]]),
     locked: false, created: 0, reads: 0, writes: 0,
     file: {
       ownedByMe: true, shared: false, trashed: false,
@@ -30,7 +30,14 @@ export function fixture() {
     },
   };
   const api = project("nexo-control", {
-    Utilities: { getUuid: randomUUID },
+    Utilities: {
+      getUuid: randomUUID,
+      formatDate: (_date, zone, format) => {
+        assert.equal(zone, "America/Managua");
+        assert.equal(format, "yyyy-MM-dd");
+        return state.day;
+      },
+    },
     PropertiesService: {
       getScriptProperties: () => ({
         getProperty: key => state.props.get(key) ?? null,

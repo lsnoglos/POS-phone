@@ -26,3 +26,11 @@ No se ofrece borrado, edición de pagos o de eventos ni vinculación manual de i
 La versión 1 del catálogo establece 29 módulos y 87 relaciones explícitas con los tres planes. La inclusión acumulativa se calcula solo al instalar. Los cambios posteriores de un plan son independientes. Un lote incorpora todas las relaciones y la versión de catálogo. Sin esta versión no se usa el libro operativo. Una segunda instalación conserva precios, límites, identificadores y exclusiones.
 
 Los módulos nacen pendientes de validación para el nuevo sistema de licencias. Los ajustes comerciales no modifican su estado técnico. Los clientes existentes conservan su comportamiento durante esta transición.
+
+## Modelo por negocio
+
+El registro de contacto crea un usuario pendiente. No inicia sesión ni vincula proveedores. El alta posterior recibe un UUID de usuario y guarda en un único lote negocio, membresía de propietario y suscripción independiente. Una referencia opcional al POS permite detectar altas duplicadas de una instalación existente.
+
+La proyección administrativa utiliza el día local de Managua con fecha final inclusiva. Una prueba predeterminada nunca se extiende más allá del contrato. Un valor nulo de precio o límite hereda el del plan. Cero es un precio válido. Las funciones pueden heredarse, incluirse o excluirse para cada negocio.
+
+La matriz devuelve una columna por módulo y una fila por negocio. Calcula contratación, disponibilidad técnica y habilitación administrativa. Al superar las plazas marca la necesidad de selección sin suspender empleados. El propietario ocupa una plaza. La proyección no emite licencias ni decide permisos de usuario. NEXO Fiscal permanece bloqueado. El tope de cajas simultáneas es uno mientras esté vigente el contrato y cero si está bloqueado.

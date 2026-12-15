@@ -32,3 +32,17 @@ Al terminar la primera instalación, el resumen debe indicar 16 tablas, 3 planes
 Se adoptan un dispositivo y cero días de prueba por defecto. Son configurables, igual que la sucursal inicial de Básico y Comercial. Los límites de cajas son comerciales. Todavía no hay operación simultánea.
 
 El proyecto privado ofrece `obtenerCatalogoControl()` y `editarPlanControl(planId, revision, campos, modulos)`. Usar los identificadores y revisiones de la lectura. Los importes se expresan en centavos. Cada elemento de modulos contiene `modulo_id`, `revision` de la asignación y `contratado` booleano. Un conflicto exige volver a leer antes de guardar. Estas funciones servirán al panel de la fase 2.
+
+## Funciones privadas para la siguiente fase
+
+| Función en NEXO Control | Contrato |
+| --- | --- |
+| `registrarUsuarioControl(campos)` | Recibe nombre y correo, devuelve un ID pendiente de autenticación. Nunca vincula automáticamente una cuenta existente. |
+| `listarUsuariosControl()` | Lista los contactos del administrador sin identificadores de proveedor. |
+| `registrarNegocioControl(campos)` | Requiere nombre, propietario_id, plan_id, inicio y vencimiento. Admite vendedor_id, referencia_pos y prueba_hasta. Si se omite esta última, aplica los días del plan. null omite la prueba. |
+| `obtenerNegocioControl(id)` | Devuelve únicamente las relaciones de ese negocio y los datos básicos de sus miembros. |
+| `editarNegocioControl(id, revision, campos)` | Permite nombre, vendedor_id y estado activo o suspendido. |
+| `editarSuscripcionControl(idNegocio, revision, campos, modulos)` | Modifica plan, vigencia, prueba, estado, precio o límites. Usar null para volver a heredar precio o límites. Cada módulo admite modulo_id, ajuste y revision. Usar 0 para el primer ajuste y después la revisión actual. |
+| `obtenerMatrizControl()` | Devuelve fecha, columnas y filas. Cada celda está en funciones bajo el código del módulo e indica herencia, contratación, disponibilidad y habilitación. |
+
+Los estados de la suscripción son prueba, activa, suspendida y vencida. Los ajustes de módulos son heredar, incluir y excluir. La selección de empleados y la aplicación en los motores del POS aún están pendientes. No enviar a Access API las respuestas administrativas.
