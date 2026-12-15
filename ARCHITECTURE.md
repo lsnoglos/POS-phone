@@ -50,3 +50,7 @@ Un vendedor tiene un único contacto global y puede figurar en varios negocios. 
 ## Cobros y comisiones
 
 Control registra pagos recibidos sin ejecutar transferencias. La referencia es única por negocio. Se verifican las revisiones del negocio, la suscripción y el vendedor. El pago, la prórroga opcional, la comisión positiva y la auditoría se escriben en un lote. Una prórroga debe ampliar la vigencia y nunca levantar una suspensión. La tarifa del vendedor activo queda fijada en cada comisión con redondeo al centavo más cercano y mitades hacia arriba. Una comisión pendiente admite una sola resolución en su negocio.
+
+## Expedientes fiscales administrativos
+
+El panel privado registra sucursal, número y fecha documentados en AUTORIZACIONES_FISCALES; permite corregir solo expedientes pendientes y anotar rechazo o revocación. No permite marcar verificada, no enlaza versiones fiscales ni otorga permisos de emisión. Cada cambio está sujeto a control de propietario, negocio, revisión y auditoría. La consulta muestra los últimos 100 eventos del negocio. La evidencia documental y el procedimiento formal de verificación, el motor fiscal, sus formatos y la aprobación tributaria quedan pendientes.

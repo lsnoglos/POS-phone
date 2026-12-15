@@ -1,0 +1,55 @@
+<script>
+Object.assign(statusLabel, { verificada:"Verificada", rechazada:"Rechazada", revocada:"Revocada" });
+
+function fiscalEditor(b, record = null) {
+  edit(record ? "Editar expediente fiscal" : "Nuevo expediente fiscal", box("stack",
+    el("p", {}, b.nombre),
+    input("Sucursal", "sucursal", record ? record.sucursal : "Principal"),
+    input("Número de autorización (si existe)", "numero", record?.numero || "", { required:false }),
+    input("Fecha de autorización (si existe)", "fecha", record?.fecha || "", { type:"date", required:false, max:day() }),
+    box("note warnbox", "Registro administrativo. Introduzca únicamente datos documentados. No verifica la DGI ni habilita emisión fiscal.")),
+    async values => {
+      const fields = { sucursal:values.sucursal, numero:values.numero || null, fecha:values.fecha || null };
+      if (record) await rpc("editarExpedienteControl", b.id, record.id, record.revision, fields);
+      else await rpc("registrarExpedienteControl", b.id, fields);
+    }, record ? "Guardar expediente" : "Registrar expediente");
+}
+function fiscalResolve(b, record) {
+  const options = record.estado === "verificada" ? [["revocada","Revocada"]] :
+    [["rechazada","Rechazada"],["revocada","Revocada"]];
+  edit("Registrar resolución fiscal", box("stack",
+    el("p", {}, record.sucursal + " · " + (record.numero || "Sin número")),
+    field("Estado documentado", select("estado", [["","Seleccione"], ...options], "")),
+    box("note warnbox", "Registre solamente una resolución real de la autoridad. Esta anotación no verifica documentos ni autoriza facturación.")),
+    async values => { await rpc("resolverExpedienteControl", b.id, record.id, record.revision, values.estado); },
+    "Registrar resolución");
+}
+
+function showFiscalRecords() {
+  const rows = data.matriz.filas;
+  main.replaceChildren(title("Expedientes fiscales", "Seguimiento administrativo; emisión fiscal bloqueada."),
+    rows.length ? directory(rows, b => b.nombre, "Buscar negocio",
+      ["Negocio","Plan","NEXO Fiscal contratado","Expedientes",""],
+      b => [identity(b.nombre,b.plan), b.plan, b.funciones.NEXO_FISCAL.contratado ? "Sí" : "No",
+        b.expedientes.cantidad, btn("Abrir expediente", () => openBusiness(b.negocio_id))])
+      : box("panel", empty("Sin negocios", "Registre un negocio antes de crear un expediente.")));
+}
+detailSections.push((b, row) => {
+  const records = [...selected.AUTORIZACIONES_FISCALES].reverse();
+  const lines = records.map(r => [r.sucursal, r.numero || "—", dateText(r.fecha), badge(r.estado),
+    box("actions", r.estado === "pendiente" ? btn("Editar expediente", () => fiscalEditor(b,r)) : null,
+      ["pendiente","verificada"].includes(r.estado) ? btn("Registrar resolución", () => fiscalResolve(b,r)) : null)]);
+  return box("panel", box("line pad", box("", el("h2", {}, "Expedientes fiscales"),
+    el("p", {}, "Emisión fiscal bloqueada · registro administrativo")), btn("Nuevo expediente", () => fiscalEditor(b))),
+    lines.length ? table(["Sucursal","Autorización","Fecha","Estado","Acciones"],lines)
+      : box("foot", el("small", {}, "Aún no hay expedientes fiscales.")));
+});
+detailSections.push(() => {
+  const events = [...selected.AUDITORIA].reverse().slice(0,100);
+  return box("panel", box("line pad", box("",el("h2", {}, "Auditoría del negocio"),
+    el("p", {}, "Últimos 100 eventos administrativos. No constituye un archivo fiscal."))),
+    events.length ? table(["Fecha UTC","Acción","Registro","Campos"], events.map(e =>
+      [e.creado_en,e.accion,e.tabla,e.campos])) : box("foot",el("small",{},"Sin eventos.")));
+});
+pages.set("Fiscal", showFiscalRecords);
+</script>

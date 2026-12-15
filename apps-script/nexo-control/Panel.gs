@@ -7,7 +7,7 @@ function doGet() {
 }
 
 function panelPart_(name) {
-  if (!["Styles", "Client", "Directory", "Plans", "Sellers", "Billing"].includes(name)) throw new Error("Recurso inválido");
+  if (!["Styles", "Client", "Directory", "Plans", "Sellers", "Billing", "FiscalRecords"].includes(name)) throw new Error("Recurso inválido");
   return HtmlService.createHtmlOutputFromFile(name).getContent();
 }
 
@@ -22,6 +22,7 @@ function obtenerPanelControl() {
       row.propietario_id = b.propietario_id;
       row.estado_negocio = b.estado;
       row.vendedor_id = b.vendedor_id;
+      row.expedientes = { cantidad: book.tables.AUTORIZACIONES_FISCALES.filter(a => a.negocio_id === b.id).length };
     }
     return {
       matriz: matrix,

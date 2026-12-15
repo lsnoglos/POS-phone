@@ -68,3 +68,7 @@ Registrar primero al contacto en **Usuarios**. En **Vendedores**, elegir el cont
 En **Pagos** abrir el historial del negocio y elegir **Registrar pago**. Introducir la referencia, la fecha real y el monto recibido. El vencimiento solo cambia si se elige una fecha posterior en **Renovar hasta**. Revisar el historial antes de reintentar tras un corte. El registro es permanente.
 
 Un vendedor activo con tasa positiva genera una comisión pendiente si el importe redondeado alcanza un centavo. Se usa la tasa al registrar el pago. En la ficha, **Resolver** permite asentar el estado final pagada o anulada. Ninguna acción mueve dinero.
+
+## Expedientes fiscales
+
+En **Fiscal**, abra el negocio y use **Nuevo expediente** para registrar una sucursal y, si existe, número y fecha documentados. El estado inicial es pendiente. Solo se editan pendientes; las resoluciones de rechazo o revocación se anotan de forma definitiva. No se permite marcar un expediente como verificado ni habilitar emisión. En la ficha aparecen los últimos 100 eventos de auditoría administrativa del negocio. No cargue datos reales hasta probar la instalación.

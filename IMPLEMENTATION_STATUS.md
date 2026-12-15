@@ -10,6 +10,8 @@
 | `feature/nexo-control-06-matriz` | `feature/nexo-control-05-panel` en `2b6664c` | Planes personalizados, suscripciones y matriz de contratación | 30 pruebas acumuladas. Altas y ajustes, tarifas cero, herencia, fiscal bloqueado |
 | `feature/nexo-control-07-vendedores` | `feature/nexo-control-06-matriz` en `bf4b9bd` | Vendedores, porcentajes y asignación a negocios | 32 pruebas acumuladas. Sin privilegios adicionales, tasas y suspensión |
 | `feature/nexo-control-08-pagos` | `feature/nexo-control-07-vendedores` en `f244f53` | Pagos y renovaciones con comisiones históricas y resolución | 37 pruebas acumuladas. Reintento, rollback, redondeo, tasas, suspensión y aislamiento |
+| `chore/nexo-control-ci` | `feature/nexo-control-08-pagos` en `86a47a0` | Workflow dedicado a las pruebas de Control | Primera ejecución CI exitosa |
+| `feature/nexo-control-09-expedientes-continuacion` | `chore/nexo-control-ci` en `f628cce` | Registro administrativo fiscal pendiente, resoluciones y auditoría por negocio | Tres pruebas nuevas; comprobar ejecución CI |
 
 Las ramas son acumulativas. Revisar el diferencial de cada rama contra su padre, integrar en orden o revisar la última completa. No fusionar automáticamente. Ningún cambio en los clientes web y Android, sus datos o la autenticación actual.
 
