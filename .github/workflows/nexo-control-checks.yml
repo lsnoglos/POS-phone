@@ -1,0 +1,27 @@
+name: NEXO Control checks
+on:
+  push:
+    branches:
+      - 'feature/nexo-control-*'
+      - 'feature/nexo-fiscal-*'
+      - 'chore/nexo-control-*'
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  control-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Apps Script and administrative panel tests
+        run: node --test scripts/nexo-control/*.test.mjs
