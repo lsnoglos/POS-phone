@@ -197,3 +197,33 @@ test("expediente administrativo separado de contratación, disponibilidad y emis
     assert.throws(()=>view({estado:"verificada"}),/permitidos/);
   });
 });
+
+test("reinvitar invalida el token anterior sin crear otra membresía",()=>{
+  const {api,id,owner,staff,other}=setup();
+  verifiedTeam(api,owner,staff,other,(book,a,b)=>{
+    const old=api.inviteEmployee_(book,id,a,staff,"cashier",null);
+    const next=api.inviteEmployee_(book,id,a,staff,"inventory",null);
+    assert.equal(next.membership,old.membership);
+    assert.throws(()=>api.acceptEmployee_(book,id,b,old.membership,old.token),/inválida/);
+    api.acceptEmployee_(book,id,b,next.membership,next.token);
+    assert.equal(api.effectiveAccess_(book,id,b).member.rol,"inventory");
+  });
+});
+
+import {panel} from "./client-fixture.mjs";
+test("panel privado asocia, filtra y suspende al empleado",async()=>{
+  const {api,id,staff}=setup();
+  const ui=await panel(api);
+  await ui.click("Usuarios");
+  await ui.click("Asociar empleado");
+  await ui.submit({negocio:id,usuario:staff,rol:"cashier",permisos:"sell, cash"});
+  assert.ok(!ui.editor.open,ui.editor.textContent);
+  assert.match(ui.main.textContent,/Centro · Cajero/);
+  const filter=ui.main.all().find(e=>e.name==="rol");
+  filter.value="cashier";
+  filter.onchange();
+  assert.doesNotMatch(ui.main.textContent,/ana@example/);
+  await ui.click("Editar empleado");
+  await ui.submit({estado:"suspendido"});
+  assert.equal(api.obtenerPanelControl().miembros.find(m=>m.usuario_id===staff).estado,"suspendido");
+});

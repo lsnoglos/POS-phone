@@ -24,20 +24,25 @@ function inviteEmployee_(book, id, identity, userId, role, permissions) {
   const terms = teamOwner_(book, id, identity);
   checkDelegation_(terms, permissions);
   const target = book.tables.USUARIOS.find(u => u.id === userId && u.estado === "activo");
+  const previous = book.tables.MEMBRESIAS.find(m => m.negocio_id === id && m.usuario_id === userId);
   if (!target || role === "owner" || terms.usuarios_ocupados >= terms.condiciones.usuarios ||
-      book.tables.MEMBRESIAS.some(m => m.negocio_id === id && m.usuario_id === userId))
+      previous && previous.estado !== "invitado")
     throw new Error("Invitación no permitida");
-  const change = insertControl_("MEMBRESIAS", { negocio_id:id, usuario_id:userId,
+  const change = previous ? reviseControl_("MEMBRESIAS",previous.id,previous.revision,
+    {rol:role,permisos:permissions}) : insertControl_("MEMBRESIAS", { negocio_id:id, usuario_id:userId,
     rol:role, permisos:permissions, estado:"invitado" });
   const token = Utilities.getUuid() + Utilities.getUuid();
   const expires = Date.now() + 48 * 3600000;
   const props = PropertiesService.getScriptProperties();
   const key = "invite." + change.id;
-  props.setProperty(key, JSON.stringify({ digest:inviteDigest_(token), expires }));
+  const prior = props.getProperty(key);
+  const revision = change.revision + 1;
+  props.setProperty(key, JSON.stringify({ digest:inviteDigest_(token), expires, revision }));
   try {
     commitControl_(book, id, [change]);
   } catch (error) {
-    props.deleteProperty(key);
+    if (prior) props.setProperty(key,prior);
+    else props.deleteProperty(key);
     throw error;
   }
   return { membership:change.id, token, expires };
@@ -50,7 +55,7 @@ function acceptEmployee_(book, id, identity, membership, token) {
   const props = PropertiesService.getScriptProperties();
   const key = "invite." + membership;
   const entry = m && JSON.parse(props.getProperty(key) || "null");
-  if (!entry || !(entry.expires > Date.now()) || typeof token !== "string" ||
+  if (!entry || entry.revision !== m.revision || !(entry.expires > Date.now()) || typeof token !== "string" ||
       entry.digest !== inviteDigest_(token)) throw new Error("Invitación inválida");
   const terms = teamTerms_(book, id);
   if (!terms.funciones.EMPLEADOS.habilitado || terms.usuarios_ocupados >= terms.condiciones.usuarios)

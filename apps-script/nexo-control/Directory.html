@@ -77,11 +77,12 @@ function showUsers() {
   const store = filters("negocio","Todos los negocios",data.matriz.filas.map(b => [b.negocio_id,b.nombre]));
   const role = filters("rol","Todos los roles",Object.entries(roles));
   const state = filters("estado","Todas las membresías",["activo","suspendido","revocado","invitado"].map(k=>[k,statusLabel[k] || k]));
+  const globalState = filters("identidad","Todos los contactos",["activo","pendiente","suspendido"].map(k=>[k,statusLabel[k]]));
   const matches = m => (!store.value || store.value === m.negocio_id) && (!role.value || role.value === m.rol)
     && (!state.value || state.value === m.estado);
   function refresh() {
-    const users = data.usuarios.filter(u => !(store.value || role.value || state.value) ||
-      data.miembros.some(m => m.usuario_id === u.id && matches(m)));
+    const users = data.usuarios.filter(u => (!globalState.value || u.estado === globalState.value) && (!(store.value || role.value || state.value) ||
+      data.miembros.some(m => m.usuario_id === u.id && matches(m))));
     result.replaceChildren(directory(users, u => u.nombre + " " + u.correo,
       "Buscar nombre o correo", ["Contacto","Identidad","Negocios y roles"], u => {
         const links = data.miembros.filter(m => m.usuario_id === u.id && matches(m));
@@ -92,11 +93,11 @@ function showUsers() {
               btn("Editar empleado",()=>employeeEditor(m)) : null))) : "Sin membresías"];
       }));
   }
-  store.onchange = role.onchange = state.onchange = refresh;
+  globalState.onchange = store.onchange = role.onchange = state.onchange = refresh;
   refresh();
   main.replaceChildren(title("Usuarios", "Contactos y membresías de los negocios.",
     btn("Nuevo contacto", () => newContact(), "primary")),
-    box("line tools",store,role,state,data.matriz.filas.length ? btn("Asociar empleado",()=>employeeEditor()) : null),result);
+    box("line tools",store,role,state,globalState,data.matriz.filas.length ? btn("Asociar empleado",()=>employeeEditor()) : null),result);
 }
 function newContact(forBusiness = false) {
   edit("Nuevo contacto", box("grid", input("Nombre", "nombre", "", {}, "full"),

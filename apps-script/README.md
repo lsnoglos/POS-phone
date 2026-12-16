@@ -120,3 +120,6 @@ Con Node 24 en Windows ejecutar windows/Install-Demo.ps1 desde una copia confiab
 
 ## feature/nexo-pos-05-validacion
 La ejecución 49733100702 pasó Linux y falló en PowerShell. Revalidar en Windows. Se ejecutaron cinco pruebas específicas locales tras ajustar CI. Validación local con node --test scripts/nexo-control/*.test.mjs (62 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-control-13-equipo
+Actualizar Invitations.gs, Permissions.gs y Directory.html. Prueba de panel con DOM simulado y rotación de invitación. Validación local con node --test scripts/nexo-control/*.test.mjs (64 pruebas). Mantener el despliegue privado.

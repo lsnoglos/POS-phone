@@ -79,7 +79,9 @@ function ownerTeam_(book, id, identity) {
 }
 
 function requestSeats_(book, id, identity, total) {
-  const terms = teamOwner_(book,id,identity);
+  const access = effectiveAccess_(book,id,identity);
+  if (!access.current || access.member.rol !== "owner") throw new Error("Solo propietario");
+  const terms = access.terms;
   if (!Number.isSafeInteger(total) || total <= terms.condiciones.usuarios) throw new Error("Cantidad inválida");
   PropertiesService.getScriptProperties().setProperty("seats."+id,
     JSON.stringify({ total, fecha:new Date().toISOString() }));
