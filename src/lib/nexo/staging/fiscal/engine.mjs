@@ -31,6 +31,9 @@ export function openDemo(path,config) {
   const db=new DatabaseSync(path);
   db.exec(`PRAGMA busy_timeout=3000;
     PRAGMA recursive_triggers=ON;
+    CREATE TABLE IF NOT EXISTS demo_events(doc TEXT NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, at TEXT NOT NULL);
+    CREATE TRIGGER IF NOT EXISTS keep_events BEFORE DELETE ON demo_events BEGIN SELECT RAISE(ABORT,'Inmutable'); END;
+    CREATE TRIGGER IF NOT EXISTS freeze_events BEFORE UPDATE ON demo_events BEGIN SELECT RAISE(ABORT,'Inmutable'); END;
     CREATE TABLE IF NOT EXISTS demo_config(data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS demo_docs(id TEXT PRIMARY KEY, request TEXT UNIQUE NOT NULL,
       number INTEGER UNIQUE NOT NULL, original TEXT, body TEXT NOT NULL);
@@ -86,9 +89,45 @@ export function openDemo(path,config) {
         kind:d.kind,date:new Date().toISOString(),lines,totals};
       const body=JSON.stringify(doc);
       db.prepare("INSERT INTO demo_docs VALUES (?,?,?,?,?)").run(doc.id,d.request,number,d.original??null,body);
+      log(doc.id,d.user,d.kind);
       return JSON.parse(body);
     });
   }
-  return {issue,read,list:()=>db.prepare("SELECT body FROM demo_docs ORDER BY number").all().map(r=>JSON.parse(r.body)),
+  function log(id,user,action) {
+    db.prepare("INSERT INTO demo_events VALUES (?,?,?,?)").run(id,user,action,new Date().toISOString());
+  }
+  function reprint(id,user) {
+    return atomic(()=>{
+      const doc=read(id);
+      check(doc && user?.trim());
+      log(id,user,"solicitud_reimpresion");
+      return {doc,options:{copy:true}};
+    });
+  }
+  const list=()=>db.prepare("SELECT body FROM demo_docs ORDER BY number").all().map(r=>JSON.parse(r.body));
+  function report(start,end,branch) {
+    check(/^\d{4}-\d{2}-\d{2}$/.test(start) && /^\d{4}-\d{2}-\d{2}$/.test(end) && start<=end);
+    const result={watermark,branch,start,end,currencies:{},numbers:[],voids:[],notes:[],returns:[],manual:[]};
+    for(const doc of list()) {
+      const day=new Date(Date.parse(doc.date)-21600000).toISOString().slice(0,10);
+      if(doc.config.branch!==branch || day<start || day>end) continue;
+      result.numbers.push({series:doc.config.series,number:doc.number,kind:doc.kind});
+      const bucket=new Map([["anulacion","voids"],["nota_credito","notes"],["devolucion","returns"],
+        ["contingencia","manual"]]).get(doc.kind);
+      if(bucket) result[bucket].push(doc.id);
+      if(!sales.includes(doc.kind) && !reversals.includes(doc.kind)) continue;
+      const sign=sales.includes(doc.kind)?1:-1;
+      const sums=result.currencies[doc.input.currency]??={gravado:0,exento:0,exonerado:0,vat:0,total:0};
+      for(const line of doc.lines) {
+        sums[line.tax]+=sign*line.net;
+        sums.vat+=sign*line.vat;
+        sums.total+=sign*line.total;
+        check(Object.values(sums).every(Number.isSafeInteger),"Desbordamiento");
+      }
+    }
+    return result;
+  }
+  const events=()=>db.prepare("SELECT * FROM demo_events ORDER BY rowid").all();
+  return {issue,read,list,report,reprint,events,exportJSON:()=>atomic(()=>JSON.stringify({config:c,documents:list(),events:events()})),
     close:()=>db.close()};
 }

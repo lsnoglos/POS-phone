@@ -99,3 +99,6 @@ Usar Node 22 actualizado o 24 con node:sqlite y archivo nuevo de prueba. No abri
 
 ## feature/nexo-fiscal-03-impresion
 Instalar reportlab==4.4.10 y poppler-utils para pruebas. print.py recibe JSON con doc y options por stdin. PDF por stdout. Usar solo muestras. Validación local con node --test scripts/nexo-control/*.test.mjs (55 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-fiscal-04-auditoria
+Consultar EXPEDIENTE-DGI.md. No usar datos reales ni presentar muestras como facturas autorizadas. Validación local con node --test scripts/nexo-control/*.test.mjs (56 pruebas). Mantener el despliegue privado.

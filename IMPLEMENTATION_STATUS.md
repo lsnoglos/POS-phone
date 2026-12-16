@@ -34,3 +34,5 @@ Las pruebas de Node ejecutan los archivos .gs con sustitutos locales de los serv
 **feature/nexo-fiscal-02-motor** desde feature/nexo-fiscal-01-configuracion (66491e83). SQLite aislado por serie y estación. BEGIN IMMEDIATE, clave de reintento, originales protegidos por triggers y reversión total. Precios en centavos, cantidades en milésimas y tasa explícita en puntos básicos. Node local con servicios simulados, 54 pruebas aprobadas. Pendiente validación real.
 
 **feature/nexo-fiscal-03-impresion** desde feature/nexo-fiscal-02-motor (c668474a). Renderizador PDF de laboratorio con ReportLab, 58 y 80 mm, carta y simulación preimpresa sobre carta. Leyenda en cada página. Node local con servicios simulados, 55 pruebas aprobadas. Pendiente validación real.
+
+**feature/nexo-fiscal-04-auditoria** desde feature/nexo-fiscal-03-impresion (94b23baf). Reportes y exportación JSON, eventos de emisión y solicitud de reimpresión en SQLite. Expediente DGI preliminar. Node local con servicios simulados, 56 pruebas aprobadas. Pendiente validación real.

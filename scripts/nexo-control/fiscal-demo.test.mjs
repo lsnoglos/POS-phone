@@ -73,3 +73,22 @@ test("PDF multipágina de 58, 80, carta y preimpreso de prueba",()=>{
     assert.ok(text.split("\f").filter(s=>s.trim()).every(s=>s.includes(watermark)));
   }
 });
+
+test("reportes separados por moneda, período, sucursal, auditoría y copia",()=>{
+  const db=openDemo(":memory:",config);
+  const first=db.issue(sale);
+  db.issue({...sale,request:"dos",currency:"USD"});
+  db.issue({...sale,request:"tres",kind:"contingencia"});
+  const {lines,...base}=sale;
+  db.issue({...base,request:"cuatro",kind:"nota_credito",original:first.id,reason:"prueba"});
+  assert.ok(db.reprint(first.id,"auditor").options.copy);
+  const report=db.report("2000-01-01","2099-12-31","A");
+  assert.equal(report.notes.length,1);
+  assert.equal(report.manual.length,1);
+  assert.equal(report.currencies.NIO.total,0);
+  assert.equal(report.currencies.USD.vat,150);
+  assert.equal(db.report("2000-01-01","2099-12-31","B").numbers.length,0);
+  assert.equal(db.report("2000-01-01","2001-01-01","A").numbers.length,0);
+  assert.equal(JSON.parse(db.exportJSON()).events.at(-1).action,"solicitud_reimpresion");
+  db.close();
+});

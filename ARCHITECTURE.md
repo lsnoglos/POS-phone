@@ -81,3 +81,6 @@ SQLite aislado por serie y estación. BEGIN IMMEDIATE, clave de reintento, origi
 
 ## feature/nexo-fiscal-03-impresion
 Renderizador PDF de laboratorio con ReportLab, 58 y 80 mm, carta y simulación preimpresa sobre carta. Leyenda en cada página.
+
+## feature/nexo-fiscal-04-auditoria
+Reportes y exportación JSON, eventos de emisión y solicitud de reimpresión en SQLite. Expediente DGI preliminar.
