@@ -57,3 +57,6 @@ El panel privado registra sucursal, número y fecha documentados en AUTORIZACION
 
 ## feature/nexo-control-10-empleados
 Control permite asociar, suspender, reactivar y revocar empleados por negocio con revisión y auditoría. Los contactos sin identidad siguen pendientes.
+
+## feature/nexo-control-10-invitaciones
+Invitación interna de 48 horas vinculada a contacto ya autenticado y negocio. El cambio de estado impide reutilización.

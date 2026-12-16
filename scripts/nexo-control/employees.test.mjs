@@ -47,3 +47,41 @@ test("protege propietario, revisión, identidad y acceso al panel",()=>{
   state.active = "fake@example.invalid";
   assert.throws(()=>save(staff,1,{estado:"suspendido"}));
 });
+
+function verifiedTeam(api, owner, staff, other, callback) {
+  return api.withControl_(false, book => {
+    // Simulate the future trusted identity registry and technical release in memory.
+    for (const user of book.tables.USUARIOS) {
+      user.estado = "activo";
+      user.firebase_uid = user.id;
+    }
+    book.tables.MODULOS.find(m=>m.codigo==="EMPLEADOS").estado_tecnico="validado";
+    return callback(book,...[owner,staff,other].map(subject=>({provider:"firebase",subject})));
+  });
+}
+
+test("invitación vinculada a sujeto y negocio, de un solo uso",()=>{
+  const {api,id,owner,staff,other,state} = setup();
+  verifiedTeam(api,owner,staff,other,(book,a,b,c)=>{
+    assert.throws(()=>api.inviteEmployee_(book,id,c,staff,"cashier",null),/autorizado/);
+    const {membership,token}=api.inviteEmployee_(book,id,a,staff,"cashier",null);
+    assert.ok(!JSON.stringify([...state.props]).includes(token));
+    const accept=(who=b,code=token,business=id)=>api.acceptEmployee_(book,business,who,membership,code);
+    assert.throws(()=>accept(c),/inválida/);
+    assert.throws(()=>accept(b,"fake"),/inválida/);
+    assert.throws(()=>accept(b,token,other),/inválida/);
+    accept();
+    assert.throws(()=>accept(),/inválida/);
+  });
+});
+
+test("expiración e identidad sin verificar bloquean el alta",()=>{
+  const {api,id,owner,staff,other,state}=setup();
+  verifiedTeam(api,owner,staff,other,(book,a,b)=>{
+    const {membership,token}=api.inviteEmployee_(book,id,a,staff,"cashier",null);
+    const key="invite."+membership;
+    state.props.set(key,JSON.stringify({...JSON.parse(state.props.get(key)),expires:1}));
+    assert.throws(()=>api.acceptEmployee_(book,id,b,membership,token),/inválida/);
+    assert.throws(()=>api.acceptEmployee_(book,id,{email:"bob@example.invalid"},membership,token),/Identidad/);
+  });
+});

@@ -75,3 +75,6 @@ En **Fiscal**, abra el negocio y use **Nuevo expediente** para registrar una suc
 
 ## feature/nexo-control-10-empleados
 Actualizar Control incluyendo Employees.gs y las plantillas. En Usuarios elegir Asociar empleado y luego Editar empleado. La revocación es definitiva. Editar contacto afecta todos los negocios. Validación local con node --test scripts/nexo-control/*.test.mjs (42 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-control-10-invitaciones
+Copiar Invitations.gs solo en Control. No publicar funciones internas. Falta verificador, entrega de invitaciones y registro de identidades. Las pruebas simulan sujetos ya vinculados. Validación local con node --test scripts/nexo-control/*.test.mjs (44 pruebas). Mantener el despliegue privado.

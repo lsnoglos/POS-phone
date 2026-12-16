@@ -1,6 +1,6 @@
 // Test-only boundary. Run the same .gs files that are copied to Apps Script.
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
 
@@ -44,6 +44,9 @@ export function fixture() {
     },
     Utilities: {
       getUuid: randomUUID,
+      DigestAlgorithm: { SHA_256:"sha256" },
+      computeDigest: (alg, value) => createHash(alg).update(value).digest(),
+      base64EncodeWebSafe: bytes => bytes.toString("base64url"),
       formatDate: (_date, zone, format) => {
         assert.equal(zone, "America/Managua");
         assert.equal(format, "yyyy-MM-dd");
@@ -54,6 +57,7 @@ export function fixture() {
       getScriptProperties: () => ({
         getProperty: key => state.props.get(key) ?? null,
         setProperty: (key, value) => state.props.set(key, value),
+        deleteProperty: key => state.props.delete(key),
       }),
     },
     Session: {
