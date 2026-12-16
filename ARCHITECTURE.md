@@ -132,3 +132,6 @@ Atajos F2, F4 y F8, lectura con Enter y recordatorios de fiado revisables sin en
 
 ## feature/nexo-pos-10-fidelizacion
 Libro de puntos SQLite por cliente y negocio con tasa histórica, canjes y reversión idempotente. Cancelar una venta ya canjeada permite saldo negativo y bloquea nuevos canjes.
+
+## feature/nexo-windows-02-conflictos
+Simulación local de recepción de operaciones versionadas. Un UUID por negocio y comando, transacción de lote, resultado persistido y conflictos visibles. No existe servicio de red ni habilitación multicaja.

@@ -70,3 +70,5 @@ Recuperación adicional sobre fdedd90e. Se reconstruye el índice de Drive por n
 **feature/nexo-pos-09-atajos** desde feature/nexo-pos-08-excel (071a6462). Atajos F2, F4 y F8, lectura con Enter y recordatorios de fiado revisables sin envío automático. Consulta de estado separada por negocio. Node local con servicios simulados, 75 pruebas aprobadas. Pendiente validación real.
 
 **feature/nexo-pos-10-fidelizacion** desde feature/nexo-pos-09-atajos (0d678bd2). Libro de puntos SQLite por cliente y negocio con tasa histórica, canjes y reversión idempotente. Cancelar una venta ya canjeada permite saldo negativo y bloquea nuevos canjes. Node local con servicios simulados, 76 pruebas aprobadas. Pendiente validación real.
+
+**feature/nexo-windows-02-conflictos** desde feature/nexo-pos-10-fidelizacion (6bf2f69e). Simulación local de recepción de operaciones versionadas. Un UUID por negocio y comando, transacción de lote, resultado persistido y conflictos visibles. No existe servicio de red ni habilitación multicaja. Node local con servicios simulados, 77 pruebas aprobadas. Pendiente validación real.

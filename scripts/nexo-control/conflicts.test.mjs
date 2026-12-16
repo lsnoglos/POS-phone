@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {randomUUID} from "node:crypto";
+import {commandReceiver} from "../../laboratorio/commands.mjs";
+test("dos cajas simuladas, conflicto explícito, sin venta doble ni lote parcial",()=>{
+  const db=new DatabaseSync(":memory:");
+  const apply=commandReceiver(db);
+  const a={business:"A",user:"U",device:"1",canAdjust:true}, b={...a,device:"2"};
+  const make=(device,...changes)=>({device,business:"A",operation:randomUUID(),changes});
+  const initial=make("1",{stream:"a",version:0,delta:1},{stream:"b",version:0,delta:2});
+  const result=apply(a,initial);
+  assert.deepEqual(apply(a,initial),result);
+  assert.throws(()=>apply(b,initial));
+  assert.throws(()=>apply({...a,business:"B"},initial));
+  assert.throws(()=>apply(a,{...initial,changes:initial.changes.slice(0,1)}));
+  const sale={stream:"a",version:1,delta:-1};
+  assert.equal(apply(a,make("1",sale)).status,"accepted");
+  const pending=make("2",sale,{stream:"b",version:1,delta:-1});
+  assert.equal(apply(b,pending).status,"conflict");
+  assert.equal(apply(b,pending).review[0].units,0);
+  assert.equal(apply(b,make("2",{stream:"b",version:1,delta:-2})).status,"accepted");
+  db.close();
+});

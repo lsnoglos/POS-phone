@@ -152,3 +152,6 @@ Probar en Venta y Fiados con datos ficticios. F8 abre revisión y nunca confirma
 
 ## feature/nexo-pos-10-fidelizacion
 Usar loyalty únicamente en laboratorio con tasa aprobada por el negocio. Política de saldo negativo experimental pendiente de aprobación. Validación local con node --test scripts/nexo-control/*.test.mjs (76 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-windows-02-conflictos
+Prueba conflicts.test.mjs con dos emisores simulados. No compartir SQLite ni sincronizar copias de archivos. La resolución exige releer el estado y decidir explícitamente con otro UUID. Validación local con node --test scripts/nexo-control/*.test.mjs (77 pruebas). Mantener el despliegue privado.

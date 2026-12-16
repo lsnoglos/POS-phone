@@ -1,6 +1,6 @@
-# Continuidad · feature/nexo-pos-10-fidelizacion
+# Continuidad · feature/nexo-windows-02-conflictos
 
-Base feature/nexo-pos-09-atajos en 0d678bd2. Libro de puntos SQLite por cliente y negocio con tasa histórica, canjes y reversión idempotente. Cancelar una venta ya canjeada permite saldo negativo y bloquea nuevos canjes.
+Base feature/nexo-pos-10-fidelizacion en 6bf2f69e. Simulación local de recepción de operaciones versionadas. Un UUID por negocio y comando, transacción de lote, resultado persistido y conflictos visibles. No existe servicio de red ni habilitación multicaja.
 
-Siguiente avance — Diseño y ensayo de conflictos transaccionales sin activar varias cajas. Vincular puntos al cierre de venta antes de producción.
+Siguiente avance — Revisar CI y documentación de continuidad. Antes de integración real diseñar conciliación, autorización y migración por instalación.
 Mantener Access API cerrada, sin activación comercial ni emisión real. Sin fusionar main. Verificar el último SHA remoto y ejecutar node --test scripts/nexo-control/*.test.mjs. Pendientes Google real, Firebase y pruebas físicas.
