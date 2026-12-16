@@ -1,0 +1,58 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {openDemo,price,watermark} from "../../src/lib/nexo/staging/fiscal/engine.mjs";
+const config={mode:"demo",business:"test",name:"Tienda ficticia",branch:"A",series:"D",station:"local",
+  start:7,end:10,version:"demo",regime:"general"};
+const item={name:"Ejemplo",product:"p",unit:1150,milli:1000,tax:"gravado",bps:1500,included:true,discount:0};
+const sale={mode:"demo",request:"uno",kind:"contado",customer:"Ficticio",user:"test",currency:"NIO",rateMicros:1000000,lines:[item]};
+
+test("enteros, descuento, fracción, mitades, exención y cuota fija",()=>{
+  assert.equal(price(item,"general").vat,150);
+  assert.equal(price({...item,unit:1010,discount:10,included:false},"general").total,1150);
+  assert.equal(price({...item,unit:1,milli:500},"general").gross,1);
+  assert.throws(()=>price(item,"cuota_fija"));
+  for(const tax of ["exento","exonerado"])
+    assert.equal(price({...item,tax,bps:0},"cuota_fija").vat,0);
+  assert.throws(()=>price({...item,discount:1200},"general"));
+});
+
+test("SQLite bloquea emisión real, modificaciones, duplicados y escritor concurrente",t=>{
+  const dir=mkdtempSync(tmpdir()+"/nexo-");
+  const path=dir+"/demo.db";
+  const db=openDemo(path,config), second=openDemo(path,config);
+  const raw=new DatabaseSync(path);
+  t.after(()=>{raw.close();db.close();second.close();rmSync(dir,{recursive:true});});
+  assert.throws(()=>openDemo(path,{...config,station:"otra"}));
+  assert.throws(()=>db.issue({...sale,mode:"real"}));
+  assert.throws(()=>db.issue({...sale,number:2}));
+  const sample=structuredClone(sale);
+  const first=db.issue(sample);
+  sample.lines[0].unit=0;
+  assert.equal(first.watermark,watermark);
+  assert.equal(db.read(first.id).lines[0].unit,1150);
+  assert.equal(second.issue(sale).id,first.id);
+  assert.throws(()=>second.issue(sample));
+  assert.equal(second.issue({...sale,request:"dos"}).number,8);
+  for(const sql of ["DELETE FROM demo_docs","UPDATE demo_docs SET number=4"]) assert.throws(()=>raw.exec(sql),/Inmutable/);
+  raw.exec("BEGIN IMMEDIATE");
+  assert.throws(()=>db.issue({...sale,request:"tres"}),/locked/);
+  raw.exec("ROLLBACK");
+  assert.equal(db.issue({...sale,request:"tres"}).number,9);
+});
+
+test("anulación, devolución y nota total conservan original y motivo",()=>{
+  for(const kind of ["anulacion","nota_credito","devolucion"]) {
+    const db=openDemo(":memory:",config);
+    const original=db.issue(sale);
+    const {lines,...base}=sale;
+    const request={...base,request:"dos",kind,original:original.id};
+    assert.throws(()=>db.issue(request));
+    db.issue({...request,reason:"error de prueba"});
+    assert.throws(()=>db.issue({...request,request:"tres",reason:"otro"}));
+    assert.deepEqual(db.read(original.id),original);
+    db.close();
+  }
+});

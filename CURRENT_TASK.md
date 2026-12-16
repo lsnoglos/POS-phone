@@ -1,6 +1,6 @@
-# Continuidad · feature/nexo-fiscal-01-configuracion
+# Continuidad · feature/nexo-fiscal-02-motor
 
-Base feature/nexo-pos-01-entitlements en 4aef1d92. Control proyecta expediente por negocio y sucursal, sin autorización de emisión. Formularios web y Android desconectados hasta recibir sesión verificada.
+Base feature/nexo-fiscal-01-configuracion en 66491e83. SQLite aislado por serie y estación. BEGIN IMMEDIATE, clave de reintento, originales protegidos por triggers y reversión total. Precios en centavos, cantidades en milésimas y tasa explícita en puntos básicos.
 
-Siguiente avance — Motor SQLite de demostración. Pendientes persistencia de borrador y compilación de clientes.
+Siguiente avance — Impresión. Faltan créditos parciales y reglas específicas por tipo. Sin dictamen tributario.
 Mantener Access API cerrada, sin activación comercial ni emisión real. Sin fusionar main. Verificar el último SHA remoto y ejecutar node --test scripts/nexo-control/*.test.mjs. Pendientes Google real, Firebase y pruebas físicas.

@@ -30,3 +30,5 @@ Las pruebas de Node ejecutan los archivos .gs con sustitutos locales de los serv
 **feature/nexo-pos-01-entitlements** desde feature/nexo-auth-01-providers (48be84bd). Servicio aislado valida firma por operación y deriva menú y ámbito desde licencia. Renovación explícita al conectar. Sin activar en producción. Node local con servicios simulados, 50 pruebas aprobadas. Pendiente validación real.
 
 **feature/nexo-fiscal-01-configuracion** desde feature/nexo-pos-01-entitlements (4aef1d92). Control proyecta expediente por negocio y sucursal, sin autorización de emisión. Formularios web y Android desconectados hasta recibir sesión verificada. Node local con servicios simulados, 51 pruebas aprobadas. Pendiente validación real.
+
+**feature/nexo-fiscal-02-motor** desde feature/nexo-fiscal-01-configuracion (66491e83). SQLite aislado por serie y estación. BEGIN IMMEDIATE, clave de reintento, originales protegidos por triggers y reversión total. Precios en centavos, cantidades en milésimas y tasa explícita en puntos básicos. Node local con servicios simulados, 54 pruebas aprobadas. Pendiente validación real.

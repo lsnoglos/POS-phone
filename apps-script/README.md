@@ -93,3 +93,6 @@ Ensayar staging solo con copia aislada. Antes de migrar respaldar y mapear IDs, 
 
 ## feature/nexo-fiscal-01-configuracion
 Agregar FiscalDemo.gs. Probar en copia aislada. Sin sesión los menús permanecen ocultos. No marcar validado en Sheets. Validación local con node --test scripts/nexo-control/*.test.mjs (51 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-fiscal-02-motor
+Usar Node 22 actualizado o 24 con node:sqlite y archivo nuevo de prueba. No abrir la base operativa. Solo modo demo. Tasa y redondeo ilustrativos. Validación local con node --test scripts/nexo-control/*.test.mjs (54 pruebas). Mantener el despliegue privado.

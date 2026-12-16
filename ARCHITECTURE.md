@@ -75,3 +75,6 @@ Servicio aislado valida firma por operación y deriva menú y ámbito desde lice
 
 ## feature/nexo-fiscal-01-configuracion
 Control proyecta expediente por negocio y sucursal, sin autorización de emisión. Formularios web y Android desconectados hasta recibir sesión verificada.
+
+## feature/nexo-fiscal-02-motor
+SQLite aislado por serie y estación. BEGIN IMMEDIATE, clave de reintento, originales protegidos por triggers y reversión total. Precios en centavos, cantidades en milésimas y tasa explícita en puntos básicos.
