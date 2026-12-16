@@ -52,3 +52,5 @@ Las pruebas de Node ejecutan los archivos .gs con sustitutos locales de los serv
 **feature/nexo-control-13-equipo** desde feature/nexo-pos-05-validacion (c65b9e7f). Reenvío privado de invitaciones ligado a revisión, filtro global de contactos y solicitud de ampliación también en Básico. Windows validado tras corrección. Node local con servicios simulados, 64 pruebas aprobadas. Pendiente validación real.
 
 **feature/nexo-pos-06-laboratorio** desde feature/nexo-control-13-equipo (95fe8cf0). Laboratorio Node independiente en laboratorio/ fuera del paquete web. Actualizados importaciones de pruebas e instalador. Se conserva checkJs estricto para la web. Node local con servicios simulados, 64 pruebas aprobadas. Pendiente validación real.
+
+**feature/nexo-pos-07-invitaciones** desde feature/nexo-pos-06-laboratorio (8b508278). Invitaciones POS web con identidad de sesión preexistente, token aleatorio de 160 bits y digest ligado al ID. Solo propietario asigna permisos o invita. Lista vacía deniega permisos. Node local con servicios simulados, 66 pruebas aprobadas. Pendiente validación real.

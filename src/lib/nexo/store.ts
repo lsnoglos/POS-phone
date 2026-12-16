@@ -1,3 +1,5 @@
+import { inviteToken, invitationKey } from "./invitations";
+import { ALL_CAPS } from "./money";
 import { decodeInternal } from "./barcodes";
 import type { Sql } from "@/lib/db";
 import { withTx } from "./tx";
@@ -271,31 +273,31 @@ export async function listMembers(userId: string, businessId: string) {
   }));
 }
 
-export async function createInvite(userId: string, businessId: string, role: string) {
+export async function createInvite(userId: string, businessId: string, role: string, target: string) {
   if (!(ROLES as readonly string[]).includes(role)) throw new Error("Rol no válido");
+  if (!target.trim() || target.trim() === userId) throw new Error("Revise el ID del invitado");
+  const token = inviteToken();
+  const digest = await invitationKey(target, token);
   return withTx(async (sql) => {
     const who = await member(sql, userId, businessId);
-    assertCap(who, "team");
-    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    let code = "";
-    for (let i = 0; i < 6; i += 1) code += alphabet[Math.floor(Math.random() * alphabet.length)];
+    if (who.role !== "owner") throw new Error("Solo el propietario puede invitar");
     await sql`
       insert into invites (code, business_id, role, created_by, expires_at)
-      values (${code}, ${businessId}, ${role}, ${userId}, now() + interval '7 days')`;
-    await audit(sql, businessId, userId, "invitar", "equipo", code, role);
-    return code;
+      values (${digest}, ${businessId}, ${role}, ${userId}, now() + interval '48 hours')`;
+    await audit(sql, businessId, userId, "invitar", "equipo", crypto.randomUUID(), role);
+    return token;
   });
 }
 
 export async function acceptInvite(userId: string, code: string, displayName: string) {
-  const clean = code.trim().toUpperCase();
+  const clean = await invitationKey(userId,code);
   return withTx(async (sql) => {
     const rows = await sql<{ business_id: string; role: string; used_by: string | null; expires_at: string }>`
       select business_id, role, used_by, expires_at from invites where code = ${clean} for update`;
     const invite = rows[0];
     if (!invite) throw new Error("Código inválido");
     if (invite.used_by) throw new Error("Ese código ya fue usado");
-    if (new Date(invite.expires_at).getTime() < Date.now()) throw new Error("El código venció");
+    if (!(ROLES as readonly string[]).includes(invite.role) || !(new Date(invite.expires_at).getTime() > Date.now())) throw new Error("El código venció");
     const existing = await sql`select id from memberships where business_id = ${invite.business_id} and user_id = ${userId}`;
     if (existing.length) throw new Error("Usted ya pertenece a ese negocio");
     await sql`
@@ -310,7 +312,9 @@ export async function acceptInvite(userId: string, code: string, displayName: st
 export async function updateMemberCaps(userId: string, businessId: string, memberId: string, caps: string[]) {
   return withTx(async (sql) => {
     const who = await member(sql, userId, businessId);
-    assertCap(who, "team");
+    if (who.role !== "owner") throw new Error("Solo el propietario puede asignar permisos");
+    if (new Set(caps).size !== caps.length || caps.some(c=>!(ALL_CAPS as readonly string[]).includes(c)))
+      throw new Error("Permiso inválido");
     const rows = await sql<{ role: string }>`
       select role from memberships where id = ${memberId} and business_id = ${businessId}`;
     if (!rows[0]) throw new Error("Empleado no encontrado");

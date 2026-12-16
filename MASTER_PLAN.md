@@ -62,3 +62,5 @@ La fase 2 cubre hasta el registro de pagos, renovaciones y comisiones. Continuar
 - feature/nexo-control-13-equipo — Reenvío privado de invitaciones ligado a revisión, filtro global de contactos y solicitud de ampliación también en Básico. Windows validado tras corrección.
 
 - feature/nexo-pos-06-laboratorio — Laboratorio Node independiente en laboratorio/ fuera del paquete web. Actualizados importaciones de pruebas e instalador. Se conserva checkJs estricto para la web.
+
+- feature/nexo-pos-07-invitaciones — Invitaciones POS web con identidad de sesión preexistente, token aleatorio de 160 bits y digest ligado al ID. Solo propietario asigna permisos o invita. Lista vacía deniega permisos.

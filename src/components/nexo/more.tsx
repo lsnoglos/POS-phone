@@ -1,3 +1,4 @@
+import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -322,6 +323,8 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 function Team() {
+  const {user} = useCurrentUserState();
+  const [target,setTarget] = useState("");
   const { business, displayName } = useNexo();
   const qc = useQueryClient();
   const members = useQuery({ queryKey: ["members", business.id], queryFn: () => listMembersFn({ data: { businessId: business.id } }) });
@@ -331,17 +334,19 @@ function Team() {
   return (
     <div className="space-y-3">
       <h1 className="font-display text-3xl">Equipo</h1>
+      <p className="break-all">Mi ID de cuenta · {user?.id}</p>
+      <Field label="ID de cuenta del invitado"><TextInput value={target} onChange={e=>{setTarget(e.target.value);setCode("");}} /></Field>
       <Select value={role} onChange={(event) => setRole(event.target.value)}>
         {Object.entries(ROLE_LABEL).filter(([key]) => key !== "owner").map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </Select>
-      <Button type="button" onClick={() => void createInviteFn({ data: { businessId: business.id, role } }).then((result) => {
+      <Button type="button" onClick={() => void createInviteFn({ data: { businessId: business.id, role, target } }).then((result) => {
         if (!result.ok) toast.error(result.error);
         else setCode(result.data);
       })}>
         Crear código de invitación
       </Button>
-      {code && <p className="font-display text-3xl tracking-widest">{code}</p>}
-      <p className="text-sm text-muted">La otra persona inicia sesión y escribe el código. Caduca en 7 días y sirve una vez.</p>
+      {code && <p className="font-mono break-all select-all">{code}</p>}
+      <p className="text-sm text-muted">La otra persona inicia sesión y escribe el código. Solo sirve para la cuenta indicada durante 48 horas y se usa una vez.</p>
       <TextInput placeholder="Tengo un código" value={join} onChange={(event) => setJoin(event.target.value)} />
       <Button type="button" tone="ghost" onClick={() => void acceptInviteFn({ data: { code: join, displayName } }).then((result) => {
         if (!result.ok) toast.error(result.error);

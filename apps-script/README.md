@@ -126,3 +126,6 @@ Actualizar Invitations.gs, Permissions.gs y Directory.html. Prueba de panel con 
 
 ## feature/nexo-pos-06-laboratorio
 Los módulos de Node y print.py ahora residen en laboratorio/. El POS no los importa automáticamente. Validación local con node --test scripts/nexo-control/*.test.mjs (64 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-pos-07-invitaciones
+Antes de actualizar avisar a los propietarios para reemitir las invitaciones pendientes de seis caracteres. No cambia membresías existentes. Compartir ID desde Unirme como empleado. Códigos nuevos de 48 horas. Revisar permisos vacíos previos. Validación local con node --test scripts/nexo-control/*.test.mjs (66 pruebas). Mantener el despliegue privado.

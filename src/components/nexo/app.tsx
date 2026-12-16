@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Landmark, LayoutDashboard, Menu, Package, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import type { AppUser } from "@/lib/auth/use-current-user";
-import { createBusinessFn, createDemoFn, listBusinessesFn } from "@/lib/nexo/fns";
+import { acceptInviteFn, createBusinessFn, createDemoFn, listBusinessesFn } from "@/lib/nexo/fns";
 import { BUSINESS_TYPES } from "@/lib/nexo/money";
 import { Dashboard } from "./dashboard";
 import { Finance } from "./finance";
@@ -80,7 +80,7 @@ export function NexoApp({ user }: { user: AppUser }) {
   if (businesses.isLoading) return <p className="p-6 text-muted">Cargando sus negocios…</p>;
   if (businesses.isError) return <p className="p-6 text-clay">No se pudieron leer los negocios. Intente de nuevo.</p>;
   if (!business || !value) {
-    return <Onboarding displayName={displayName} onCreated={() => void qc.invalidateQueries()} />;
+    return <Onboarding subject={user.id} displayName={displayName} onCreated={() => void qc.invalidateQueries()} />;
   }
 
   return (
@@ -154,7 +154,8 @@ export function NexoApp({ user }: { user: AppUser }) {
   );
 }
 
-function Onboarding({ displayName, onCreated }: { displayName: string; onCreated: () => void }) {
+function Onboarding({ subject, displayName, onCreated }: { subject:string; displayName: string; onCreated: () => void }) {
+  const [invite,setInvite] = useState("");
   const [name, setName] = useState("");
   const [type, setType] = useState("pulperia");
   const [address, setAddress] = useState("");
@@ -183,6 +184,20 @@ function Onboarding({ displayName, onCreated }: { displayName: string; onCreated
   return (
     <main className="mx-auto max-w-lg space-y-4 px-4 py-8">
       <BrandTheme accent={accent} enabled={useColors && Boolean(accent)} />
+      <details className="card space-y-2 p-3">
+        <summary>Unirme como empleado</summary>
+        <p className="break-all">Comparta su ID de cuenta con el propietario · {subject}</p>
+        <Field label="Invitación personal"><TextInput value={invite} onChange={e=>setInvite(e.target.value)} /></Field>
+        <Button type="button" disabled={busy || !invite.trim()} onClick={async()=>{
+          setBusy(true);
+          try {
+            const result=await acceptInviteFn({data:{code:invite,displayName}});
+            if(result.ok) onCreated();
+            else toast.error(result.error);
+          } catch { toast.error("No se pudo verificar la invitación"); }
+          finally { setBusy(false); }
+        }}>Unirme</Button>
+      </details>
       <p className="font-display text-4xl">Cree su negocio</p>
       <p className="text-sm text-pretty text-muted">Empieza vacío. Si quiere ver el flujo con datos marcados, cargue la pulpería de demostración.</p>
       <Field label="Nombre comercial"><TextInput value={name} onChange={(event) => setName(event.target.value)} /></Field>

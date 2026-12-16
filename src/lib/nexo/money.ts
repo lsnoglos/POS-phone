@@ -262,7 +262,7 @@ export const ROLE_CAPS: Record<string, Cap[]> = {
 
 export function capsFor(role: string, custom: string[] | null | undefined): Cap[] {
   if (role === "owner") return [...ALL_CAPS];
-  if (custom && custom.length) return custom.filter((c): c is Cap => (ALL_CAPS as readonly string[]).includes(c));
+  if (custom != null) return custom.filter((c): c is Cap => (ALL_CAPS as readonly string[]).includes(c));
   return ROLE_CAPS[role] ?? [];
 }
 

@@ -97,10 +97,10 @@ export const listMembersFn = createServerFn({ method: "POST" })
 
 export const createInviteFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(parse(biz.extend({ role: z.string() })))
+  .validator(parse(biz.extend({ role: z.string(), target: z.string().trim().min(1).max(256) })))
   .handler(async ({ context, data }) => {
     const { createInvite } = await import("./store");
-    return run(() => createInvite(context.userId, data.businessId, data.role));
+    return run(() => createInvite(context.userId, data.businessId, data.role, data.target));
   });
 
 export const acceptInviteFn = createServerFn({ method: "POST" })
