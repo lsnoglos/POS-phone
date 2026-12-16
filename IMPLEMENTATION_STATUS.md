@@ -135,3 +135,5 @@ feature/nexo-pos-15-venta-por-importe desde feature/nexo-pos-14-inventario-equiv
 feature/nexo-pos-16-android-medidas desde feature/nexo-pos-15-venta-por-importe (283487d9b). Android v6 escala existencias y líneas a milésimas. Conversión SQL ensayada en memoria con tres tablas, 86 pruebas Node pasan. Compilación en CI y prueba física pendientes.
 
 feature/nexo-ui-01-investigacion desde feature/nexo-pos-16-android-medidas (5ccd88dca). Ocho referencias enlazadas y criterios de evaluación en docs/UI_UX_RESEARCH.md. Pendiente prueba con cajeros.
+
+feature/nexo-ui-02-design-system desde feature/nexo-ui-01-investigacion (ef7731cc8). Guía en docs/DESIGN_SYSTEM.md. Cuatro combinaciones de acción y error superan 4.5 en cálculo de contraste. Falta auditoría completa.

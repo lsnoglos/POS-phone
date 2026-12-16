@@ -9,7 +9,7 @@
   --teal: #0f6e62;
   --teal-soft: #e5f3f0;
   --on-teal: #f3fbf9;
-  --clay: #c24d28;
+  --clay: #a53e20;
   --clay-soft: #fdece6;
   --on-clay: #fff8f5;
   --shadow:
@@ -49,7 +49,7 @@
   --color-clay: var(--clay);
   --color-clay-soft: var(--clay-soft);
   --color-on-clay: var(--on-clay);
-  --radius-card: 1.25rem;
+  --radius-card: 0.875rem;
 }
 
 @layer base {
@@ -103,3 +103,23 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+:root {
+  --control: 2.75rem;
+  --gap: .75rem;
+  --focus: var(--teal);
+}
+@media (pointer: coarse) {
+  :root { --control: 3rem; }
+  :where(input:not([type=checkbox],[type=radio]), select, button) { min-height: var(--control); }
+}
+:where(button,input,select,textarea,a,[tabindex]):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  scroll-margin-block: 5rem;
+}
+:where(dialog) { background: var(--surface); color: var(--ink); }
+:where(dialog)::backdrop { background: rgb(0 0 0 / .45); }
+:where(table) { font-variant-numeric: tabular-nums; }
+:where([role=alert]) { color: var(--clay); }
+:where(button:disabled) { cursor: not-allowed; }
