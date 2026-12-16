@@ -16,7 +16,7 @@ data class Sale(val id:String,val date:String,val customer:String,val method:Str
 data class ReceiptLine(val name:String,val quantity:Long,val unitPrice:Long)
 data class ReceiptDetails(val sale:Sale,val lines:List<ReceiptLine>,val phone:String,val currency:String,val received:Long,val rate:String,val receivedNio:Long,val changeNio:Long)
 
-class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,8){
+class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,9){
     override fun onCreate(db:SQLiteDatabase){
         db.execSQL("CREATE TABLE products(id TEXT PRIMARY KEY,name TEXT NOT NULL,category TEXT NOT NULL,barcode TEXT NOT NULL,cost INTEGER NOT NULL,price INTEGER NOT NULL,qty INTEGER NOT NULL CHECK(qty>=0),photo TEXT NOT NULL,updated TEXT NOT NULL)")
         db.execSQL("CREATE TABLE parties(id TEXT PRIMARY KEY,type TEXT NOT NULL,name TEXT NOT NULL,phone TEXT NOT NULL,balance INTEGER NOT NULL DEFAULT 0)")
@@ -30,8 +30,10 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,8){
         createCashierSchema(db)
         createReturnSchema(db)
         createHolds(db)
+        createMixed(db)
     }
     override fun onUpgrade(db:SQLiteDatabase,oldVersion:Int,newVersion:Int){
+        if(oldVersion<9)createMixed(db)
         if(oldVersion<8)createHolds(db)
         if(oldVersion<7)createReturnSchema(db)
         if(oldVersion<2){
@@ -167,9 +169,9 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,8){
             payment?.get(3)?.toLongOrNull()?:0L,payment?.get(4)?.toLongOrNull()?:0L)
     }
     /** Stock and sale commit atomically; no duplicate lines for repeated scans. */
-    @Synchronized fun charge(cart:Map<String,Long>,partyId:String?,method:String,currency:String="NIO",received:Long=0L,rate:String="1",receivedNio:Long=0L,changeNio:Long=0L):Sale{
+    @Synchronized fun charge(cart:Map<String,Long>,partyId:String?,method:String,currency:String="NIO",received:Long=0L,rate:String="1",receivedNio:Long=0L,changeNio:Long=0L,split:Mixed?=null):Sale{
         require(cart.isNotEmpty()){"El carrito está vacío"}
-        require(method in listOf("Efectivo","Transferencia","Tarjeta","Fiado"))
+        require(method in listOf("Efectivo","Transferencia","Tarjeta","Fiado","Mixto") && (method=="Mixto")==(split!=null))
         require(readableDatabase.rawQuery("SELECT id FROM cash_sessions WHERE closed IS NULL LIMIT 1",null).use{it.moveToFirst()}){"Debe abrir un turno de caja antes de vender"}
         val db=writableDatabase
         db.beginTransaction()
@@ -202,6 +204,11 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,8){
                 db.execSQL("INSERT INTO line_units VALUES(?,?,?,?)",arrayOf(lineId,p.mode.unit,
                     if(packed(key))p.mode.size else 1000L,if(packed(key))1000L else stepFor(p.mode.digits)))
             }
+            if(split!=null){
+                split.change(total)
+                db.execSQL("INSERT INTO mixed VALUES(?,?,?,?,?,?,?,?)",arrayOf(id,split.nio,split.usd,split.card,split.transfer,split.changeUsd,split.buy,split.sell))
+                cashMovementInTransaction(db,"VENTA",total-split.card-split.transfer,"Pago mixto",id)
+            }
             if(method=="Efectivo"){
                 require(currency in listOf("NIO","USD")){"Moneda inválida"}
                 require(received>=0 && receivedNio>=total && changeNio==receivedNio-total){"Importe o cambio inválido"}
@@ -231,6 +238,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,8){
     @Synchronized fun sheets():Map<String,List<List<String>>>{
         val specs=linkedMapOf(
             "Productos" to "SELECT id,name,category,barcode,cost,price,qty,photo,updated FROM products ORDER BY name",
+            "PagosMixtos" to "SELECT sale,nio,usd,card,transfer,change_usd,buy,sell FROM mixed",
             "Apartados" to "SELECT id,name,total,paid,state,date FROM holds ORDER BY rowid",
             "DetalleApartados" to "SELECT id,hold_id,product,label,unit,qty,factor,step,price,cost FROM hold_items ORDER BY rowid",
             "UnidadesVenta" to "SELECT line_id,unit,factor,step FROM line_units",
@@ -289,7 +297,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,8){
         val db=writableDatabase
         db.beginTransaction()
         try{
-            listOf("hold_items","holds","refunds","line_units","cashiers","sale_currency","supplier_payments","cash_movements","cash_sessions","purchase_lines","product_suppliers",
+            listOf("mixed","hold_items","holds","refunds","line_units","cashiers","sale_currency","supplier_payments","cash_movements","cash_sessions","purchase_lines","product_suppliers",
                 "purchases","business_settings","payments","lines","sales","parties","products").forEach{
                 db.execSQL("DELETE FROM "+it)
             }
@@ -348,6 +356,16 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,8){
                     }}
                     db.execSQL("INSERT INTO "+table+" VALUES("+cols.joinToString(","){"?"}+")",values.toTypedArray())
                 }
+            }
+            tables["PagosMixtos"]?.let{rows->
+                require(rows.firstOrNull()==listOf("sale","nio","usd","card","transfer","change_usd","buy","sell"))
+                for(row in rows.drop(1)){
+                    require(row.size==8)
+                    db.execSQL("INSERT INTO mixed VALUES(?,?,?,?,?,?,?,?)",arrayOf(row[0],row[1].toLong(),row[2].toLong(),row[3].toLong(),row[4].toLong(),row[5].toLong(),row[6],row[7]))
+                }
+            }
+            db.rawQuery("SELECT id,total FROM sales WHERE method='Mixto'",null).use{c->
+                while(c.moveToNext())requireNotNull(mixed(c.getString(0))).change(c.getLong(1))
             }
             for(h in holds()){
                 var total=0L

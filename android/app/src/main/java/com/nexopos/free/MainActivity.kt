@@ -735,6 +735,7 @@ class MainActivity : Activity() {
         out.append("------------------------------\n")
         out.append("TOTAL: ").append(money(sale.total)).append("\n")
         out.append("Pago: ").append(sale.method).append("\n")
+        if(sale.method=="Mixto")out.append(store.mixed(sale.id)?.description(sale.total)).append("\n")
         if(sale.method=="Efectivo"){
             out.append("Entregado: ")
                 .append(if(receipt.currency=="USD")"US$"+BigDecimal.valueOf(receipt.received,2).toPlainString() else money(receipt.received))
@@ -807,21 +808,34 @@ class MainActivity : Activity() {
         }
         form.addView(customersSpinner)
         form.addView(info("Forma de pago"))
-        val methods=listOf("Efectivo","Transferencia","Tarjeta","Fiado")
+        val methods=listOf("Efectivo","Transferencia","Tarjeta","Fiado","Mixto")
         val methodsSpinner=Spinner(this).apply{
             adapter=themedAdapter(methods)
             setSelection(methods.indexOf(chosenMethod).coerceAtLeast(0))
         }
         form.addView(methodsSpinner)
-        form.addView(info("Moneda recibida"))
+        val simple=column()
+        form.addView(simple)
+        simple.addView(info("Moneda recibida"))
         val currencyOptions=listOf("Córdobas (C$)","Dólares (US$)")
         val currencySpinner=Spinner(this).apply{
             adapter=themedAdapter(currencyOptions)
         }
-        form.addView(currencySpinner)
-        form.addView(info("Cantidad entregada por el cliente"))
+        simple.addView(currencySpinner)
+        simple.addView(info("Cantidad entregada por el cliente"))
         val received=field("Cantidad recibida",BigDecimal.valueOf(total,2).toPlainString(),true)
-        form.addView(received)
+        simple.addView(received)
+        val splitPanel=column()
+        form.addView(splitPanel)
+        val inputs=listOf("Efectivo C$","Efectivo US$","Tarjeta C$","Transferencia C$","Vuelto en US$").map{label->
+            splitPanel.addView(info(label))
+            field(label,"",true).also{splitPanel.addView(it)}
+        }
+        splitPanel.addView(info("Verifique los pagos bancarios antes de registrar. El resto del vuelto se entrega en córdobas."))
+        fun split():Mixed{
+            val values=inputs.map{cents(it.text.toString())}
+            return Mixed(values[0],values[1],values[2],values[3],values[4],ops.setting("usd_buy","36.50"),ops.setting("usd_sell","37.00"))
+        }
         val changePreview=title("Cambio: C$0.00",18f)
         form.addView(changePreview)
         fun paidInCordobas():Long{
@@ -833,6 +847,15 @@ class MainActivity : Activity() {
                 .setScale(0,RoundingMode.HALF_UP).longValueExact()
         }
         fun updateChange(){
+            val method=methods[methodsSpinner.selectedItemPosition.coerceAtLeast(0)]
+            simple.visibility=if(method=="Efectivo")View.VISIBLE else View.GONE
+            splitPanel.visibility=if(method=="Mixto")View.VISIBLE else View.GONE
+            changePreview.visibility=if(method=="Mixto" || method=="Efectivo")View.VISIBLE else View.GONE
+            if(method=="Mixto"){
+                changePreview.setTextColor(ink)
+                changePreview.text=try{split().description(total)}catch(e:Exception){e.message?:"Revise el pago"}
+                return
+            }
             try{
                 val diff=paidInCordobas()-total
                 changePreview.text=if(diff>=0)"Cambio: "+money(diff) else "Faltan: "+money(-diff)
@@ -844,7 +867,9 @@ class MainActivity : Activity() {
             override fun onNothingSelected(parent:android.widget.AdapterView<*>?){}
             override fun onItemSelected(parent:android.widget.AdapterView<*>?,view:View?,position:Int,id:Long){updateChange()}
         }
-        form.addView(info("El efectivo recibido se utiliza únicamente para calcular el cambio en pagos al contado."))
+        inputs.forEach{it.addTextChangedListener(simpleWatcher{updateChange()})}
+        methodsSpinner.onItemSelectedListener=currencySpinner.onItemSelectedListener
+        updateChange()
         val dialog=AlertDialog.Builder(this).setCustomTitle(title("Confirmar cobro · "+money(total),21f).apply{setPadding(dp(18),dp(14),dp(14),dp(8))})
             .setView(ScrollView(this).apply{addView(form)}).setNegativeButton("Cancelar",null)
             .setPositiveButton("Registrar venta",null).create()
@@ -867,7 +892,7 @@ class MainActivity : Activity() {
                     val saved=store.charge(cart.toMap(),customerId,payment,
                         if(payment=="Efectivo")selectedCurrency else "NIO",
                         originalReceived,appliedRate,if(payment=="Efectivo")paid else 0L,
-                        if(payment=="Efectivo")paid-total else 0L)
+                        if(payment=="Efectivo")paid-total else 0L,if(payment=="Mixto")split() else null)
                     val change=if(payment=="Efectivo")paid-total else 0L
                     cart.clear();rememberCart();chosenCustomer=null;chosenMethod=payment
                     dialog.dismiss()
@@ -1470,7 +1495,7 @@ class MainActivity : Activity() {
                 require(chosen.isNotEmpty()){"Indique la cantidad recibida"}
                 val total=chosen.entries.fold(0L){n,item->Math.addExact(n,item.key.portion(item.value))}
                 val action=when(sale.method){
-                    "Efectivo"->"Retirar de caja en córdobas"
+                    "Efectivo","Mixto"->"Retirar de caja en córdobas. No se reversan operaciones bancarias"
                     "Fiado"->"Reducir saldo pendiente del cliente"
                     else->"Confirme solo si ya devolvió el dinero por "+sale.method+". NEXO no transfiere fondos"
                 }

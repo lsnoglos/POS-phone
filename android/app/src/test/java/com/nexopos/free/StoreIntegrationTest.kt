@@ -53,6 +53,7 @@ class StoreIntegrationTest {
 
     @Test fun integerStockMigratesOnlyOnce(){
         val db=store.writableDatabase
+        db.execSQL("DROP TABLE mixed")
         db.execSQL("DROP TABLE hold_items")
         db.execSQL("DROP TABLE holds")
         db.execSQL("DROP TABLE refunds")
@@ -97,5 +98,17 @@ class StoreIntegrationTest {
         BusinessOps(store).startCash(0,"Prueba")
         store.charge(expanded,null,"Tarjeta")
         assertEquals(500L,store.products().single().qty)
+    }
+    @Test fun mixedDoesNotCountBankAsCash(){
+        store.saveProduct(Product("a","Pan","","",100,10000,1000,""))
+        val ops=BusinessOps(store)
+        ops.startCash(10000,"Prueba")
+        val payment=Mixed(1000,300,2000,1000,100,"36.50","37")
+        assertEquals(1250L,payment.change(10000))
+        val sale=store.charge(mapOf("a" to 1000L),null,"Mixto",split=payment)
+        store.restore(store.sheets())
+        assertEquals(payment,store.mixed(sale.id))
+        assertEquals(17000L,ops.openCash()!!.expected)
+        assertTrue(runCatching{payment.copy(card=10001).change(10000)}.isFailure)
     }
 }

@@ -68,7 +68,7 @@ fun Store.refund(sale:String,request:String,reason:String,quantities:Map<String,
         }
         require(quantities.isNotEmpty() && total==expected){"Revise el importe de devolución"}
         when(method){
-            "Efectivo"->{
+            "Efectivo","Mixto"->{
                 require(total<=shift.expected){"Efectivo insuficiente en caja"}
                 cashMovementInTransaction(db,"DEVOLUCION",-total,reason.trim(),request)
             }

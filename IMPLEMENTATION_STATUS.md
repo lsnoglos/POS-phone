@@ -177,3 +177,5 @@ feature/nexo-pos-24-apartados-android desde 385e30843. SQLite v8 y copia v3. Dos
 feature/nexo-pos-24-apartados-android desde fff6afdd1. Interfaz de reserva, anticipo, abono, liquidación y reintegro. Dos pruebas locales pasan. Se limita instalación de utilidades PDF en CI a Ubuntu tras 403 de repositorio externo ajeno a las pruebas.
 
 feature/nexo-pos-25-combos-android desde 2bd48d766. Recetas de dos a cien líneas con precios vigentes, sin descuento automático. Dos pruebas de stock de laboratorio pasan. Prueba Android añadida en Robolectric.
+
+feature/nexo-pos-26-pagos-mixtos desde 90b87d862. SQLite v9, copia v4. Cuatro pruebas locales de esquema y laboratorio de caja pasan. Se usa Maven Central para Robolectric por fallo HTTP al obtener dependencias. Validación Android pendiente.
