@@ -10,13 +10,14 @@ import java.util.Locale
 import java.util.UUID
 
 data class Product(val id:String,val name:String,val category:String,val barcode:String,val cost:Long,val price:Long,val qty:Long,val photo:String,val mode:Measures=Measures(),val scannedPack:Boolean=false,val variant:Variant=Variant())
+data class CashierProfile(val id:String,val name:String,val phone:String,val document:String,val address:String,val notes:String)
 data class Party(val id:String,val type:String,val name:String,val phone:String,val balance:Long)
 data class Sale(val id:String,val date:String,val customer:String,val method:String,val total:Long)
 
 data class ReceiptLine(val name:String,val quantity:Long,val unitPrice:Long)
 data class ReceiptDetails(val sale:Sale,val lines:List<ReceiptLine>,val phone:String,val currency:String,val received:Long,val rate:String,val receivedNio:Long,val changeNio:Long)
 
-class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,9){
+class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,10){
     override fun onCreate(db:SQLiteDatabase){
         db.execSQL("CREATE TABLE products(id TEXT PRIMARY KEY,name TEXT NOT NULL,category TEXT NOT NULL,barcode TEXT NOT NULL,cost INTEGER NOT NULL,price INTEGER NOT NULL,qty INTEGER NOT NULL CHECK(qty>=0),photo TEXT NOT NULL,updated TEXT NOT NULL)")
         db.execSQL("CREATE TABLE parties(id TEXT PRIMARY KEY,type TEXT NOT NULL,name TEXT NOT NULL,phone TEXT NOT NULL,balance INTEGER NOT NULL DEFAULT 0)")
@@ -28,11 +29,13 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,9){
         createExtraSchema(db)
         createCurrencySchema(db)
         createCashierSchema(db)
+        createPrivateCashierSchema(db)
         createReturnSchema(db)
         createHolds(db)
         createMixed(db)
     }
     override fun onUpgrade(db:SQLiteDatabase,oldVersion:Int,newVersion:Int){
+        if(oldVersion<10)createPrivateCashierSchema(db)
         if(oldVersion<9)createMixed(db)
         if(oldVersion<8)createHolds(db)
         if(oldVersion<7)createReturnSchema(db)
@@ -65,9 +68,29 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,9){
         }
         return result
     }
-    @Synchronized fun addCashier(name:String,phone:String){
-        require(name.trim().length>=2){"Ingrese el nombre del cajero"}
-        writableDatabase.execSQL("INSERT INTO cashiers(id,name,phone) VALUES(?,?,?)",arrayOf(UUID.randomUUID().toString(),name.trim(),phone.trim()))
+    // Private fields are local only until encrypted backup and access control are ready.
+    private fun createPrivateCashierSchema(db:SQLiteDatabase){
+        db.execSQL("CREATE TABLE IF NOT EXISTS cashier_private(cashier_id TEXT PRIMARY KEY,document TEXT NOT NULL,address TEXT NOT NULL,notes TEXT NOT NULL)")
+    }
+    @Synchronized fun cashierProfiles():List<CashierProfile>{
+        val result=mutableListOf<CashierProfile>()
+        readableDatabase.rawQuery("SELECT c.id,c.name,c.phone,COALESCE(p.document,''),COALESCE(p.address,''),COALESCE(p.notes,'') FROM cashiers c LEFT JOIN cashier_private p ON p.cashier_id=c.id WHERE c.active=1 ORDER BY c.name COLLATE NOCASE,c.id",null).use{c->
+            while(c.moveToNext())result.add(CashierProfile(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4),c.getString(5)))
+        }
+        return result
+    }
+    @Synchronized fun addCashier(name:String,phone:String,document:String="",address:String="",notes:String=""):String{
+        require(name.trim().length in 2..120){"Ingrese el nombre del cajero"}
+        require(phone.length<=40 && document.length<=40 && address.length<=300 && notes.length<=500){"Revise la longitud de los datos"}
+        val id=UUID.randomUUID().toString()
+        val db=writableDatabase
+        db.beginTransaction()
+        try{
+            db.execSQL("INSERT INTO cashiers(id,name,phone) VALUES(?,?,?)",arrayOf(id,name.trim(),phone.trim()))
+            db.execSQL("INSERT INTO cashier_private VALUES(?,?,?,?)",arrayOf(id,document.trim(),address.trim(),notes.trim()))
+            db.setTransactionSuccessful()
+        }finally{db.endTransaction()}
+        return id
     }
     private fun createCurrencySchema(db:SQLiteDatabase){
         db.execSQL("CREATE TABLE IF NOT EXISTS sale_currency(id TEXT PRIMARY KEY,sale_id TEXT NOT NULL UNIQUE,currency TEXT NOT NULL,received INTEGER NOT NULL,rate TEXT NOT NULL,received_nio INTEGER NOT NULL,change_nio INTEGER NOT NULL)")
@@ -432,6 +455,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,9){
                         row.toTypedArray())
                 }
             }
+            db.execSQL("DELETE FROM cashier_private WHERE cashier_id NOT IN (SELECT id FROM cashiers)")
             bundles() // Reject malformed recipes before committing the restore.
             products().forEach{require(it.qty%stepFor(it.mode.digits)==0L){"Medida de respaldo incompatible"}}
             db.setTransactionSuccessful()

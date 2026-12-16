@@ -49,6 +49,8 @@ class MainActivity : Activity() {
     private var tab = "Inicio"
     private var checkoutAfterOpening=false
     private var cashierFromOpening=false
+    private var cashierSelection:String?=null
+    private var historyCashier:String?=null
     private lateinit var ops:BusinessOps
     private val purchaseCart=linkedMapOf<String,PurchaseItem>()
     private var purchaseSupplierId:String?=null
@@ -496,7 +498,7 @@ class MainActivity : Activity() {
             else->tab
         }
         tabs.forEach{item->
-            val action=btn(item){checkoutAfterOpening=false;cashierFromOpening=false;tab=item;render()}
+            val action=btn(item){checkoutAfterOpening=false;cashierFromOpening=false;historyCashier=null;tab=item;render()}
             action.textSize=13f
             action.text=mapOf("Inicio" to "⌂\nInicio","Inventario" to "▦\nInventario","Finanzas" to "▤\nFinanzas","Más" to "☷\nMás")[item]?:item
             if(item==selected)action.setTextColor(accentText())
@@ -515,6 +517,7 @@ class MainActivity : Activity() {
             addView(TextView(this@MainActivity).apply{text="Ayer "+money(summary.yesterday)+" · Semana "+money(summary.week);setTextColor(muted);textSize=13f})
         }
         body.addView(hero)
+        addButton(body,if(summary.openShift)"Caja abierta · gestionar turno" else "Caja cerrada · abrir turno"){tab="Caja";render()}
         body.addView(title("Accesos rápidos",19f))
         val actions=listOf(
             Triple("Nueva venta","Cobrar en el mostrador","Venta"),
@@ -564,6 +567,7 @@ class MainActivity : Activity() {
     }
     private fun renderFinance(){
         body.addView(title("Finanzas",25f))
+        navigate("Caja y turno","Apertura, responsable y movimientos","Caja")
         navigate("Cierre y arqueo","Resumen de efectivo y cierre de turno","Cierre")
         navigate("Cuentas por cobrar","Clientes con saldos pendientes","Cobrar")
         navigate("Cuentas por pagar","Proveedores con deudas y abonos","Pagar")
@@ -670,20 +674,36 @@ class MainActivity : Activity() {
     }
     private fun renderCashiers(){
         body.addView(title("Cajeros y vendedores",24f))
+        if(cashierFromOpening)body.addView(info("Registre el cajero y continúe con la apertura de caja."))
         body.addView(info("Registre a quienes pueden abrir un turno de caja."))
         val name=field("Nombre completo")
         val phone=field("Teléfono (opcional)")
         body.addView(info("Nombre del cajero"));body.addView(name)
-        body.addView(info("Teléfono"));body.addView(phone)
+        body.addView(info("Teléfono (opcional)"));body.addView(phone)
+        val document=field("Cédula (opcional)")
+        val address=field("Dirección (opcional)")
+        val notes=field("Observaciones (opcional)")
+        val privateDetails=column().apply{visibility=View.GONE}
+        listOf(document,address,notes).forEach{privateDetails.addView(it)}
+        privateDetails.addView(info("Datos adicionales guardados solo en este dispositivo; no se incluyen en el respaldo actual."))
+        addButton(body,"Datos adicionales ▾"){privateDetails.visibility=if(privateDetails.visibility==View.GONE)View.VISIBLE else View.GONE}
+        body.addView(privateDetails)
         addButton(body,"Registrar cajero"){
             try{
-                store.addCashier(name.text.toString(),phone.text.toString())
-                if(cashierFromOpening){cashierFromOpening=false;tab="Caja"}
+                val id=store.addCashier(name.text.toString(),phone.text.toString(),document.text.toString(),address.text.toString(),notes.text.toString())
+                if(cashierFromOpening){cashierSelection=id;cashierFromOpening=false;tab="Caja"}
                 render();toast("Cajero registrado")
             }
             catch(e:Exception){toast(e.message?:"No se pudo registrar")}
         }
-        store.cashiers().forEach{(_,label)->body.addView(navigateCashierRow(label))}
+        body.addView(title("Cajeros registrados",18f))
+        store.cashierProfiles().forEach{profile->
+            val panel=card()
+            panel.addView(title(profile.name,17f))
+            if(profile.phone.isNotBlank())panel.addView(info("Teléfono: "+profile.phone))
+            addButton(panel,"Historial de caja"){historyCashier=profile.id;tab="Turnos";render()}
+            body.addView(panel)
+        }
     }
     private fun navigateCashierRow(label:String):TextView=info("• "+label)
 
@@ -722,6 +742,8 @@ class MainActivity : Activity() {
     }
     private fun renderSale(){
         body.addView(title("Nueva venta",25f))
+        val shift=ops.openCash()
+        addButton(body,if(shift==null)"Caja cerrada · abrir turno" else "Caja abierta · "+shift.operator){checkoutAfterOpening=true;tab="Caja";render()}
         val scan=btn("▣  Escanear QR o barras"){openScanner()}
         scan.background=GradientDrawable().apply{setColor(brandTones[1]);cornerRadius=dp(14).toFloat()}
         scan.setTextColor(Brand.text(brandTones[1]))
@@ -1424,17 +1446,23 @@ class MainActivity : Activity() {
                 addButton(body,"Registrar cajero"){cashierFromOpening=true;tab="Cajeros";render()}
                 return
             }
-            body.addView(info("Cajero responsable"))
+            body.addView(info("Seleccione el cajero responsable del turno"))
+            addButton(body,"+ Nuevo cajero"){cashierFromOpening=true;tab="Cajeros";render()}
             val cashierSpinner=Spinner(this).apply{
                 adapter=themedAdapter(cashiers.map{it.second})
+                setSelection(cashiers.indexOfFirst{it.first==cashierSelection}.coerceAtLeast(0))
                 setBackgroundColor(surface)
             }
             body.addView(cashierSpinner)
-            val initial=field("Efectivo inicial C$","0",true)
+            val initial=field("Efectivo inicial C$","",true)
+            body.addView(info("Fondo inicial: cuente el dinero físico en córdobas. Escriba 0 si no hay efectivo."))
             body.addView(initial)
             addButton(body,"Abrir caja"){
                 try{
-                    ops.startCash(cents(initial.text.toString()),cashiers[cashierSpinner.selectedItemPosition].second)
+                    require(initial.text.isNotBlank()){"Indique el fondo inicial, incluso si es cero"}
+                    val cashier=cashiers[cashierSpinner.selectedItemPosition]
+                    ops.startCash(cents(initial.text.toString()),cashier.second,cashier.first)
+                    cashierSelection=null
                     if(checkoutAfterOpening){checkoutAfterOpening=false;tab="Venta"}
                     render();toast("Caja abierta")
                 }
@@ -1442,7 +1470,9 @@ class MainActivity : Activity() {
             }
             return
         }
+        checkoutAfterOpening=false
         body.addView(info("Responsable de apertura: "+open.operator))
+        addButton(body,"Ir a venta"){tab="Venta";render()}
         addButton(body,"Historial de aperturas y cierres"){tab="Turnos";render()}
         body.addView(stat("Efectivo esperado en el cajón",money(open.expected)))
         body.addView(info("Turno abierto: "+open.opened+" · fondo "+money(open.opening)))
@@ -1534,6 +1564,8 @@ class MainActivity : Activity() {
             detail.visibility=if(enabled)View.VISIBLE else View.GONE
             count.isEnabled=!enabled;dollars.isEnabled=!enabled
         }
+        val closeNote=field("Observación de diferencia (si corresponde)")
+        body.addView(closeNote)
         addButton(body,"Revisar y cerrar turno"){
             try{
                 fun read(inputs:Map<Long,EditText>)=inputs.mapValues{it.value.text.toString().ifBlank{"0"}.toLong()}.filterValues{it!=0L}
@@ -1550,10 +1582,11 @@ class MainActivity : Activity() {
                 }
                 require(actual.nio>=0 && actual.usd>=0)
                 val diff=actual-expected
+                if(diff.nio!=0L || diff.usd!=0L)require(closeNote.text.isNotBlank()){"Indique el motivo o escriba pendiente de investigar"}
                 val rate=ops.setting("usd_buy","36.50")
                 val counted=Math.addExact(open.expected,Math.addExact(diff.nio,convertUsd(diff.usd,rate)))
                 val report="Esperado "+expected+"\nContado "+actual+"\nDiferencia "+diff+
-                    "\nTasa para diferencia US$ "+rate+breakdown.toString()
+                    "\nTasa para diferencia US$ "+rate+breakdown.toString()+"\nObservación: "+closeNote.text.toString().trim()
                 dialogBuilder().setTitle("Confirmar cierre").setMessage(report)
                     .setNegativeButton("Cancelar",null).setPositiveButton("Cerrar turno"){_,_->
                         try{ops.closeCash(counted,open,report);tab="Finanzas";render();toast("Turno cerrado")}
@@ -1564,7 +1597,8 @@ class MainActivity : Activity() {
     }
     private fun renderCashHistory(){
         body.addView(title("Historial de turnos de caja",24f))
-        val sessions=ops.cashHistory()
+        if(historyCashier!=null)addButton(body,"Mostrar todos los cajeros"){historyCashier=null;render()}
+        val sessions=ops.cashHistory().filter{historyCashier==null || it.cashierId==historyCashier}
         if(sessions.isEmpty())body.addView(info("Todavía no hay turnos registrados."))
         sessions.forEach{shift->
             val panel=card()
@@ -1572,7 +1606,12 @@ class MainActivity : Activity() {
             panel.addView(info("Responsable: "+shift.operator))
             panel.addView(info("Fondo inicial: "+money(shift.opening)+" · esperado: "+money(shift.expected)))
             panel.addView(info("Cierre: "+(shift.closed?:"Pendiente")))
-            if(shift.counted!=null)panel.addView(info("Contado: "+money(shift.counted)+" · diferencia: "+money(shift.counted-shift.expected)))
+            if(shift.counted!=null){
+                val difference=shift.counted-shift.expected
+                val status=when{difference==0L->"Cuadrada";difference>0L->"Sobrante · por revisar";else->"Faltante · por revisar"}
+                panel.addView(info(status+" · contado "+money(shift.counted)+" · diferencia "+money(difference)))
+            }
+            if(shift.cashierId==null)panel.addView(info("Turno anterior sin identificador de cajero; no se atribuye automáticamente."))
             val report=ops.setting("count:"+shift.id)
             if(report.isNotBlank())addButton(panel,"Ver arqueo"){
                 dialogBuilder().setTitle("Conteo por moneda").setMessage(report).setPositiveButton("Cerrar",null).show()
@@ -2078,6 +2117,7 @@ class MainActivity : Activity() {
         if(editingBrand){editingBrand=false;render();return}
         if(tab=="Cajeros" && cashierFromOpening){cashierFromOpening=false;tab="Caja";render();return}
         if(tab=="Caja" && checkoutAfterOpening){checkoutAfterOpening=false;tab="Venta";render();return}
+        if(tab=="Turnos" && historyCashier!=null){historyCashier=null;tab="Cajeros";render();return}
         val target=when(tab){
             "Compra","Movimiento"->"Inicio"
             "Cierre","Caja","Turnos","Cobrar","Pagar"->"Finanzas"

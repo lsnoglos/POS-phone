@@ -9,8 +9,8 @@ import java.util.UUID
 private fun stamp():String=SimpleDateFormat("yyyy-MM-dd HH:mm:ss",Locale.US).format(Date())
 data class PurchaseItem(val productId:String?,val name:String,val category:String,val qty:Long,val cost:Long,val salePrice:Long,val barcode:String="",val photo:String="")
 data class PurchaseRecord(val id:String,val date:String,val supplier:String,val total:Long,val method:String)
-data class CashShift(val id:String,val opened:String,val opening:Long,val expected:Long,val operator:String)
-data class CashShiftHistory(val id:String,val opened:String,val opening:Long,val closed:String?,val counted:Long?,val expected:Long,val operator:String)
+data class CashShift(val id:String,val opened:String,val opening:Long,val expected:Long,val operator:String,val cashierId:String?=null)
+data class CashShiftHistory(val id:String,val opened:String,val opening:Long,val closed:String?,val counted:Long?,val expected:Long,val operator:String,val cashierId:String?=null)
 data class FinanceSummary(
     val today:Long,val yesterday:Long,val week:Long,val month:Long,val profit:Long,
     val receivable:Long,val payable:Long,val purchases:Long,val lowStock:Int,val stockValue:Long,
@@ -169,14 +169,23 @@ class BusinessOps(private val store:Store){
         val result=db.rawQuery("SELECT opened,opening FROM cash_sessions WHERE id=?",arrayOf(id))
             .use{c->if(c.moveToFirst())Pair(c.getString(0),c.getLong(1)) else null}?:return null
         val movement=sum("SELECT COALESCE(SUM(amount),0) FROM cash_movements WHERE session_id=?",arrayOf(id))
-        return CashShift(id,result.first,result.second,Math.addExact(result.second,movement),db.rawQuery("SELECT operator FROM cash_sessions WHERE id=?",arrayOf(id)).use{q->if(q.moveToFirst())q.getString(0) else "No registrado"})
+        return CashShift(id,result.first,result.second,Math.addExact(result.second,movement),db.rawQuery("SELECT operator FROM cash_sessions WHERE id=?",arrayOf(id)).use{q->if(q.moveToFirst())q.getString(0) else "No registrado"},setting("shift-cashier:"+id).ifBlank{null})
     }
 
-    @Synchronized fun startCash(initial:Long,operator:String){
+    @Synchronized fun startCash(initial:Long,operator:String,cashierId:String?=null){
         require(initial>=0){"Fondo inicial inválido"}
-        require(currentId()==null){"Ya hay una caja abierta"}
-        db.execSQL("INSERT INTO cash_sessions(id,opened,opening,operator) VALUES(?,?,?,?)",
-            arrayOf(UUID.randomUUID().toString(),stamp(),initial,operator))
+        db.beginTransaction()
+        try{
+            require(currentId()==null){"Ya hay una caja abierta"}
+            val name=if(cashierId==null)operator else store.cashiers().firstOrNull{it.first==cashierId}?.second
+                ?:error("Cajero no disponible")
+            require(name.isNotBlank()){"Seleccione un cajero"}
+            val id=UUID.randomUUID().toString()
+            db.execSQL("INSERT INTO cash_sessions(id,opened,opening,operator) VALUES(?,?,?,?)",
+                arrayOf(id,stamp(),initial,name))
+            if(cashierId!=null)db.execSQL("INSERT INTO business_settings VALUES(?,?)",arrayOf("shift-cashier:"+id,cashierId))
+            db.setTransactionSuccessful()
+        }finally{db.endTransaction()}
     }
 
     @Synchronized fun cashMove(amount:Long,reason:String,withdrawal:Boolean){
@@ -184,7 +193,7 @@ class BusinessOps(private val store:Store){
         db.beginTransaction()
         try{
             val session=openCash()?:error("Abra caja primero")
-            if(withdrawal)require(session.expected>=amount){"El retiro supera el efectivo esperado"}
+            if(withdrawal)require(store.expectedDrawer(session).nio>=amount){"El retiro supera el efectivo esperado"}
             store.cashMovementInTransaction(db,if(withdrawal)"RETIRO" else "ENTRADA",
                 if(withdrawal)-amount else amount,reason.trim(),"")
             db.setTransactionSuccessful()
@@ -211,7 +220,7 @@ class BusinessOps(private val store:Store){
             while(cursor.moveToNext()){
                 val id=cursor.getString(0)
                 val expected=if(cursor.isNull(5))cursor.getLong(2)+sum("SELECT COALESCE(SUM(amount),0) FROM cash_movements WHERE session_id=?",arrayOf(id)) else cursor.getLong(5)
-                rows.add(CashShiftHistory(id,cursor.getString(1),cursor.getLong(2),if(cursor.isNull(3))null else cursor.getString(3),if(cursor.isNull(4))null else cursor.getLong(4),expected,cursor.getString(6)))
+                rows.add(CashShiftHistory(id,cursor.getString(1),cursor.getLong(2),if(cursor.isNull(3))null else cursor.getString(3),if(cursor.isNull(4))null else cursor.getLong(4),expected,cursor.getString(6),setting("shift-cashier:"+id).ifBlank{null}))
             }
         }
         return rows

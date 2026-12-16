@@ -125,6 +125,26 @@ class StoreIntegrationTest {
         store.refund(sale.id,"r","Prueba",mapOf(store.returnLines(sale.id).single().id to 1000L),950)
         assertEquals(5,store.discountFor(id))
     }
+    @Test fun cashierIdentityAndTurnHistory(){
+        val a=store.addCashier("Alex","123","FICTICIO","Prueba","")
+        val b=store.addCashier("Alex","456")
+        val ops=BusinessOps(store)
+        ops.startCash(10000,"Alex",a)
+        assertEquals(a,ops.openCash()!!.cashierId)
+        assertTrue(runCatching{ops.cashMove(100,"",true)}.isFailure)
+        ops.cashMove(1000,"Retiro a caja fuerte",true)
+        assertEquals(-500L,ops.closeCash(8500))
+        ops.startCash(2000,"Alex",b)
+        assertEquals(200L,ops.closeCash(2200))
+        val backup=store.sheets()
+        assertFalse(backup.toString().contains("FICTICIO"))
+        store.restore(backup)
+        val history=ops.cashHistory()
+        assertEquals(a,history.single{it.cashierId==a}.cashierId)
+        assertEquals(b,history.single{it.cashierId==b}.cashierId)
+        assertEquals("FICTICIO",store.cashierProfiles().single{it.id==a}.document)
+        assertEquals("Retiro a caja fuerte",ops.cashMoves(history.single{it.cashierId==a}.id).single().note)
+    }
     @Test fun expiredLotCannotBeSold(){
         val v=Variant("L1","2001-01-01","M","Azul")
         assertTrue(runCatching{v.copy(expires="2027-02-29").checked()}.isFailure)
