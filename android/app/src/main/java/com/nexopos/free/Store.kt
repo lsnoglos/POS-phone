@@ -16,7 +16,7 @@ data class Sale(val id:String,val date:String,val customer:String,val method:Str
 data class ReceiptLine(val name:String,val quantity:Long,val unitPrice:Long)
 data class ReceiptDetails(val sale:Sale,val lines:List<ReceiptLine>,val phone:String,val currency:String,val received:Long,val rate:String,val receivedNio:Long,val changeNio:Long)
 
-class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,6){
+class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,7){
     override fun onCreate(db:SQLiteDatabase){
         db.execSQL("CREATE TABLE products(id TEXT PRIMARY KEY,name TEXT NOT NULL,category TEXT NOT NULL,barcode TEXT NOT NULL,cost INTEGER NOT NULL,price INTEGER NOT NULL,qty INTEGER NOT NULL CHECK(qty>=0),photo TEXT NOT NULL,updated TEXT NOT NULL)")
         db.execSQL("CREATE TABLE parties(id TEXT PRIMARY KEY,type TEXT NOT NULL,name TEXT NOT NULL,phone TEXT NOT NULL,balance INTEGER NOT NULL DEFAULT 0)")
@@ -28,8 +28,10 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,6){
         createExtraSchema(db)
         createCurrencySchema(db)
         createCashierSchema(db)
+        createReturnSchema(db)
     }
     override fun onUpgrade(db:SQLiteDatabase,oldVersion:Int,newVersion:Int){
+        if(oldVersion<7)createReturnSchema(db)
         if(oldVersion<2){
             db.execSQL("ALTER TABLE lines ADD COLUMN cost INTEGER NOT NULL DEFAULT 0")
             createExtraSchema(db)
@@ -43,6 +45,11 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,6){
             }
             db.execSQL("UPDATE "+table+" SET qty=qty*1000")
         }
+    }
+    private fun createReturnSchema(db:SQLiteDatabase){
+        db.execSQL("CREATE TABLE line_units(line_id TEXT PRIMARY KEY,unit TEXT NOT NULL,factor INTEGER NOT NULL CHECK(factor>0),step INTEGER NOT NULL CHECK(step IN (1,10,100,1000)))")
+        db.execSQL("CREATE TABLE refunds(request TEXT NOT NULL,line_id TEXT NOT NULL,date TEXT NOT NULL,qty INTEGER NOT NULL CHECK(qty>0),amount INTEGER NOT NULL CHECK(amount>=0),cost INTEGER NOT NULL CHECK(cost>=0),reason TEXT NOT NULL,operator TEXT NOT NULL,PRIMARY KEY(request,line_id))")
+        db.execSQL("CREATE INDEX refund_line ON refunds(line_id)")
     }
     private fun createCashierSchema(db:SQLiteDatabase){
         db.execSQL("CREATE TABLE IF NOT EXISTS cashiers(id TEXT PRIMARY KEY,name TEXT NOT NULL,phone TEXT NOT NULL DEFAULT '',active INTEGER NOT NULL DEFAULT 1)")
@@ -187,8 +194,11 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,6){
                 val st=db.compileStatement("UPDATE products SET qty=qty-?,updated=? WHERE id=? AND qty>=?")
                 st.bindLong(1,consumed);st.bindString(2,at);st.bindString(3,p.id);st.bindLong(4,consumed)
                 check(st.executeUpdateDelete()==1){"No hay suficientes existencias"}
+                val lineId=UUID.randomUUID().toString()
                 db.execSQL("INSERT INTO lines(id,sale_id,product_id,name,qty,price,cost) VALUES(?,?,?,?,?,?,?)",
-                    arrayOf(UUID.randomUUID().toString(),id,p.id,p.name+" · "+p.lineUnit(key),qty,p.linePrice(key),if(packed(key))extended(p.cost,p.mode.size) else p.cost))
+                    arrayOf(lineId,id,p.id,p.name+" · "+p.lineUnit(key),qty,p.linePrice(key),if(packed(key))extended(p.cost,p.mode.size) else p.cost))
+                db.execSQL("INSERT INTO line_units VALUES(?,?,?,?)",arrayOf(lineId,p.mode.unit,
+                    if(packed(key))p.mode.size else 1000L,if(packed(key))1000L else stepFor(p.mode.digits)))
             }
             if(method=="Efectivo"){
                 require(currency in listOf("NIO","USD")){"Moneda inválida"}
@@ -219,6 +229,8 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,6){
     @Synchronized fun sheets():Map<String,List<List<String>>>{
         val specs=linkedMapOf(
             "Productos" to "SELECT id,name,category,barcode,cost,price,qty,photo,updated FROM products ORDER BY name",
+            "UnidadesVenta" to "SELECT line_id,unit,factor,step FROM line_units",
+            "Devoluciones" to "SELECT request,line_id,date,qty,amount,cost,reason,operator FROM refunds ORDER BY rowid",
             "Ventas" to "SELECT id,date,party_id,customer,method,total FROM sales ORDER BY date",
             "Cajeros" to "SELECT id,name,phone,active FROM cashiers ORDER BY name",
             "MonedasVentas" to "SELECT id,sale_id,currency,received,rate,received_nio,change_nio FROM sale_currency ORDER BY rowid",
@@ -271,7 +283,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,6){
         val db=writableDatabase
         db.beginTransaction()
         try{
-            listOf("cashiers","sale_currency","supplier_payments","cash_movements","cash_sessions","purchase_lines","product_suppliers",
+            listOf("refunds","line_units","cashiers","sale_currency","supplier_payments","cash_movements","cash_sessions","purchase_lines","product_suppliers",
                 "purchases","business_settings","payments","lines","sales","parties","products").forEach{
                 db.execSQL("DELETE FROM "+it)
             }
@@ -316,6 +328,21 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,6){
                     }
                     stmt.executeInsert()
                 }
+            }
+            for((tab,table) in listOf("UnidadesVenta" to "line_units","Devoluciones" to "refunds")){
+                val rows=tables[tab]?:continue
+                val columns=db.rawQuery("SELECT * FROM "+table+" LIMIT 0",null).use{it.columnNames.toList()}
+                require(rows.firstOrNull()==columns){"Columnas incompatibles en "+tab}
+                for(row in rows.drop(1)){
+                    require(row.size==columns.size)
+                    if(table=="line_units")db.execSQL("INSERT INTO line_units VALUES(?,?,?,?)",
+                        arrayOf(row[0],row[1],row[2].toLong(),row[3].toLong()))
+                    else db.execSQL("INSERT INTO refunds VALUES(?,?,?,?,?,?,?,?)",
+                        arrayOf(row[0],row[1],row[2],thousandths(row[3]),row[4].toLong(),row[5].toLong(),row[6],row[7]))
+                }
+            }
+            db.rawQuery("SELECT r.line_id FROM refunds r LEFT JOIN line_units u ON u.line_id=r.line_id LEFT JOIN lines l ON l.id=r.line_id GROUP BY r.line_id HAVING u.line_id IS NULL OR l.id IS NULL OR SUM(r.qty)>l.qty OR MAX(r.qty%u.step)>0",null).use{
+                require(!it.moveToFirst()){"Devoluciones incompatibles con las ventas"}
             }
             val cashierRows=tables["Cajeros"]
             if(cashierRows!=null){
