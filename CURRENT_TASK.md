@@ -75,3 +75,5 @@ Rama feature/nexo-pos-21-escaneo-y-precision. Código validado en [43c235138](ht
 feature/nexo-pos-22-devoluciones-android desde c0b1cc73e. SQLite v7 y copias v2 con cajeros, monedas, equivalencias y devoluciones. Dos pruebas locales de esquema y cobertura de pestañas pasan. Pendiente operación de devolución.
 
 feature/nexo-pos-22-devoluciones-android desde 12e875692. Dos pruebas de esquema locales pasan. Incorporadas dos pruebas JVM de redondeo y presentación. Devolución interna en córdobas, fiado limitado al saldo y pagos bancarios por confirmar externamente. Solo ventas con datos históricos v7.
+
+feature/nexo-pos-23-restauracion-android desde e326be3cc. Dos pruebas de esquema pasan. Se añaden escenarios de actualización desde v5, reposición, caja, duplicación y reversión ante copia dañada. Robolectric pendiente de ejecución CI.

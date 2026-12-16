@@ -1,0 +1,67 @@
+package com.nexopos.free
+
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.SQLiteMode
+
+@RunWith(RobolectricTestRunner::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+@Config(sdk=[33],manifest=Config.NONE)
+class StoreIntegrationTest {
+    private lateinit var store:Store
+    @Before fun prepare(){
+        val context=RuntimeEnvironment.getApplication()
+        context.deleteDatabase("nexo_local.db")
+        store=Store(context)
+    }
+    @After fun close(){store.close()}
+
+    @Test fun partialRefundAndRestore(){
+        val mode=Measures("libra",true,3,purchase="libra",pack="Bolsa",size=5000,price=4500)
+        store.saveProduct(Product("a","Arroz","","",600,1000,300000,"",mode))
+        val ops=BusinessOps(store)
+        ops.startCash(5000,"Prueba")
+        val sale=store.charge(mapOf("a|V1" to 5120L,"a|P2" to 1000L),null,"Efectivo",received=9620,receivedNio=9620)
+        val lines=store.returnLines(sale.id)
+        val piece=lines.single{it.factor==1000L}
+        val bag=lines.single{it.factor==5000L}
+        val partial=mapOf(piece.id to 125L)
+        assertEquals(125L,store.refund(sale.id,"one","Cambio",partial,125))
+        assertTrue(runCatching{store.refund(sale.id,"one","Cambio",partial,125)}.isFailure)
+        val backup=store.sheets()
+        assertEquals(290005L,store.products().single().qty)
+        assertEquals(14495L,ops.openCash()!!.expected)
+        assertTrue(runCatching{store.refund(sale.id,"bad","Cambio",linkedMapOf(piece.id to 125L,bag.id to 500L),125)}.isFailure)
+        assertEquals(backup,store.sheets())
+        store.refund(sale.id,"two","Cambio",mapOf(piece.id to 4995L,bag.id to 1000L),9495)
+        assertEquals(300000L,store.products().single().qty)
+        assertEquals(5000L,ops.openCash()!!.expected)
+        store.restore(backup)
+        assertEquals(backup,store.sheets())
+        assertEquals(4995L,store.returnLines(sale.id).single{it.id==piece.id}.available)
+        val broken=backup.toMutableMap()
+        val rows=backup.getValue("Devoluciones")
+        broken["Devoluciones"]=listOf(rows.first(),rows.last().toMutableList().apply{set(3,"9999")})
+        assertTrue(runCatching{store.restore(broken)}.isFailure)
+        assertEquals(backup,store.sheets())
+    }
+
+    @Test fun integerStockMigratesOnlyOnce(){
+        val db=store.writableDatabase
+        db.execSQL("DROP TABLE refunds")
+        db.execSQL("DROP TABLE line_units")
+        db.execSQL("INSERT INTO products VALUES('a','Arroz','','',600,1000,3,'','')")
+        db.version=5
+        store.close()
+        repeat(2){
+            store=Store(RuntimeEnvironment.getApplication())
+            assertEquals(3000L,store.products().single().qty)
+            assertEquals("3",store.sheets().getValue("Productos").last()[6])
+            store.close()
+        }
+    }
+}
