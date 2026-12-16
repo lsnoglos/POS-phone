@@ -144,3 +144,11 @@ Borradores fiscales versionados en SQLite de laboratorio, autorización separada
 
 ## feature/nexo-google-04-respaldo-diario
 Programador de laboratorio con primer respaldo del día por fecha de Managua, reintentos al reconectar e historial SQLite con ID de clave por día. Se probaron 79 casos de Control y laboratorio más cuatro de money.test.ts.
+
+## Límites de integración de la cadena acumulativa
+
+Las notas anteriores describen hitos sucesivos. La ubicación vigente de los prototipos Node es laboratorio/. La aplicación web conserva su servidor de sesiones y sus tablas. El código de invitación local queda vinculado criptográficamente al ID de la cuenta de ese servidor. Control mantiene sus propios IDs y Access no expone ningún canje. El servidor que integre las dos identidades debe conservar un vínculo probado de ambas, la revisión, el actor y el origen. Las autorizaciones de Drive se otorgan por separado.
+
+En el laboratorio, la clave de recuperación del dueño y la clave de firma de licencias tienen usos distintos. El reloj SQLite y el último instante emitido ayudan a rechazar retrocesos mientras se conserve la base. No detectan por sí solos sustitución del archivo completo. La revocación sin conexión puede tardar hasta el vencimiento firmado. Ningún cálculo local demuestra por sí mismo la integridad del dispositivo.
+
+El ensayo de sincronización procesa comandos por negocio, UUID y versiones de cada producto. Un conflicto no cambia existencias. La revisión humana o una regla aprobada debe originar otro comando sobre versiones actuales. Faltan un registro de salida ligado a cada transacción, transporte autenticado, servidor transaccional, reconciliación y ensayos de cortes. No replicar archivos completos.

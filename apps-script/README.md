@@ -15,6 +15,15 @@ Si cambian encabezados, versión o permisos, detener las escrituras y recuperar 
 
 ## Pruebas
 
+Para la cadena desde empleados, usar Node 24, Python 3.12, Poppler (pdfinfo y pdftotext), reportlab 4.4.10 y openpyxl 3.1.5. Ejecutar desde la raíz
+
+```sh
+python3 -m pip install reportlab==4.4.10 openpyxl==3.1.5
+node --test scripts/nexo-control/*.test.mjs src/lib/nexo/money.test.ts
+```
+
+Los conteos bajo cada rama son históricos. El flujo más reciente añade comprobaciones web, lectura óptica con una imagen sintética, compilación Kotlin y prueba de instalación en Windows. Antes de cambiar instalaciones leer [CURRENT_TASK.md](../CURRENT_TASK.md).
+
 Desde la raíz, `node --test scripts/nexo-control/*.test.mjs` ejecuta los scripts reales en Node sin credenciales ni datos de clientes. La simulación de los servicios se limita a las pruebas.
 
 Referencias de Google para [acceso a aplicaciones](https://developers.google.com/apps-script/manifest/web-app-api-executable), [sesiones](https://developers.google.com/apps-script/reference/base/session), [bloqueos](https://developers.google.com/apps-script/reference/lock/lock-service) y [creación de hojas](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/create).
@@ -45,7 +54,7 @@ El proyecto privado ofrece `obtenerCatalogoControl()` y `editarPlanControl(planI
 | `editarSuscripcionControl(idNegocio, revision, campos, modulos)` | Modifica plan, vigencia, prueba, estado, precio o límites. Usar null para volver a heredar precio o límites. Cada módulo admite modulo_id, ajuste y revision. Usar 0 para el primer ajuste y después la revisión actual. |
 | `obtenerMatrizControl()` | Devuelve fecha, columnas y filas. Cada celda está en funciones bajo el código del módulo e indica herencia, contratación, disponibilidad y habilitación. |
 
-Los estados de la suscripción son prueba, activa, suspendida y vencida. Los ajustes de módulos son heredar, incluir y excluir. La selección de empleados y la aplicación en los motores del POS aún están pendientes. No enviar a Access API las respuestas administrativas.
+Los estados de la suscripción son prueba, activa, suspendida y vencida. Los ajustes de módulos son heredar, incluir y excluir. La selección interna de empleados existe en Permissions.gs. Su uso desde POS requiere identidad verificada. No enviar a Access API las respuestas administrativas.
 
 ## Abrir el panel
 

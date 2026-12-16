@@ -1,6 +1,31 @@
-# Continuidad · feature/nexo-google-04-respaldo-diario
+# Continuidad de NEXO POS
 
-Base feature/nexo-fiscal-05-borradores en 22ed8b99. Programador de laboratorio con primer respaldo del día por fecha de Managua, reintentos al reconectar e historial SQLite con ID de clave por día. Se probaron 79 casos de Control y laboratorio más cuatro de money.test.ts.
+Usar la punta remota de **feature/nexo-google-04-respaldo-diario**. Último avance funcional **3745e378c8d81bbfa02bdb07e547c708dd63a01a**, desde feature/nexo-fiscal-05-borradores en 22ed8b99. No fusionar main. [Historial y SHA por rama](IMPLEMENTATION_STATUS.md). La tabla conserva el punto de partida ee582433. Verificar nuevos commits antes de continuar.
 
-Siguiente avance — Validar CI acumulativa, migración de prueba, custodia de claves e identidad real.
-Mantener Access API cerrada, sin activación comercial ni emisión real. Sin fusionar main. Verificar el último SHA remoto y ejecutar node --test scripts/nexo-control/*.test.mjs. Pendientes Google real, Firebase y pruebas físicas.
+## Qué se puede probar
+
+| Área | Conectado en código | Todavía aislado o pendiente |
+| --- | --- | --- |
+| Control | Panel privado, contactos, filtros, membresías, estados y cupos | Instalar y validar con cuenta de prueba. La selección por el dueño, las invitaciones internas y la solicitud de ampliación permanecen privadas. |
+| POS web | Google anterior, invitación personal por ID de cuenta, código interno, etiquetas, Excel por pegado o TSV, atajos y borrador WhatsApp | Las membresías locales anteriores no se sincronizan con Control. No confundirlas con el registro central. |
+| Android | SQLite anterior, etiquetas QR y CODE 128, selección de libro por ID y menor alcance de exportación | Instalar APK de prueba y revisar OAuth en dispositivo. El JSON anterior de Android sigue sin cifrar. |
+| Acceso | Firma RSA interna, proveedor y verificador inyectables, pruebas de permisos y renovación | Sin credenciales reales, enlace seguro de sujetos, canje de sesión ni cobertura completa de rutas. Access API permanece cerrada. |
+| Fiscal | Formularios en código ocultos sin sesión, servicio demostrativo y motor SQLite en laboratorio | No hay flujo conectado de extremo a extremo. Verificar requisitos, plantillas y actualización de series. Solo reversiones totales. |
+| Respaldos | Copia diaria, recuperación RSA-OAEP, cifrado AES-GCM, Drive y restauración separada en laboratorio | Integrar llavero, autorización del dueño, servicio persistente y subida reanudable para más de 5 MB. |
+| Comercial | Cálculos de cambio, equivalencias, reservas, combos y fidelización en laboratorio | Falta transacción conjunta con la venta comercial y sus interfaces. |
+| Windows | Instalador de consola de prueba por usuario y base local | Sin edición gráfica, actualizador firmado ni multicaja. Los conflictos se simulan localmente. |
+
+## Siguiente trabajo prioritario
+
+1. En un proyecto de pruebas ejecutar [instalación privada](apps-script/README.md) y [configuración Firebase](apps-script/FIREBASE.md). No entregar secretos por chat ni guardarlos en el repositorio. No activar módulos solo para que aparezcan.
+2. Implementar alta verificada de sujeto y puente privado entre el servicio de identidad y Control. Probar una cuenta en dos negocios y revocar solo una membresía. El ID de sesión heredado no equivale al UID Firebase. No enlazar por correo.
+3. Integrar permisos en rutas, servicios, exportación histórica y motores de web y Android mediante migración reversible. Ensayar primero con instalaciones clonadas sin datos personales. Mantener licencias comerciales inactivas hasta completar la matriz de denegación.
+4. Avanzar en paralelo con cobertura funcional del laboratorio fiscal, impresión y restauración. [Expediente preliminar](apps-script/EXPEDIENTE-DGI.md). No habilitar emisión real ni múltiples cajas.
+
+## Migración y reversión
+
+- Obtener respaldo independiente y probar la recuperación en carpeta separada. Conservar aplicación, esquema e identificadores originales. Nunca cargar el laboratorio sobre la base del cliente.
+- Al cambiar la web, reemitir invitaciones antiguas de seis caracteres. Las cuentas existentes conservan sus membresías. Revisar listas de permisos vacías, ahora significan denegación. Solo el dueño puede crear invitaciones o editar privilegios.
+- En Android conservar la cuenta y el ID del libro existente. Si el archivo no se puede abrir con drive.file, detener la exportación y revisar la autorización. No sustituir el libro anterior.
+- Si falla la migración, conservar el diagnóstico sin credenciales, detener el nuevo flujo y volver a la instalación anterior aislada sin sobrescribir transacciones. No usar el flujo antiguo de invitaciones una vez migrado.
+- Validar con las instrucciones de pruebas del README. La carpeta laboratorio no es parte del paquete web ni un servicio público.

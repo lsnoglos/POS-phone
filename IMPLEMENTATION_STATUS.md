@@ -11,9 +11,9 @@
 | `feature/nexo-control-07-vendedores` | `feature/nexo-control-06-matriz` en `bf4b9bd` | Vendedores, porcentajes y asignación a negocios | 32 pruebas acumuladas. Sin privilegios adicionales, tasas y suspensión |
 | `feature/nexo-control-08-pagos` | `feature/nexo-control-07-vendedores` en `f244f53` | Pagos y renovaciones con comisiones históricas y resolución | 37 pruebas acumuladas. Reintento, rollback, redondeo, tasas, suspensión y aislamiento |
 | `chore/nexo-control-ci` | `feature/nexo-control-08-pagos` en `86a47a0` | Workflow dedicado a las pruebas de Control | Primera ejecución CI exitosa |
-| `feature/nexo-control-09-expedientes-continuacion` | `chore/nexo-control-ci` en `f628cce` | Registro administrativo fiscal pendiente, resoluciones y auditoría por negocio | Tres pruebas nuevas; comprobar ejecución CI |
+| `feature/nexo-control-09-expedientes-continuacion` | `chore/nexo-control-ci` en `f628cce` | Registro administrativo fiscal pendiente, resoluciones y auditoría por negocio | 40 pruebas acumuladas reproducidas al iniciar esta cadena |
 
-Las ramas son acumulativas. Revisar el diferencial de cada rama contra su padre, integrar en orden o revisar la última completa. No fusionar automáticamente. Ningún cambio en los clientes web y Android, sus datos o la autenticación actual.
+Las ramas son acumulativas. Revisar el diferencial de cada rama contra su padre, integrar en orden o revisar la última completa. No fusionar automáticamente. Hasta la fase 09 no se cambiaron los clientes. Las ramas siguientes sí contienen cambios web y Android.
 
 Las pruebas de Node ejecutan los archivos .gs con sustitutos locales de los servicios de Google y prueban la lógica cliente en un DOM simulado. No cubren la presentación visual. Quedan pendientes la prueba en una cuenta privada real, el despliegue y la integración con los clientes. Ver [CURRENT_TASK.md](CURRENT_TASK.md).
 
@@ -78,3 +78,46 @@ Recuperación adicional sobre fdedd90e. Se reconstruye el índice de Drive por n
 **feature/nexo-fiscal-05-borradores** desde feature/nexo-pos-11-etiquetas (19ae3f79). Borradores fiscales versionados en SQLite de laboratorio, autorización separada por operación y emisor derivado de identidad. Emisión real denegada. Sin red. Node local con servicios simulados, 78 pruebas aprobadas. Pendiente validación real.
 
 **feature/nexo-google-04-respaldo-diario** desde feature/nexo-fiscal-05-borradores (22ed8b99). Programador de laboratorio con primer respaldo del día por fecha de Managua, reintentos al reconectar e historial SQLite con ID de clave por día. Se probaron 79 casos de Control y laboratorio más cuatro de money.test.ts. Node local con servicios simulados, 79 pruebas aprobadas. Pendiente validación real.
+
+## Cadena de commits verificada
+
+Los vínculos apuntan a la entrega funcional, sin contar documentos posteriores. El origen es la rama de la fila anterior. La primera procede de feature/nexo-control-09-expedientes-continuacion. La entrega de recuperación incluye fdedd90e y su corrección f52b3966.
+
+| Rama | Commit funcional | Origen |
+| --- | --- | --- |
+| feature/nexo-control-10-empleados | [d610a563c4](https://github.com/lsnoglos/POS-phone/commit/d610a563c4788505c44090da7e57c12a01aacd46) | ee582433d1 |
+| feature/nexo-control-10-invitaciones | [f18fc58b93](https://github.com/lsnoglos/POS-phone/commit/f18fc58b934749b07235dbd8527ef1edb4eebf1e) | d610a563c4 |
+| feature/nexo-control-11-permisos | [4733d83450](https://github.com/lsnoglos/POS-phone/commit/4733d83450c2679a2458788e41c537c0f7bf20ec) | f18fc58b93 |
+| feature/nexo-control-12-licencias | [bd3d180f17](https://github.com/lsnoglos/POS-phone/commit/bd3d180f17aa1c564dd5525502d88b4ff39b7182) | 4733d83450 |
+| feature/nexo-auth-01-providers | [48be84bd85](https://github.com/lsnoglos/POS-phone/commit/48be84bd85c36d115e7ffa983f6c4a9cb0977e25) | bd3d180f17 |
+| feature/nexo-pos-01-entitlements | [4aef1d92cd](https://github.com/lsnoglos/POS-phone/commit/4aef1d92cd0c9f6999a389166bb1685837169ad1) | 48be84bd85 |
+| feature/nexo-fiscal-01-configuracion | [66491e83ec](https://github.com/lsnoglos/POS-phone/commit/66491e83ec60f63c124484f61bf9d257a373f7c0) | 4aef1d92cd |
+| feature/nexo-fiscal-02-motor | [c668474a90](https://github.com/lsnoglos/POS-phone/commit/c668474a90ef0165b3b0db0cb77dd554abcae8c2) | 66491e83ec |
+| feature/nexo-fiscal-03-impresion | [94b23bafcd](https://github.com/lsnoglos/POS-phone/commit/94b23bafcdffd154fbf580776285982c71451556) | c668474a90 |
+| feature/nexo-fiscal-04-auditoria | [40dd276bb5](https://github.com/lsnoglos/POS-phone/commit/40dd276bb57c145f1d8dfd9e7a38119f4d8c368c) | 94b23bafcd |
+| feature/nexo-google-01-drive | [b8437567a5](https://github.com/lsnoglos/POS-phone/commit/b8437567a5f0b73fec293ba6db6e5102177ba9b6) | 40dd276bb5 |
+| feature/nexo-pos-02-barcodes | [7dcf87a711](https://github.com/lsnoglos/POS-phone/commit/7dcf87a7110b0fcb9dbf3f211c4b6e50a4765ad2) | b8437567a5 |
+| feature/nexo-pos-03-caja | [f866caf59a](https://github.com/lsnoglos/POS-phone/commit/f866caf59ab17c98492479cd49e7e7cd01665660) | 7dcf87a711 |
+| feature/nexo-pos-04-presentaciones | [2f63d257c9](https://github.com/lsnoglos/POS-phone/commit/2f63d257c9472d5533d3ce74e4c21347b83ba449) | f866caf59a |
+| feature/nexo-windows-01-local | [5be55958c2](https://github.com/lsnoglos/POS-phone/commit/5be55958c2d6cd2c5b22a141b8836336d239d940) | 2f63d257c9 |
+| feature/nexo-pos-05-validacion | [c65b9e7f78](https://github.com/lsnoglos/POS-phone/commit/c65b9e7f78b82fa9a3392dea6b4920ba7082c97c) | 5be55958c2 |
+| feature/nexo-control-13-equipo | [95fe8cf04c](https://github.com/lsnoglos/POS-phone/commit/95fe8cf04c32308a013560ed2003c9482e04408d) | c65b9e7f78 |
+| feature/nexo-pos-06-laboratorio | [8b508278b3](https://github.com/lsnoglos/POS-phone/commit/8b508278b3ee5dc9ef096954bdad053da0733ffa) | 95fe8cf04c |
+| feature/nexo-pos-07-invitaciones | [837e06265a](https://github.com/lsnoglos/POS-phone/commit/837e06265ad482ffc1077c4d500409a147952605) | 8b508278b3 |
+| feature/nexo-auth-02-pantallas | [6a6592c8e6](https://github.com/lsnoglos/POS-phone/commit/6a6592c8e6f50134575f5caad2c8d84616ca1aec) | 837e06265a |
+| feature/nexo-google-02-transporte | [0ae5715c77](https://github.com/lsnoglos/POS-phone/commit/0ae5715c77f6d992ac37c0421570f3617f64c2ce) | 6a6592c8e6 |
+| feature/nexo-google-03-recuperacion | [f52b39662c](https://github.com/lsnoglos/POS-phone/commit/f52b39662c99c0f8b4061a58d5fecc8ccab88bf6) | 0ae5715c77 |
+| feature/nexo-control-14-renovacion | [e80dfb5128](https://github.com/lsnoglos/POS-phone/commit/e80dfb51287d6cc691521177da950a6e1d9fe55f) | f52b39662c |
+| feature/nexo-pos-08-excel | [071a64625f](https://github.com/lsnoglos/POS-phone/commit/071a64625f605cf64ddb56e744eaeceafa103699) | e80dfb5128 |
+| feature/nexo-pos-09-atajos | [0d678bd231](https://github.com/lsnoglos/POS-phone/commit/0d678bd23163b4c946dd7b8f8600dbadece8cf1c) | 071a64625f |
+| feature/nexo-pos-10-fidelizacion | [6bf2f69e3e](https://github.com/lsnoglos/POS-phone/commit/6bf2f69e3e940ed45c6ba9fa92df9c298cb0bf29) | 0d678bd231 |
+| feature/nexo-windows-02-conflictos | [c91ae97b31](https://github.com/lsnoglos/POS-phone/commit/c91ae97b318eb379f63701b233bcda2876dc1af7) | 6bf2f69e3e |
+| feature/nexo-pos-11-etiquetas | [19ae3f79ad](https://github.com/lsnoglos/POS-phone/commit/19ae3f79ad29f5095c5eb704619234456f40c4ff) | c91ae97b31 |
+| feature/nexo-fiscal-05-borradores | [22ed8b99b5](https://github.com/lsnoglos/POS-phone/commit/22ed8b99b5ad6168a532f14c595a107c61fb6630) | 19ae3f79ad |
+| feature/nexo-google-04-respaldo-diario | [3745e378c8](https://github.com/lsnoglos/POS-phone/commit/3745e378c8d81bbfa02bdb07e547c708dd63a01a) | 22ed8b99b5 |
+
+### Resultados y límites
+
+- La ejecución [49735470468](https://github.com/lsnoglos/POS-phone/actions/runs/49735470468) en 22ed8b99 pasó las cuatro tareas, incluida la compilación Kotlin tras un fallo de descarga anterior.
+- 3745e378 incorpora el programador y añade las cuatro pruebas de cálculo al flujo. En local y en control-tests de GitHub pasaron las 40 pruebas iniciales, 39 adicionales y cuatro de cálculo preexistentes. [Ejecución de la entrega funcional](https://github.com/lsnoglos/POS-phone/actions/runs/49735750152).
+- Se usaron SQLite, criptografía, archivos PDF y libros XLSX reales en el entorno de prueba. Las cuentas, API de Google, Firebase, DOM de Control y transporte de Drive se simularon. La lectura óptica de CI usa un patrón sintético. No se han certificado operaciones fiscales, impresión física, cámara, lector USB/Bluetooth, crédito parcial, carga reanudable grande, revocación en hardware ni restauración sobre equipos de clientes.

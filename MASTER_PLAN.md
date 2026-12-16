@@ -23,9 +23,9 @@ El POS sigue operativo durante la transición. Cada avance parte de la última r
 
 Antes de implementar, contrastar el inventario existente en cada plataforma. El contrato comercial nunca activa por sí solo múltiples cajas simultáneas ni prestaciones pendientes.
 
-## Avance de la fase 2
+## Avances posteriores a expedientes
 
-La fase 2 cubre hasta el registro de pagos, renovaciones y comisiones. Continuar con estados de expedientes fiscales y consulta de auditoría. Preservar el bloqueo de la emisión y de cualquier verificación no respaldada.
+El registro de expedientes y la auditoría se conservan desde ee58243. Esta cadena incluye entregas parciales. [Continuidad](CURRENT_TASK.md) distingue código conectado, pruebas aisladas y dependencias. La salida comercial exige autorización efectiva en cada servicio de los dos clientes, ensayos en instalaciones migradas, respaldo recuperable, custodia de claves y aprobación fiscal cuando corresponda.
 
 - feature/nexo-control-10-empleados — Control permite asociar, suspender, reactivar y revocar empleados por negocio con revisión y auditoría. Los contactos sin identidad siguen pendientes.
 
