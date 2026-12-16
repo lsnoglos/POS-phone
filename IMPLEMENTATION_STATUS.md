@@ -24,3 +24,5 @@ Las pruebas de Node ejecutan los archivos .gs con sustitutos locales de los serv
 **feature/nexo-control-11-permisos** desde feature/nexo-control-10-invitaciones (f18fc58b). Cupos por propietario, antigüedad y UUID. Selección con suspensión sin borrado. Permisos efectivos por contrato, vigencia, disponibilidad y persona. Fiscal bloqueado. Node local con servicios simulados, 46 pruebas aprobadas. Pendiente validación real.
 
 **feature/nexo-control-12-licencias** desde feature/nexo-control-11-permisos (4733d834). Firma privada RSA-SHA256, registro de dispositivos y verificación Web Crypto aislada. Renovación señalada a las 24 h, máximo siete días o fin de contrato. Sin conexión la revocación espera reconexión o expiración. Node local con servicios simulados, 47 pruebas aprobadas. Pendiente validación real.
+
+**feature/nexo-auth-01-providers** desde feature/nexo-control-12-licencias (bd3d180f). Adaptador modular Firebase y verificador de servidor con Admin SDK inyectado. Sin credenciales ni conexión pública. Node local con servicios simulados, 49 pruebas aprobadas. Pendiente validación real.

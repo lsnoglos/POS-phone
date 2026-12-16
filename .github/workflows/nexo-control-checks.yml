@@ -4,6 +4,10 @@ on:
     branches:
       - 'feature/nexo-control-*'
       - 'feature/nexo-fiscal-*'
+      - 'feature/nexo-auth-*'
+      - 'feature/nexo-pos-*'
+      - 'feature/nexo-google-*'
+      - 'feature/nexo-windows-*'
       - 'chore/nexo-control-*'
       - main
   pull_request:

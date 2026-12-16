@@ -84,3 +84,6 @@ Incluir Permissions.gs. La lista explícita sustituye al rol, [] deniega todo. S
 
 ## feature/nexo-control-12-licencias
 Licenses.gs requiere LICENSE_KID y LICENSE_RSA_PRIVATE PKCS8 exclusivamente en propiedades privadas de Control. Clientes con clave pública fijada. No activar aún. Pruebas con claves efímeras y servicios simulados. Validación local con node --test scripts/nexo-control/*.test.mjs (47 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-auth-01-providers
+Consultar FIREBASE.md. Pruebas de contrato con dobles del SDK, sin tokens reales. Validación local con node --test scripts/nexo-control/*.test.mjs (49 pruebas). Mantener el despliegue privado.
