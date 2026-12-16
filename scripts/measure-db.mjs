@@ -3,6 +3,7 @@ import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 const db=new PGlite();
 await db.exec(readFileSync("migrations/0002_nexo.sql","utf8"));
+await db.exec("insert into businesses(id,owner_user_id,name) values('b','u','Ejemplo')");
 await db.exec("insert into inventory_movements(id,business_id,product_id,branch_id,qty,reason,created_by) values('x','b','p','s',300,'prueba','u')");
 await db.exec(readFileSync("migrations/0010_nexo_medidas.sql","utf8"));
 await db.exec("update inventory_movements set qty=qty-5.12-0.5-5-100");

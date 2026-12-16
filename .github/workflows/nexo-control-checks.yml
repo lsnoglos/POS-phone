@@ -65,8 +65,8 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: python -m pip install zxing-cpp==2.3.0 Pillow
       - run: node scripts/scan-ci.mjs
-      - run: node scripts/measure-db.mjs
       - run: npm run typecheck
+      - run: node scripts/measure-db.mjs
 
   android-check:
     runs-on: ubuntu-latest
