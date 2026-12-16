@@ -35,8 +35,8 @@ export async function refreshOnline(session,connected,now=Date.now()) {
       await session.revoke();
       throw Error("Acceso revocado");
     }
-    const result=await verifyLicense(next,state.keys,state.expected,state.clock,now);
-    await session.replace(next,result.clock);
+    const result=await verifyLicense(next,state.keys,state.expected,state.clock,Math.max(now,Date.now()));
+    await session.replace(next,result.clock,state.clock);
     return result;
   }
   const result=await verifyLicense(state.envelope,state.keys,state.expected,state.clock,now);

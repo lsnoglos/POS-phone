@@ -62,3 +62,5 @@ Las pruebas de Node ejecutan los archivos .gs con sustitutos locales de los serv
 **feature/nexo-google-03-recuperacion** desde feature/nexo-google-02-transporte (0ae5715c). Copia consistente mediante API de respaldo SQLite, recuperación de clave con RSA-OAEP independiente, validación de negocio, integridad y secuencia antes de restaurar en archivo nuevo. Node local con servicios simulados, 69 pruebas aprobadas. Pendiente validación real.
 
 Recuperación adicional sobre fdedd90e. Se reconstruye el índice de Drive por nombre y carpeta ante pérdida de la caché. Dos pruebas específicas de respaldo aprobadas con HTTP simulado.
+
+**feature/nexo-control-14-renovacion** desde feature/nexo-google-03-recuperacion (f52b3966). Sesión SQLite por identidad, renovación automática y al reconectar. Revisión contra escrituras obsoletas tras revocar. Acceso histórico del dueño separado de operaciones. Node local con servicios simulados, 71 pruebas aprobadas. Pendiente validación real.

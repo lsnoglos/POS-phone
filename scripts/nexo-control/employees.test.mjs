@@ -161,6 +161,16 @@ test("RSA real, alteración, sustitución, expiración, reloj, cupos de disposit
   assert.equal(await service("sale.create",{business:"fake"}),id);
   for(const op of ["fiscal.issue","inventory.write","settings.write","reports.export","__proto__"])
     await assert.rejects(service(op),/restringida/);
+  const ledger=new DatabaseSync(":memory:");
+  const persistent=licenseSession(ledger,p,keys,async()=>envelope);
+  let scheduled;
+  const stop=watchLicense(persistent,{online:()=>true,onConnect:()=>()=>{}},()=>{},Date.now,
+    (tick,delay)=>{scheduled=delay;return 1;},()=>{});
+  for(let i=0;i<100 && !scheduled;i++) await new Promise(resolve=>setTimeout(resolve,5));
+  stop();
+  assert.ok(scheduled>86000000 && scheduled<=86400000);
+  assert.equal((await refreshOnline(persistent,false)).claims.license,p.license);
+  ledger.close();
   const renewed=await check(envelope,p,p.renew);
   assert.ok(renewed.renew);
   await assert.rejects(check(envelope,p,p.issued,renewed.clock),/Reloj/);
@@ -226,4 +236,43 @@ test("panel privado asocia, filtra y suspende al empleado",async()=>{
   await ui.click("Editar empleado");
   await ui.submit({estado:"suspendido"});
   assert.equal(api.obtenerPanelControl().miembros.find(m=>m.usuario_id===staff).estado,"suspendido");
+});
+
+import {DatabaseSync} from "node:sqlite";
+import {licenseSession,watchLicense} from "../../laboratorio/session.mjs";
+
+test("reconexión y revocación invalidan lecturas anteriores en SQLite",async()=>{
+  const db=new DatabaseSync(":memory:");
+  const expected={user:"U",business:"B",membership:"M",device:"D",platform:"web",fingerprint:"f"};
+  const session=licenseSession(db,expected,new Map(),async()=>null);
+  const first=session.load();
+  session.replace({test:"old"},{last:100,issued:50},first.clock);
+  const current=session.load();
+  const again=licenseSession(db,expected,new Map(),async()=>null);
+  assert.equal(again.load().clock.last,100);
+  await assert.rejects(refreshOnline(again,true),/revocado/);
+  assert.throws(()=>session.replace(current.envelope,{last:101,issued:51},current.clock),/obsoleta/);
+  assert.equal(session.load().envelope,null);
+  assert.equal(session.load().clock.issued,50);
+  let connect,disconnected=false;
+  const events=[];
+  const stop=watchLicense(session,{online:()=>true,onConnect:fn=>{connect=fn;return ()=>{disconnected=true}}},
+    message=>events.push(message),Date.now,()=>0,()=>{});
+  await new Promise(resolve=>setImmediate(resolve));
+  await connect();
+  stop();
+  assert.ok(disconnected);
+  assert.deepEqual(events,["revalidar","revalidar"]);
+  db.close();
+});
+
+test("suspensión conserva ámbito de exportación solo para dueño verificado",()=>{
+  const {api,id,owner,staff,other,save}=setup();
+  save(staff);
+  api.editarNegocioControl(id,1,{estado:"suspendido"});
+  verifiedTeam(api,owner,staff,other,(book,a,b)=>{
+    assert.equal(api.ownerHistoryScope_(book,id,a,"history.export").negocio_id,id);
+    assert.throws(()=>api.ownerHistoryScope_(book,id,b,"history.export"),/restringido/);
+    assert.throws(()=>api.ownerHistoryScope_(book,id,a,"sale.create"),/restringido/);
+  });
 });

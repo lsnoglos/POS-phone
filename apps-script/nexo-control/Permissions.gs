@@ -86,3 +86,11 @@ function requestSeats_(book, id, identity, total) {
   PropertiesService.getScriptProperties().setProperty("seats."+id,
     JSON.stringify({ total, fecha:new Date().toISOString() }));
 }
+
+// Narrow scope for the data service. Never accepts a business from an export payload.
+function ownerHistoryScope_(book, id, identity, action) {
+  const access = effectiveAccess_(book,id,identity);
+  if (!access.history || !["history.read","history.export"].includes(action))
+    throw new Error("Historial restringido");
+  return { negocio_id:access.member.negocio_id, usuario_id:access.member.usuario_id, action };
+}

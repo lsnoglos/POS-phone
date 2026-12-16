@@ -120,3 +120,6 @@ Transporte de Drive para copias cifradas de laboratorio con autorización separa
 
 ## feature/nexo-google-03-recuperacion
 Copia consistente mediante API de respaldo SQLite, recuperación de clave con RSA-OAEP independiente, validación de negocio, integridad y secuencia antes de restaurar en archivo nuevo.
+
+## feature/nexo-control-14-renovacion
+Sesión SQLite por identidad, renovación automática y al reconectar. Revisión contra escrituras obsoletas tras revocar. Acceso histórico del dueño separado de operaciones.

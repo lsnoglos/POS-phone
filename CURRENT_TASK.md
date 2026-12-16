@@ -1,6 +1,6 @@
-# Continuidad · feature/nexo-google-03-recuperacion
+# Continuidad · feature/nexo-control-14-renovacion
 
-Base feature/nexo-google-02-transporte en 0ae5715c. Copia consistente mediante API de respaldo SQLite, recuperación de clave con RSA-OAEP independiente, validación de negocio, integridad y secuencia antes de restaurar en archivo nuevo.
+Base feature/nexo-google-03-recuperacion en f52b3966. Sesión SQLite por identidad, renovación automática y al reconectar. Revisión contra escrituras obsoletas tras revocar. Acceso histórico del dueño separado de operaciones.
 
-Siguiente avance — Validación de CI, revisión de pendientes y rutas de migración. Falta custodia externa y ejecución programada.
+Siguiente avance — Probar integración con identidad real cuando se configure. Pendiente almacén protegido del dispositivo y exportación desde clientes.
 Mantener Access API cerrada, sin activación comercial ni emisión real. Sin fusionar main. Verificar el último SHA remoto y ejecutar node --test scripts/nexo-control/*.test.mjs. Pendientes Google real, Firebase y pruebas físicas.
