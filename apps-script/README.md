@@ -161,3 +161,6 @@ En Android elegir Etiquetas y CODE 128. En web elegir papel y marcar CODE 128. C
 
 ## feature/nexo-fiscal-05-borradores
 Usar fiscalService con base de configuración y archivo de serie distintos. No variar configuración de una serie iniciada. Pendiente política de versionado sin perder consulta de archivos previos. Validación local con node --test scripts/nexo-control/*.test.mjs (78 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-google-04-respaldo-diario
+dailyWorker.start requiere proceso abierto, almacén de claves del host y eventos de conexión. Ejecutar node --test scripts/nexo-control/*.test.mjs src/lib/nexo/money.test.ts para 83 pruebas. CI 49735470468 anterior aprobada en cuatro trabajos. Validación local con node --test scripts/nexo-control/*.test.mjs (79 pruebas). Mantener el despliegue privado.

@@ -76,3 +76,5 @@ Recuperación adicional sobre fdedd90e. Se reconstruye el índice de Drive por n
 **feature/nexo-pos-11-etiquetas** desde feature/nexo-windows-02-conflictos (c91ae97b). Android genera y reconoce CODE 128 con UUID compatible con web. Web ofrece etiquetas de 58 y 80 mm o carta, con nombre y precio opcionales. Node local con servicios simulados, 77 pruebas aprobadas. Pendiente validación real.
 
 **feature/nexo-fiscal-05-borradores** desde feature/nexo-pos-11-etiquetas (19ae3f79). Borradores fiscales versionados en SQLite de laboratorio, autorización separada por operación y emisor derivado de identidad. Emisión real denegada. Sin red. Node local con servicios simulados, 78 pruebas aprobadas. Pendiente validación real.
+
+**feature/nexo-google-04-respaldo-diario** desde feature/nexo-fiscal-05-borradores (22ed8b99). Programador de laboratorio con primer respaldo del día por fecha de Managua, reintentos al reconectar e historial SQLite con ID de clave por día. Se probaron 79 casos de Control y laboratorio más cuatro de money.test.ts. Node local con servicios simulados, 79 pruebas aprobadas. Pendiente validación real.

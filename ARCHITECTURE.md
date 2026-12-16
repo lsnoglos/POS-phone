@@ -141,3 +141,6 @@ Android genera y reconoce CODE 128 con UUID compatible con web. Web ofrece etiqu
 
 ## feature/nexo-fiscal-05-borradores
 Borradores fiscales versionados en SQLite de laboratorio, autorización separada por operación y emisor derivado de identidad. Emisión real denegada. Sin red.
+
+## feature/nexo-google-04-respaldo-diario
+Programador de laboratorio con primer respaldo del día por fecha de Managua, reintentos al reconectar e historial SQLite con ID de clave por día. Se probaron 79 casos de Control y laboratorio más cuatro de money.test.ts.

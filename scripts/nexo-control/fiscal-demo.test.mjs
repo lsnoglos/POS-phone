@@ -120,3 +120,30 @@ test("recuperación RSA-OAEP y restauración SQLite sin reemplazar originales",a
   assert.equal(reopened.exportJSON(),expected);
   reopened.close();
 });
+
+import {dailyWorker} from "../../laboratorio/daily.mjs";
+test("respaldo diario por fecha local, reanudación, rotación y ejecución concurrente",async t=>{
+  const dir=mkdtempSync(tmpdir()+"/daily-");
+  const jobs=new DatabaseSync(":memory:");
+  const source=dir+"/source.sqlite";
+  const db=openDemo(source,config);
+  t.after(()=>{jobs.close();db.close();rmSync(dir,{recursive:true});});
+  db.issue(sale);
+  const keys=[{id:"one",secret:recoveryKey()},{id:"two",secret:recoveryKey()}];
+  let index=0,offline=true;
+  const uploads=[];
+  const worker=dailyWorker({db:jobs,source,dir,business:"test",
+    now:()=>new Date(index?"2026-12-16T06:01:00Z":"2026-12-16T05:59:00Z"),
+    loadKey:async id=>id?keys.find(k=>k.id===id):keys[index],
+    drive:{ownerBusiness:"test",ensureFolders:async()=>({Respaldos:"test"}),
+      createOnce:async (_,id)=>{if(offline) throw {status:401}; uploads.push(id);}}});
+  await Promise.all([worker.tick(),worker.tick()]);
+  assert.equal(worker.list().length,1);
+  assert.equal(worker.list()[0].status,"reautorizar");
+  index=1;offline=false;
+  await worker.tick();
+  await worker.tick();
+  assert.equal(new Set(uploads).size,2);
+  assert.equal(uploads.length,2);
+  assert.ok(worker.list().every(j=>j.status==="sincronizado"));
+});
