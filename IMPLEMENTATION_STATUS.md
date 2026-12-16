@@ -16,3 +16,5 @@
 Las ramas son acumulativas. Revisar el diferencial de cada rama contra su padre, integrar en orden o revisar la última completa. No fusionar automáticamente. Ningún cambio en los clientes web y Android, sus datos o la autenticación actual.
 
 Las pruebas de Node ejecutan los archivos .gs con sustitutos locales de los servicios de Google y prueban la lógica cliente en un DOM simulado. No cubren la presentación visual. Quedan pendientes la prueba en una cuenta privada real, el despliegue y la integración con los clientes. Ver [CURRENT_TASK.md](CURRENT_TASK.md).
+
+**feature/nexo-control-10-empleados** desde feature/nexo-control-09-expedientes-continuacion (ee582433). Control permite asociar, suspender, reactivar y revocar empleados por negocio con revisión y auditoría. Los contactos sin identidad siguen pendientes. Node local con servicios simulados, 42 pruebas aprobadas. Pendiente validación real.

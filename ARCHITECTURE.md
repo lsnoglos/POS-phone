@@ -54,3 +54,6 @@ Control registra pagos recibidos sin ejecutar transferencias. La referencia es �
 ## Expedientes fiscales administrativos
 
 El panel privado registra sucursal, número y fecha documentados en AUTORIZACIONES_FISCALES; permite corregir solo expedientes pendientes y anotar rechazo o revocación. No permite marcar verificada, no enlaza versiones fiscales ni otorga permisos de emisión. Cada cambio está sujeto a control de propietario, negocio, revisión y auditoría. La consulta muestra los últimos 100 eventos del negocio. La evidencia documental y el procedimiento formal de verificación, el motor fiscal, sus formatos y la aprobación tributaria quedan pendientes.
+
+## feature/nexo-control-10-empleados
+Control permite asociar, suspender, reactivar y revocar empleados por negocio con revisión y auditoría. Los contactos sin identidad siguen pendientes.

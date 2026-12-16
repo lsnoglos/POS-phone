@@ -72,3 +72,6 @@ Un vendedor activo con tasa positiva genera una comisión pendiente si el import
 ## Expedientes fiscales
 
 En **Fiscal**, abra el negocio y use **Nuevo expediente** para registrar una sucursal y, si existe, número y fecha documentados. El estado inicial es pendiente. Solo se editan pendientes; las resoluciones de rechazo o revocación se anotan de forma definitiva. No se permite marcar un expediente como verificado ni habilitar emisión. En la ficha aparecen los últimos 100 eventos de auditoría administrativa del negocio. No cargue datos reales hasta probar la instalación.
+
+## feature/nexo-control-10-empleados
+Actualizar Control incluyendo Employees.gs y las plantillas. En Usuarios elegir Asociar empleado y luego Editar empleado. La revocación es definitiva. Editar contacto afecta todos los negocios. Validación local con node --test scripts/nexo-control/*.test.mjs (42 pruebas). Mantener el despliegue privado.

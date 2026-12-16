@@ -44,17 +44,59 @@ function showBusinesses() {
       : box("panel", empty("Registre el primer negocio", "Cree un contacto para el propietario y elija el plan de su negocio.",
         btn("Registrar propietario", () => newContact(true)))));
 }
+function employeeEditor(m) {
+  const choices = Object.entries(roles).filter(([key]) => key !== "owner");
+  edit(m ? "Editar empleado" : "Asociar empleado", box("grid",
+    m ? user(m.usuario_id).nombre : [
+      field("Negocio", select("negocio", data.matriz.filas.map(b => [b.negocio_id,b.nombre]), "")),
+      field("Contacto", select("usuario", userChoices(), ""))],
+    field("Rol", select("rol", choices, m ? m.rol : "cashier")),
+    m ? field("Estado", select("estado", [["activo","Activo"],["suspendido","Suspendido"],
+      ["revocado","Revocar definitivamente"]], m.estado)) : null,
+    input("Permisos separados por coma (vacío hereda el rol)", "permisos",
+      m && m.permisos ? JSON.parse(m.permisos).join(", ") || "[]" : "", { required:false, maxLength:600 }, "full")),
+    async f => {
+      const list = f.permisos.trim();
+      const permisos = !list ? null : list === "[]" ? "[]" : JSON.stringify(list.split(",").map(k => k.trim()));
+      await rpc("guardarEmpleadoControl", m ? m.negocio_id : f.negocio, m ? m.usuario_id : f.usuario,
+        m ? m.revision : 0, { rol:f.rol, estado:f.estado || "activo", permisos });
+      return { section:"Usuarios" };
+    });
+}
+function contactEditor(u) {
+  edit("Editar contacto global", box("grid", input("Nombre","nombre",u.nombre),
+    field("Estado en todos los negocios", select("estado", [["activo","Habilitado"],["suspendido","Suspendido"]],
+      u.estado === "suspendido" ? u.estado : "activo"))), async f => {
+    await rpc("editarUsuarioControl",u.id,u.revision,f);
+    return { section:"Usuarios" };
+  });
+}
 function showUsers() {
+  const result = box("");
+  const filters = (name,label,options) => select(name,[["",label],...options],"",{required:false,"aria-label":label});
+  const store = filters("negocio","Todos los negocios",data.matriz.filas.map(b => [b.negocio_id,b.nombre]));
+  const role = filters("rol","Todos los roles",Object.entries(roles));
+  const state = filters("estado","Todas las membresías",["activo","suspendido","revocado","invitado"].map(k=>[k,statusLabel[k] || k]));
+  const matches = m => (!store.value || store.value === m.negocio_id) && (!role.value || role.value === m.rol)
+    && (!state.value || state.value === m.estado);
+  function refresh() {
+    const users = data.usuarios.filter(u => !(store.value || role.value || state.value) ||
+      data.miembros.some(m => m.usuario_id === u.id && matches(m)));
+    result.replaceChildren(directory(users, u => u.nombre + " " + u.correo,
+      "Buscar nombre o correo", ["Contacto","Identidad","Negocios y roles"], u => {
+        const links = data.miembros.filter(m => m.usuario_id === u.id && matches(m));
+        return [identity(u.nombre,u.correo),box("",badge(u.estado),btn("Editar contacto",()=>contactEditor(u))),
+          links.length ? box("",links.map(m => box("actions",
+            btn(business(m.negocio_id).nombre + " · " + roles[m.rol],()=>openBusiness(m.negocio_id),"link"),
+            badge(m.estado), m.rol !== "owner" && ["activo","suspendido"].includes(m.estado) ?
+              btn("Editar empleado",()=>employeeEditor(m)) : null))) : "Sin membresías"];
+      }));
+  }
+  store.onchange = role.onchange = state.onchange = refresh;
+  refresh();
   main.replaceChildren(title("Usuarios", "Contactos y membresías de los negocios.",
     btn("Nuevo contacto", () => newContact(), "primary")),
-    data.usuarios.length ? directory(data.usuarios, u => u.nombre + " " + u.correo,
-      "Buscar nombre o correo", ["Contacto","Identidad","Negocios y roles"],
-      u => {
-        const links = data.miembros.filter(m => m.usuario_id === u.id);
-        return [identity(u.nombre, u.correo), badge(u.estado), links.length ?
-          box("actions", links.map(m => btn(business(m.negocio_id).nombre + " · " + roles[m.rol],
-            () => openBusiness(m.negocio_id), "link"))) : "Sin membresías"];
-      }) : box("panel", empty("Aún no hay contactos", "Use Nuevo contacto para registrar un propietario.")));
+    box("line tools",store,role,state,data.matriz.filas.length ? btn("Asociar empleado",()=>employeeEditor()) : null),result);
 }
 function newContact(forBusiness = false) {
   edit("Nuevo contacto", box("grid", input("Nombre", "nombre", "", {}, "full"),

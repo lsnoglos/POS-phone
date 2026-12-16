@@ -18,7 +18,7 @@ function controlSchema_() {
     MEMBRESIAS: {
       negocio_id: "@NEGOCIOS", usuario_id: "@USUARIOS",
       rol: ["owner", "admin", "cashier", "inventory", "accountant", "supervisor", "custom"],
-      permisos: "?permissions", estado: ["invitado", ...status],
+      permisos: "?permissions", estado: ["invitado", "revocado", ...status],
     },
     PLANES: {
       codigo: "code", nombre: "text", mensual_centavos: "amount", ...limits,

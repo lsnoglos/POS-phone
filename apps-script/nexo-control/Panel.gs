@@ -29,9 +29,9 @@ function obtenerPanelControl() {
       catalogo: catalogView_(book),
       vendedores: book.tables.VENDEDORES.map(({ id, usuario_id, estado, revision, comision_pb }) =>
         ({ id, usuario_id, estado, revision, comision_pb })),
-      usuarios: book.tables.USUARIOS.map(({ id, nombre, correo, estado }) => ({ id, nombre, correo, estado })),
-      miembros: book.tables.MEMBRESIAS.map(({ usuario_id, negocio_id, rol, estado }) =>
-        ({ usuario_id, negocio_id, rol, estado })),
+      usuarios: book.tables.USUARIOS.map(({ id, nombre, correo, estado, revision }) => ({ id, nombre, correo, estado, revision })),
+      miembros: book.tables.MEMBRESIAS.map(({ id, revision, usuario_id, negocio_id, rol, estado, permisos }) =>
+        ({ id, revision, usuario_id, negocio_id, rol, estado, permisos })),
     };
   });
 }
