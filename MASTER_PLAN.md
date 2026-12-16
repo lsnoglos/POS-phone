@@ -74,3 +74,5 @@ La fase 2 cubre hasta el registro de pagos, renovaciones y comisiones. Continuar
 - feature/nexo-control-14-renovacion — Sesión SQLite por identidad, renovación automática y al reconectar. Revisión contra escrituras obsoletas tras revocar. Acceso histórico del dueño separado de operaciones.
 
 - feature/nexo-pos-08-excel — Importación web desde portapapeles de Excel, TSV y CSV simple. Conversor XLSX local sin evaluación de fórmulas. Prueba con libro real, sin escritura en servidor real.
+
+- feature/nexo-pos-09-atajos — Atajos F2, F4 y F8, lectura con Enter y recordatorios de fiado revisables sin envío automático. Consulta de estado separada por negocio.

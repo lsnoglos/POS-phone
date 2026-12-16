@@ -1,3 +1,4 @@
+import { shortcut } from "@/lib/nexo/shortcuts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -304,6 +305,20 @@ export function Pos() {
     }
   }
 
+  useEffect(()=>{
+    function handle(event:KeyboardEvent) {
+      if(busy || scanOpen || cartOpen || receipt || event.defaultPrevented) return;
+      const action=shortcut(event);
+      if(!action) return;
+      event.preventDefault();
+      if(action==="search") document.getElementById("pos-search")?.focus();
+      if(action==="scan") setScanOpen(true);
+      if(action==="review" && lines.length) setCartOpen(true);
+    }
+    window.addEventListener("keydown",handle);
+    return ()=>window.removeEventListener("keydown",handle);
+  },[busy,scanOpen,cartOpen,receipt,lines.length]);
+
   const visible = (products.data ?? [])
     .filter((product) => !category || product.categoryName === category)
     .sort((a, b) => Number(b.favorite) - Number(a.favorite) || a.name.localeCompare(b.name, "es"));
@@ -323,7 +338,15 @@ export function Pos() {
           {outbox} venta{outbox === 1 ? "" : "s"} pendiente{outbox === 1 ? "" : "s"} de sincronizar en este teléfono.
         </p>
       )}
-      <TextInput value={q} onChange={(event) => setQ(event.target.value)} placeholder="Buscar producto, SKU o código" />
+      <small className="hidden text-muted lg:block">F2 Buscar · F4 Escanear · F8 Revisar carrito</small>
+      <TextInput id="pos-search" value={q} onChange={(event) => setQ(event.target.value)}
+        onKeyDown={event=>{
+          if(event.key==="Enter" && !event.repeat && q.trim() && !busy) {
+            event.preventDefault();
+            const code=q;
+            void onScan(code).then(ok=>{if(ok) setQ(previous=>previous===code?"":previous);});
+          }
+        }} placeholder="Buscar producto, SKU o código" />
       <div className="flex gap-2 overflow-auto">
         <button type="button" className={`min-h-11 shrink-0 rounded-full px-3 text-sm ${category === "" ? "bg-teal text-on-teal" : "bg-surface"}`} onClick={() => setCategory("")}>
           Todos

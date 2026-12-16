@@ -1,6 +1,6 @@
-# Continuidad · feature/nexo-pos-08-excel
+# Continuidad · feature/nexo-pos-09-atajos
 
-Base feature/nexo-control-14-renovacion en e80dfb51. Importación web desde portapapeles de Excel, TSV y CSV simple. Conversor XLSX local sin evaluación de fórmulas. Prueba con libro real, sin escritura en servidor real.
+Base feature/nexo-pos-08-excel en 071a6462. Atajos F2, F4 y F8, lectura con Enter y recordatorios de fiado revisables sin envío automático. Consulta de estado separada por negocio.
 
-Siguiente avance — Atajos y recordatorios. Pendiente importación atómica de toda la lista. El servidor anterior guarda fila a fila.
+Siguiente avance — Probar operación real de lectores, permisos y sincronización. Sin enviar mensajes durante pruebas.
 Mantener Access API cerrada, sin activación comercial ni emisión real. Sin fusionar main. Verificar el último SHA remoto y ejecutar node --test scripts/nexo-control/*.test.mjs. Pendientes Google real, Firebase y pruebas físicas.

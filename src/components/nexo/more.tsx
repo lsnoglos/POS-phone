@@ -1,3 +1,4 @@
+import { reminderNumber } from "@/lib/nexo/shortcuts";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -86,7 +87,7 @@ function Customers({ fiados }: { fiados: boolean }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [abono, setAbono] = useState("");
   const statement = useQuery({
-    queryKey: ["statement", openId],
+    queryKey: ["statement", business.id, openId],
     enabled: Boolean(openId),
     queryFn: () => statementFn({ data: { businessId: business.id, customerId: openId! } }),
   });
@@ -125,6 +126,19 @@ function Customers({ fiados }: { fiados: boolean }) {
       {openId && statement.data && (
         <div className="card space-y-2 p-3">
           <p className="font-semibold">{statement.data.customer.name}</p>
+          {fiados && rows.filter(row=>row.id===openId && row.balanceCents>0).map(row=>{
+            const number=reminderNumber(row.phone);
+            const text="Hola, "+row.name+". Le escribimos de "+business.name+
+              " para recordarle su saldo pendiente de "+money(row.balanceCents,business.currency)+
+              ". Si ya realizó su abono, por favor avísenos para verificarlo. Gracias.";
+            return <details key={row.id}>
+              <summary>Preparar recordatorio de WhatsApp</summary>
+              <p className="my-2 text-sm">{text}</p>
+              {number ? <Button type="button" tone="ghost" onClick={()=>{
+                window.open("https://wa.me/"+number+"?text="+encodeURIComponent(text),"_blank","noopener,noreferrer");
+              }}>Revisar en WhatsApp · +{number}</Button> : <p>Verifique el teléfono del cliente.</p>}
+            </details>;
+          })}
           {statement.data.sales.map((sale) => (
             <p key={sale.id} className="text-sm">{sale.number} · {money(sale.totalCents, business.currency)} {sale.dueOn ? `· vence ${sale.dueOn}` : ""}</p>
           ))}
