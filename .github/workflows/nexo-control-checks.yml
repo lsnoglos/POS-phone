@@ -95,4 +95,25 @@ jobs:
         with:
           gradle-version: '8.9'
           cache-disabled: true
-      - run: gradle -p android :app:compileDebugKotlin :app:testDebugUnitTest --no-daemon
+      - run: gradle -p android :app:compileDebugKotlin :app:testDebugUnitTest :app:assembleDebug -PnexoLab=true --no-daemon
+      - name: Validate test results and checksum
+        run: |
+          python - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          suites = [ET.parse(f).getroot() for f in glob.glob('android/app/build/test-results/testDebugUnitTest/TEST-*.xml')]
+          counts = {s.get('name'):len(s.findall('testcase')) for s in suites}
+          print(counts)
+          assert counts.get('com.nexopos.free.StoreIntegrationTest',0)>=6
+          assert not any(s.findall('.//skipped') for s in suites)
+          PY
+          cd android/app/build/outputs/apk/debug
+          mv app-debug.apk NEXO-POS-prueba.apk
+          sha256sum NEXO-POS-prueba.apk | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXO-POS-prueba
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            android/app/build/outputs/apk/debug/NEXO-POS-prueba.apk
+            android/app/build/outputs/apk/debug/SHA256SUMS

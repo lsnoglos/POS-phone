@@ -15,6 +15,12 @@ android {
         versionName = "0.2.0"
     }
     buildTypes {
+        getByName("debug") {
+            if (providers.gradleProperty("nexoLab").orNull == "true") {
+                applicationIdSuffix = ".prueba"
+                versionNameSuffix = "-prueba"
+            }
+        }
         getByName("release") { isMinifyEnabled = false }
     }
     compileOptions {

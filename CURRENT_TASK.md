@@ -93,3 +93,5 @@ feature/nexo-pos-27-arqueo desde 5abf72b1a. Dos pruebas locales de laboratorio p
 feature/nexo-pos-28-fidelizacion desde dbf9b03cd. Precios unitarios con descuento en venta directa, se aplica el mayor sin apilar. Una prueba de laboratorio aprobada. El canje de puntos sigue aislado. Se añade prueba JVM de devolución y recálculo de fidelidad.
 
 feature/nexo-pos-29-lotes-variantes desde decad614f. Una ficha por lote y variante, bloqueo por fecha local de Nicaragua y etiqueta histórica. Restauradas dos funciones de caja omitidas en fase 27 tras fallo de compilación. Dos pruebas locales de stock pasan. Pendiente validar en Android.
+
+feature/nexo-pos-30-inventario-apk desde 8fb7277ab. Siete pruebas locales de esquema y laboratorio pasan. Búsqueda, filtro de vencidos, cuadrícula adaptable y APK debug con sufijo .prueba y SHA-256 en Actions. Pendiente compilar y registrar OAuth de prueba.

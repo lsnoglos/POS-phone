@@ -256,7 +256,9 @@ class MainActivity : Activity() {
         picture.addView(add,android.widget.FrameLayout.LayoutParams(dp(48),dp(48),Gravity.BOTTOM or Gravity.RIGHT).apply{
             rightMargin=dp(7);bottomMargin=dp(7)
         })
-        tile.addView(picture,LinearLayout.LayoutParams(-1,dp(136)))
+        tile.addView(picture,LinearLayout.LayoutParams(-1,dp(if(product.photo.isBlank())80 else 136)))
+        if(product.variant.expired())tile.addView(info("Vencido · venta bloqueada").apply{setTextColor(terracotta)})
+        else if(product.qty==0L)tile.addView(info("Agotado").apply{setTextColor(terracotta)})
         tile.addView(title(product.label(),15f).apply{
             maxLines=2;ellipsize=android.text.TextUtils.TruncateAt.END
         },LinearLayout.LayoutParams(-1,dp(53)))
@@ -277,14 +279,15 @@ class MainActivity : Activity() {
     }
     private fun productGrid(products:List<Product>,mode:String):LinearLayout{
         val grid=column()
-        products.chunked(2).forEach{pair->
+        val columns=(resources.configuration.screenWidthDp/175).coerceIn(2,5)
+        products.chunked(columns).forEach{pair->
             val line=row().apply{gravity=Gravity.TOP}
             pair.forEach{product->
                 line.addView(productTile(product,mode),LinearLayout.LayoutParams(0,-2,1f).apply{
                     leftMargin=dp(3);rightMargin=dp(3);bottomMargin=dp(9)
                 })
             }
-            if(pair.size==1)line.addView(View(this),LinearLayout.LayoutParams(0,dp(1),1f))
+            repeat(columns-pair.size){line.addView(View(this),LinearLayout.LayoutParams(0,dp(1),1f))}
             grid.addView(line)
         }
         return grid
@@ -932,9 +935,38 @@ class MainActivity : Activity() {
         tools.addView(btn("Etiquetas"){createPdf()},LinearLayout.LayoutParams(0,dp(45),1f).apply{leftMargin=dp(5)})
         body.addView(tools,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(10)})
         val list=store.products()
-        body.addView(info("Registrados: "+list.size+". Pulse un producto para editar sus datos."))
-        if(list.isEmpty())body.addView(info("Todavía no hay productos registrados."))
-        else body.addView(productGrid(list.sortedBy{it.name.lowercase()},"inventory"))
+        val query=field("Nombre, código, categoría, talla o lote")
+        body.addView(query)
+        val alerts=CheckBox(this).apply{text="Solo agotados o vencidos";setTextColor(ink)}
+        body.addView(alerts)
+        val area=column()
+        body.addView(area)
+        val indexed=list.map{p->p to listOf(p.label(),p.category,p.barcode,p.mode.code,p.id,"nexo:p:"+p.id).joinToString(" ").lowercase()}
+        fun showPage(page:Int){
+            val needle=query.text.toString().trim().lowercase()
+            val matches=indexed.filter{(p,text)->text.contains(needle) && (!alerts.isChecked || p.qty==0L || p.variant.expired())}.map{it.first}
+            area.removeAllViews()
+            if(matches.isEmpty()){
+                area.addView(info(if(list.isEmpty())"Registre su primer producto." else "Sin resultados. Revise el código o los filtros."))
+                return
+            }
+            val start=page*12
+            val end=minOf(start+12,matches.size)
+            area.addView(info("Productos "+(start+1)+" a "+end+" de "+matches.size))
+            val controls=row()
+            if(page>0)controls.addView(btn("Anterior"){showPage(page-1)})
+            if(end<matches.size)controls.addView(btn("Siguiente"){showPage(page+1)})
+            area.addView(controls)
+            area.addView(productGrid(matches.subList(start,end),"inventory"))
+        }
+        val refresh=Runnable{showPage(0)}
+        query.addTextChangedListener(simpleWatcher{query.removeCallbacks(refresh);query.postDelayed(refresh,150)})
+        query.setOnEditorActionListener{_,_,_->
+            val found=store.findCode(query.text.toString())
+            if(found!=null){productDialog(found);true}else false
+        }
+        alerts.setOnCheckedChangeListener{_,_->showPage(0)}
+        showPage(0)
     }
     private fun productDialog(existing:Product?){
         val wrapper=column().apply{setPadding(dp(14),dp(8),dp(14),0)}
@@ -1528,7 +1560,7 @@ class MainActivity : Activity() {
         }
         body.addView(autoColor)
         body.addView(info("Los datos del negocio se incluirán en el respaldo de Google Drive cuando esté conectado."))
-        body.addView(info("Moneda para esta edición: Córdoba (C$). Antes de habilitar otra moneda deben adaptarse formatos y cálculos."))
+        body.addView(info("Contabilidad en córdobas. Seleccione Mixto para recibir dólares y córdobas o combinar efectivo con pagos bancarios."))
     }
     private fun returnDialog(sale:Sale){
         val rows=store.returnLines(sale.id)
