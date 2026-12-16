@@ -57,3 +57,5 @@ feature/nexo-ui-06-control desde feature/nexo-ui-05-inventario (a191bb2d8). Pág
 feature/nexo-ui-07-fiscal desde feature/nexo-ui-06-control (6f2209716). Diez pruebas fiscales pasan. Diálogo de configuración condicionado a sesión verificada. Sin habilitar emisión ni acceso real.
 
 feature/nexo-ui-08-accesibilidad-rendimiento desde feature/nexo-ui-07-fiscal (4d46b57a3). Script de navegador validado sintácticamente. CI ejecuta React con datos ficticios y publica capturas venta-medidas durante 14 días. No reemplaza pruebas físicas.
+
+feature/nexo-pos-17-transacciones-medidas desde feature/nexo-ui-08-accesibilidad-rendimiento (c481d431a). Una actualización de stock por producto y factor histórico en devoluciones. Siete pruebas específicas pasan. Escenario de integración en CI. Chrome pasó en c481d431a.

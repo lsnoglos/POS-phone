@@ -124,6 +124,7 @@ async function checkoutTx(sql: Parameters<Parameters<typeof withTx>[0]>[0], user
     where id = ${input.businessId} returning (next_invoice - 1) as n`;
   const number = `${clock.invoicePrefix}-${String(num(numberRows[0]?.n)).padStart(6, "0")}`;
   const saleId = crypto.randomUUID();
+  for (const [id,product] of products) await setStock(sql,id,input.branchId,product.stock);
   const due = credit > 0 ? clock.day : null;
   await sql`
     insert into sales (
@@ -149,7 +150,6 @@ async function checkoutTx(sql: Parameters<Parameters<typeof withTx>[0]>[0], user
         ${priced.discountCents}, ${priced.taxCents}, ${priced.lineTotalCents}, ${num(product.cost_cents)},
         ${extended(num(product.cost_cents),quantities[i].base)}, ${line.note ?? ""}, ${quantities[i].factor}
       )`;
-    await setStock(sql, line.productId, input.branchId, product.stock);
     await movement(sql, input.businessId, line.productId, input.branchId, -quantities[i].base, "Venta", "sale", saleId, number, userId);
   }
   for (const pay of input.payments) {
@@ -389,11 +389,11 @@ export async function returnSale(
       await sql`
         insert into sale_items (
           id, sale_id, product_id, name, qty, unit_price_cents, discount_cents, tax_cents, line_total_cents,
-          unit_cost_cents, extended_cost_cents, note
+          unit_cost_cents, extended_cost_cents, note, base_factor
         ) values (
           ${crypto.randomUUID()}, ${returnId}, ${line.item.product_id}, ${line.item.name}, ${line.qty},
           ${num(line.item.unit_price_cents)}, ${line.discount}, ${line.tax}, ${line.total},
-          ${num(line.item.unit_cost_cents)}, ${line.cost}, ''
+          ${num(line.item.unit_cost_cents)}, ${line.cost}, '', ${num(line.item.base_factor)}
         )`;
       await sql`update sale_items set returned_qty = returned_qty + ${line.qty} where id = ${line.item.id}`;
       const stock = (await stockOf(sql, String(line.item.product_id), sale.branch_id)) ?? 0;
