@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {firebaseIdentity} from "../../src/lib/nexo/staging/identity.server.mjs";
-import {firebaseProvider} from "../../src/lib/nexo/staging/auth.mjs";
+import {firebaseIdentity} from "../../laboratorio/identity.server.mjs";
+import {firebaseProvider} from "../../laboratorio/auth.mjs";
 
 test("identidad exige SDK, revocación, emisor, destinatario, fecha y sujeto",async()=>{
   const now=Math.floor(Date.now()/1000);

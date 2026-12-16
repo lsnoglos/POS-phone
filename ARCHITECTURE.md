@@ -105,3 +105,6 @@ CI incluye validación web, Android, Windows y decodificación óptica. Corregid
 
 ## feature/nexo-control-13-equipo
 Reenvío privado de invitaciones ligado a revisión, filtro global de contactos y solicitud de ampliación también en Básico. Windows validado tras corrección.
+
+## feature/nexo-pos-06-laboratorio
+Laboratorio Node independiente en laboratorio/ fuera del paquete web. Actualizados importaciones de pruebas e instalador. Se conserva checkJs estricto para la web.

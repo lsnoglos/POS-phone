@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {dailyBackup,recoveryKey,restore,syncBackup} from "../../src/lib/nexo/staging/backup.mjs";
+import {dailyBackup,recoveryKey,restore,syncBackup} from "../../laboratorio/backup.mjs";
 
 test("copia diaria autenticada, recuperación, origen, reintentos y conservación local",async t=>{
   const dir=mkdtempSync(tmpdir()+"/nexo-");

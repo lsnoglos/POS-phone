@@ -7,7 +7,7 @@ $dest = Join-Path $root 'demo-1'
 if (Test-Path -LiteralPath $dest) { throw 'La versión ya existe. No se sobrescribe.' }
 $stage = Join-Path $root ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
-$source = Join-Path $PSScriptRoot '..\src\lib\nexo\staging'
+$source = Join-Path $PSScriptRoot '..\laboratorio'
 foreach ($file in @("$PSScriptRoot\local.mjs","$source\cash.mjs","$source\stock.mjs")) {
     Copy-Item -LiteralPath $file -Destination $stage
     $target = Join-Path $stage (Split-Path $file -Leaf)

@@ -1,6 +1,6 @@
-# Continuidad · feature/nexo-control-13-equipo
+# Continuidad · feature/nexo-pos-06-laboratorio
 
-Base feature/nexo-pos-05-validacion en c65b9e7f. Reenvío privado de invitaciones ligado a revisión, filtro global de contactos y solicitud de ampliación también en Básico. Windows validado tras corrección.
+Base feature/nexo-control-13-equipo en 95fe8cf0. Laboratorio Node independiente en laboratorio/ fuera del paquete web. Actualizados importaciones de pruebas e instalador. Se conserva checkJs estricto para la web.
 
-Siguiente avance — Separar el laboratorio Node del proyecto web, corregir validación de tipos y revisar compilación Android.
+Siguiente avance — Verificar CI y probar acceso en entorno aislado.
 Mantener Access API cerrada, sin activación comercial ni emisión real. Sin fusionar main. Verificar el último SHA remoto y ejecutar node --test scripts/nexo-control/*.test.mjs. Pendientes Google real, Firebase y pruebas físicas.

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {openDemo,price,watermark} from "../../src/lib/nexo/staging/fiscal/engine.mjs";
+import {openDemo,price,watermark} from "../../laboratorio/fiscal/engine.mjs";
 const config={mode:"demo",business:"test",name:"Tienda ficticia",branch:"A",series:"D",station:"local",
   start:7,end:10,version:"demo",regime:"general"};
 const item={name:"Ejemplo",product:"p",unit:1150,milli:1000,tax:"gravado",bps:1500,included:true,discount:0};
@@ -64,7 +64,7 @@ test("PDF multipágina de 58, 80, carta y preimpreso de prueba",()=>{
   db.close();
   for(const [paper,width] of [["58",164],["80",227],["carta",612],["preimpreso",612]]) {
     const input=JSON.stringify({doc,options:{paper,copy:true}});
-    const pdf=execFileSync("python3",["src/lib/nexo/staging/fiscal/print.py"],{input});
+    const pdf=execFileSync("python3",["laboratorio/fiscal/print.py"],{input});
     const info=execFileSync("pdfinfo",["-"],{input:pdf,encoding:"utf8"});
     assert.equal(Math.round(Number(info.match(/Page size:\s+([\d.]+)/)[1])),width);
     const text=execFileSync("pdftotext",["-","-"],{input:pdf,encoding:"utf8"});

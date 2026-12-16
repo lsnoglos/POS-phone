@@ -129,7 +129,7 @@ test("intersección de contrato, disponibilidad, permisos, vigencia y regulació
 });
 
 import {generateKeyPairSync} from "node:crypto";
-import {verifyLicense} from "../../src/lib/nexo/staging/license.mjs";
+import {verifyLicense} from "../../laboratorio/license.mjs";
 
 test("RSA real, alteración, sustitución, expiración, reloj, cupos de dispositivo y suspensión",async()=>{
   const {api,id,owner,staff,other,save,state}=setup();
@@ -171,7 +171,7 @@ test("RSA real, alteración, sustitución, expiración, reloj, cupos de disposit
   await assert.rejects(check({...envelope,signature:"AAAA"}),/Firma/);
 });
 
-import {protectedService,refreshOnline} from "../../src/lib/nexo/staging/guard.mjs";
+import {protectedService,refreshOnline} from "../../laboratorio/guard.mjs";
 test("primer acceso sin conexión y revocación conectada",async()=>{
   let revoked=false;
   const session={load:async()=>({}),renew:async()=>null,revoke:async()=>{revoked=true}};

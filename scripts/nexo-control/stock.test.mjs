@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
-import {inventory,migrateStock} from "../../src/lib/nexo/staging/stock.mjs";
+import {inventory,migrateStock} from "../../laboratorio/stock.mjs";
 
 test("migración repetible, alias internos y de fábrica separados por negocio",()=>{
   const db=new DatabaseSync(":memory:");

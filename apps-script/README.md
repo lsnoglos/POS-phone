@@ -123,3 +123,6 @@ La ejecución 49733100702 pasó Linux y falló en PowerShell. Revalidar en Windo
 
 ## feature/nexo-control-13-equipo
 Actualizar Invitations.gs, Permissions.gs y Directory.html. Prueba de panel con DOM simulado y rotación de invitación. Validación local con node --test scripts/nexo-control/*.test.mjs (64 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-pos-06-laboratorio
+Los módulos de Node y print.py ahora residen en laboratorio/. El POS no los importa automáticamente. Validación local con node --test scripts/nexo-control/*.test.mjs (64 pruebas). Mantener el despliegue privado.

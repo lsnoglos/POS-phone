@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {settle,countCash} from "../../src/lib/nexo/staging/cash.mjs";
+import {settle,countCash} from "../../laboratorio/cash.mjs";
 
 test("caja simultánea por moneda y tasas históricas",()=>{
   const input={totalNio:40000,cashNio:5000,cashUsd:1000,cardNio:3000,transferNio:1000,
