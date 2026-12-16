@@ -21,7 +21,8 @@ const hooks=registerHooks({resolve(spec,ctx,next){
 const {bind}=await import(adapter);
 bind(db);
 await db.exec(readFileSync("migrations/0011_nexo_precision.sql","utf8"));
-const {checkout,returnSale,receivePurchase}=await import("../src/lib/nexo/commerce.ts");
+const {checkout,returnSale,receivePurchase,getSale}=await import("../src/lib/nexo/commerce.ts");
+const {invoiceBlob}=await import("../src/lib/nexo/pdf.ts");
 hooks.deregister();
 await db.exec(`
   insert into memberships(id,business_id,user_id,role) values('m','b','u','owner');
@@ -58,4 +59,13 @@ assert.equal((await db.query("select id from sale_items where qty=5.12 and retur
 const pack=(await db.query("select id from sale_items where base_factor=5")).rows[0].id;
 await assert.rejects(returnSale("u",{...refund,clientId:"fraccion",lines:[{saleItemId:pack,qty:.5}]}));
 assert.equal(await stock(),290.005);
+const receipt=await getSale("u","b",sale.saleId);
+assert.equal(receipt.items.find(i=>i.qty===5.12).returnedQty,.125);
+for(const format of ["58","80","letter"]){
+  const bytes=Buffer.from(await (await invoiceBlob(receipt,format)).arrayBuffer()).toString("latin1");
+  assert.ok(bytes.startsWith("%PDF-"));
+  assert.match(bytes,/5[.]12/);
+  assert.match(bytes,/libra/);
+  assert.match(bytes,/bolsa/);
+}
 await db.close();

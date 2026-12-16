@@ -69,20 +69,23 @@ export async function invoiceBlob(sale: SaleDoc, format: "58" | "80" | "letter")
     let y = 66;
     doc.setFont("helvetica", "bold");
     doc.text("Cant.", 16, y);
-    doc.text("Descripción", 32, y);
+    doc.text("Descripción", 53, y);
     doc.text("Importe", 200, y, { align: "right" });
     doc.setFont("helvetica", "normal");
     y += 6;
     for (const item of sale.items) {
+      const description:string[]=doc.splitTextToSize(item.name,103);
+      if(y+description.length*5>250){doc.addPage();y=20;}
       doc.text(String(item.qty), 16, y);
-      doc.text(item.name.slice(0, 48), 32, y);
+      doc.text(description, 53, y);
       doc.text(money(item.lineTotalCents, currency), 200, y, { align: "right" });
-      y += 6;
+      y += description.length*5+1;
       if (y > 250) {
         doc.addPage();
         y = 20;
       }
     }
+    if(y+72+sale.payments.length*6>268){doc.addPage();y=20;}
     y += 4;
     const rows = [
       ["Subtotal", sale.subtotalCents],
@@ -112,7 +115,10 @@ export async function invoiceBlob(sale: SaleDoc, format: "58" | "80" | "letter")
   }
   const width = format === "58" ? 58 : 80;
   const withLogo = Boolean(sale.business.logo);
-  const height = (withLogo ? 108 : 90) + sale.items.length * 8 + sale.payments.length * 6;
+  const ruler = new jsPDF({unit:"mm"});
+  ruler.setFontSize(8);
+  const descriptions:string[][]=sale.items.map(item=>ruler.splitTextToSize(item.qty+" "+item.name,width-8));
+  const height = (withLogo ? 122 : 102) + descriptions.reduce((h,lines)=>h+4*(lines.length+1),0) + sale.payments.length * 6;
   const doc = new jsPDF({ unit: "mm", format: [width, height] });
   let y = 8;
   if (paintLogo(doc, sale.business.logo, (width - 16) / 2, y, 16)) y += 20;
@@ -132,9 +138,9 @@ export async function invoiceBlob(sale: SaleDoc, format: "58" | "80" | "letter")
   y += 5;
   doc.text(sale.customerName, 4, y);
   y += 5;
-  for (const item of sale.items) {
-    doc.text(`${item.qty} ${item.name}`.slice(0, 32), 4, y);
-    y += 4;
+  for (const [i,item] of sale.items.entries()) {
+    doc.text(descriptions[i],4,y);
+    y += 4*descriptions[i].length;
     doc.text(money(item.lineTotalCents, currency), width - 4, y, { align: "right" });
     y += 4;
   }
