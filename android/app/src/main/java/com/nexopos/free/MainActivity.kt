@@ -1366,6 +1366,48 @@ class MainActivity : Activity() {
         body.addView(info("Los datos del negocio se incluirán en el respaldo de Google Drive cuando esté conectado."))
         body.addView(info("Moneda para esta edición: Córdoba (C$). Antes de habilitar otra moneda deben adaptarse formatos y cálculos."))
     }
+    private fun returnDialog(sale:Sale){
+        val rows=store.returnLines(sale.id)
+        if(rows.isEmpty()){toast("Venta anterior sin equivalencia histórica. Revise manualmente");return}
+        val available=rows.filter{it.available>0}
+        if(available.isEmpty()){toast("Venta ya devuelta");return}
+        val panel=column().apply{setPadding(dp(16),0,dp(16),0)}
+        panel.addView(info("Deje en blanco las piezas que conserva el cliente."))
+        val fields=available.associateWith{line->
+            panel.addView(info(line.label+" · disponible "+measured(line.available)))
+            field("Cantidad recibida","",true).also{panel.addView(it)}
+        }
+        panel.addView(btn("Completar todo"){fields.forEach{(row,input)->input.setText(measured(row.available))}})
+        val reason=field("Motivo de la devolución")
+        panel.addView(reason)
+        val form=AlertDialog.Builder(this).setTitle("Devolución · "+sale.id.take(8))
+            .setView(ScrollView(this).apply{addView(panel)}).setPositiveButton("Revisar",null).setNegativeButton("Cancelar",null).create()
+        form.show()
+        form.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
+            try{
+                val note=reason.text.toString().trim()
+                require(note.length in 3..240){"Ingrese un motivo de 3 a 240 caracteres"}
+                val chosen=fields.mapValues{thousandths(it.value.text.toString().ifBlank{"0"})}.filterValues{it>0}
+                require(chosen.isNotEmpty()){"Indique la cantidad recibida"}
+                val total=chosen.entries.fold(0L){n,item->Math.addExact(n,item.key.portion(item.value))}
+                val action=when(sale.method){
+                    "Efectivo"->"Retirar de caja en córdobas"
+                    "Fiado"->"Reducir saldo pendiente del cliente"
+                    else->"Confirme solo si ya devolvió el dinero por "+sale.method+". NEXO no transfiere fondos"
+                }
+                val request=java.util.UUID.randomUUID().toString()
+                val detail=chosen.entries.joinToString("\n"){it.key.label+" × "+measured(it.value)}
+                AlertDialog.Builder(this).setTitle("Confirmar "+measuredPrice(total))
+                    .setMessage(detail+"\n"+action+"\n"+note).setNegativeButton("Volver",null)
+                    .setPositiveButton("Registrar"){_,_->
+                        try{
+                            store.refund(sale.id,request,note,chosen.mapKeys{it.key.id},total)
+                            form.dismiss();render();toast("Devolución registrada")
+                        }catch(e:Exception){toast(e.message?:"No se registró la devolución")}
+                    }.show()
+            }catch(e:Exception){toast(e.message?:"Revise las cantidades")}
+        }
+    }
     private fun renderHistory(){
         body.addView(title("Historial de movimientos"))
         body.addView(title("Compras de mercancía",19f))
@@ -1381,10 +1423,13 @@ class MainActivity : Activity() {
         body.addView(title("Ventas registradas",19f))
         val sales=store.sales()
         body.addView(info("Ventas locales: "+sales.size))
+        val log=store.returnLog()
         sales.forEach{s->
             body.addView(title(money(s.total)+" · "+s.method,17f))
             body.addView(info(s.date+" · "+s.customer+" · "+s.id.take(8)))
             addButton(body,"Ver recibo y compartir por WhatsApp"){showReceipt(s.id)}
+            log[s.id]?.forEach{body.addView(info("Devuelto · "+it))}
+            addButton(body,"Devolver productos"){returnDialog(s)}
         }
     }
     private fun installedSha1():String{

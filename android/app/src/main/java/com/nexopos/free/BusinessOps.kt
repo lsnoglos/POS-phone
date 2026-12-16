@@ -55,17 +55,18 @@ class BusinessOps(private val store:Store){
         val now=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date())
         val yesterday=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date(System.currentTimeMillis()-86_400_000L))
         val weekStart=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date(System.currentTimeMillis()-6*86_400_000L))
-        val today=sum("SELECT COALESCE(SUM(total),0) FROM sales WHERE substr(date,1,10)=?",arrayOf(now))
-        val yesterdayTotal=sum("SELECT COALESCE(SUM(total),0) FROM sales WHERE substr(date,1,10)=?",arrayOf(yesterday))
-        val week=sum("SELECT COALESCE(SUM(total),0) FROM sales WHERE substr(date,1,10)>=?",arrayOf(weekStart))
-        val month=sum("SELECT COALESCE(SUM(total),0) FROM sales WHERE substr(date,1,7)=?",arrayOf(now.take(7)))
+        val today=sum("SELECT COALESCE(SUM(total),0) FROM (SELECT date,total FROM sales UNION ALL SELECT date,-amount FROM refunds) WHERE substr(date,1,10)=?",arrayOf(now))
+        val yesterdayTotal=sum("SELECT COALESCE(SUM(total),0) FROM (SELECT date,total FROM sales UNION ALL SELECT date,-amount FROM refunds) WHERE substr(date,1,10)=?",arrayOf(yesterday))
+        val week=sum("SELECT COALESCE(SUM(total),0) FROM (SELECT date,total FROM sales UNION ALL SELECT date,-amount FROM refunds) WHERE substr(date,1,10)>=?",arrayOf(weekStart))
+        val month=sum("SELECT COALESCE(SUM(total),0) FROM (SELECT date,total FROM sales UNION ALL SELECT date,-amount FROM refunds) WHERE substr(date,1,7)=?",arrayOf(now.take(7)))
         val profit=sum("SELECT COALESCE(SUM((price*qty+500)/1000-(cost*qty+500)/1000),0) FROM lines l JOIN sales s ON s.id=l.sale_id WHERE substr(s.date,1,7)=?",arrayOf(now.take(7)))
+        val returnedMargin=sum("SELECT COALESCE(SUM(amount-cost),0) FROM refunds WHERE substr(date,1,7)=?",arrayOf(now.take(7)))
         val recv=sum("SELECT COALESCE(SUM(balance),0) FROM parties WHERE type='cliente'")
         val pay=sum("SELECT COALESCE(SUM(balance),0) FROM parties WHERE type='proveedor'")
         val purchases=sum("SELECT COALESCE(SUM(total),0) FROM purchases WHERE substr(date,1,7)=?",arrayOf(now.take(7)))
         val low=sum("SELECT COUNT(*) FROM products WHERE qty<=3000").toInt()
         val stock=sum("SELECT COALESCE(SUM((cost*qty+500)/1000),0) FROM products")
-        return FinanceSummary(today,yesterdayTotal,week,month,profit,recv,pay,purchases,low,stock,
+        return FinanceSummary(today,yesterdayTotal,week,month,profit-returnedMargin,recv,pay,purchases,low,stock,
             openCash()?.expected,openCash()!=null)
     }
 
