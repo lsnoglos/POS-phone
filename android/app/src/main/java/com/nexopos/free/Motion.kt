@@ -3,6 +3,7 @@ package com.nexopos.free
 import android.animation.ValueAnimator
 import android.graphics.*
 import android.view.View
+import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
 import android.view.animation.OvershootInterpolator
 import kotlin.math.*
@@ -10,6 +11,7 @@ import kotlin.math.*
 enum class Moment { ADD, SAVE, PAID }
 
 fun View.springPress(){
+    if(!ValueAnimator.areAnimatorsEnabled())return
     animate().cancel()
     scaleX=.93f
     scaleY=.93f
@@ -23,6 +25,8 @@ fun View.celebrate(event:Moment,brand:Int,start:PointF?=null,target:View?=null,
     val host=this
     post{
         if(!host.isAttachedToWindow || host.width==0 || host.height==0 || !ValueAnimator.areAnimatorsEnabled())return@post
+        // Only ViewGroupOverlay accepts a View; ViewOverlay accepts Drawables.
+        val overlay=(host as? ViewGroup)?.overlay ?: return@post
         val origin=IntArray(2)
         host.getLocationOnScreen(origin)
         val end=IntArray(2)
@@ -92,7 +96,7 @@ fun View.celebrate(event:Moment,brand:Int,start:PointF?=null,target:View?=null,
             }
         }
         layer.layout(0,0,host.width,host.height)
-        host.overlay.add(layer)
+        overlay.add(layer)
         ValueAnimator.ofFloat(0f,1f).apply{
             duration=if(event==Moment.ADD)425L else 650L
             interpolator=LinearInterpolator()
@@ -102,7 +106,7 @@ fun View.celebrate(event:Moment,brand:Int,start:PointF?=null,target:View?=null,
                 layer.invalidate()
             }
             addListener(object:android.animation.AnimatorListenerAdapter(){
-                override fun onAnimationEnd(animation:android.animation.Animator){host.overlay.remove(layer)}
+                override fun onAnimationEnd(animation:android.animation.Animator){overlay.remove(layer)}
             })
             start()
         }
