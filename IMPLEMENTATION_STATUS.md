@@ -56,3 +56,5 @@ Las pruebas de Node ejecutan los archivos .gs con sustitutos locales de los serv
 **feature/nexo-pos-07-invitaciones** desde feature/nexo-pos-06-laboratorio (8b508278). Invitaciones POS web con identidad de sesión preexistente, token aleatorio de 160 bits y digest ligado al ID. Solo propietario asigna permisos o invita. Lista vacía deniega permisos. Node local con servicios simulados, 66 pruebas aprobadas. Pendiente validación real.
 
 **feature/nexo-auth-02-pantallas** desde feature/nexo-pos-07-invitaciones (837e0626). Pantallas web desacopladas de acceso, activación y recuperación. Google anterior sigue predeterminado. Opciones de administración de equipo solo para dueño. Node local con servicios simulados, 67 pruebas aprobadas. Pendiente validación real.
+
+**feature/nexo-google-02-transporte** desde feature/nexo-auth-02-pantallas (6a6592c8). Transporte de Drive para copias cifradas de laboratorio con autorización separada, seis carpetas, IDs persistentes, reintentos sin sustitución y comprobación SHA-256. Node local con servicios simulados, 68 pruebas aprobadas. Pendiente validación real.

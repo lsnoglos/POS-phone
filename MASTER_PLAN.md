@@ -66,3 +66,5 @@ La fase 2 cubre hasta el registro de pagos, renovaciones y comisiones. Continuar
 - feature/nexo-pos-07-invitaciones — Invitaciones POS web con identidad de sesión preexistente, token aleatorio de 160 bits y digest ligado al ID. Solo propietario asigna permisos o invita. Lista vacía deniega permisos.
 
 - feature/nexo-auth-02-pantallas — Pantallas web desacopladas de acceso, activación y recuperación. Google anterior sigue predeterminado. Opciones de administración de equipo solo para dueño.
+
+- feature/nexo-google-02-transporte — Transporte de Drive para copias cifradas de laboratorio con autorización separada, seis carpetas, IDs persistentes, reintentos sin sustitución y comprobación SHA-256.

@@ -132,3 +132,6 @@ Antes de actualizar avisar a los propietarios para reemitir las invitaciones pen
 
 ## feature/nexo-auth-02-pantallas
 AccessWelcome recibe un proveedor y exchange de servidor en staging. No conectar a rutas productivas ni simular sesiones. Contratos de SDK con dobles. Validación local con node --test scripts/nexo-control/*.test.mjs (67 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-google-02-transporte
+Usar ownerDrive con consentimiento drive.file exclusivo del dueño. No programar cargas en producción. Límite actual de cinco millones de bytes. HTTP simulado en pruebas. Validación local con node --test scripts/nexo-control/*.test.mjs (68 pruebas). Mantener el despliegue privado.

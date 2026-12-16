@@ -1,6 +1,6 @@
-# Continuidad · feature/nexo-auth-02-pantallas
+# Continuidad · feature/nexo-google-02-transporte
 
-Base feature/nexo-pos-07-invitaciones en 837e0626. Pantallas web desacopladas de acceso, activación y recuperación. Google anterior sigue predeterminado. Opciones de administración de equipo solo para dueño.
+Base feature/nexo-auth-02-pantallas en 6a6592c8. Transporte de Drive para copias cifradas de laboratorio con autorización separada, seis carpetas, IDs persistentes, reintentos sin sustitución y comprobación SHA-256.
 
-Siguiente avance — Pruebas de integración y almacenamiento. Firebase y canje seguro de token siguen pendientes.
+Siguiente avance — Restauración verificada en SQLite separado, rotación de claves y pruebas con cuenta real.
 Mantener Access API cerrada, sin activación comercial ni emisión real. Sin fusionar main. Verificar el último SHA remoto y ejecutar node --test scripts/nexo-control/*.test.mjs. Pendientes Google real, Firebase y pruebas físicas.
