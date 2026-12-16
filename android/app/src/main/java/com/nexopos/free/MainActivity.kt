@@ -388,6 +388,7 @@ class MainActivity : Activity() {
         when(tab){
             "Inicio"->renderDashboard()
             "Venta"->renderSale()
+            "Apartados"->renderHolds()
             "Inventario"->renderInventory()
             "Finanzas"->renderFinance()
             "Más"->renderMore()
@@ -410,7 +411,7 @@ class MainActivity : Activity() {
         val selected=when(tab){
             "Caja","Cierre","Movimiento","Turnos","Cobrar","Pagar"->"Finanzas"
             "Compra"->"Inicio"
-            "Clientes","Proveedores","Historial","Google","Configuración","Cajeros"->"Más"
+            "Apartados","Clientes","Proveedores","Historial","Google","Configuración","Cajeros"->"Más"
             else->tab
         }
         tabs.forEach{item->
@@ -538,9 +539,52 @@ class MainActivity : Activity() {
 
     private fun renderMore(){
         body.addView(title("Más opciones",25f))
+        navigate("Apartados","Recibir abonos, entregar o cancelar","Apartados")
         navigate("Clientes","Directorio y datos de clientes","Clientes")
         navigate("Proveedores","Directorio de proveedores","Proveedores")
         navigate("Cajeros","Registrar personal de caja y vendedores","Cajeros")
+    }
+    private fun renderHolds(){
+        body.addView(title("Apartados",24f))
+        val holds=store.holds()
+        if(holds.isEmpty())body.addView(info("Desde Venta agregue los productos y seleccione Apartar."))
+        for(h in holds){
+            val card=card()
+            card.addView(title(h.name+" · "+h.state,17f))
+            card.addView(info(h.date+" · "+h.id.take(8)+"\n"+store.holdDetail(h.id)))
+            card.addView(info("Total "+money(h.total)+" · "+(if(h.state=="Cancelado")"Reintegrado " else "Abonado ")+money(h.paid)))
+            if(h.state=="Entregado")addButton(card,"Ver comprobante"){showReceipt(h.id)}
+            if(h.state=="Pendiente"){
+                val due=h.total-h.paid
+                card.addView(title("Saldo "+money(due),18f))
+                val amount=field("Abono en córdobas","",true)
+                card.addView(amount)
+                fun applyPayment(value:Long,cancel:Boolean){
+                    val label=when{
+                        cancel->"Cancelar, reponer existencias y devolver "+money(h.paid)
+                        value==due->"Recibir "+money(value)+" y entregar los productos"
+                        else->"Recibir "+money(value)+" en efectivo"
+                    }
+                    AlertDialog.Builder(this).setTitle(h.name).setMessage(label).setNegativeButton("Volver",null)
+                        .setPositiveButton("Confirmar"){_,_->
+                            try{
+                                store.settle(h,value,cancel);render()
+                                if(!cancel && value==due)showReceipt(h.id)
+                            }catch(e:Exception){toast(e.message?:"No se registró el movimiento")}
+                        }.show()
+                }
+                addButton(card,"Registrar abono"){
+                    try{
+                        val n=cents(amount.text.toString())
+                        require(n in 1L..due){"Ingrese un abono dentro del saldo"}
+                        applyPayment(n,false)
+                    }catch(e:Exception){toast(e.message?:"Revise el abono")}
+                }
+                addButton(card,"Cobrar saldo y entregar"){applyPayment(due,false)}
+                addButton(card,"Cancelar apartado"){applyPayment(0L,true)}
+            }
+            body.addView(card)
+        }
     }
     private fun renderCashiers(){
         body.addView(title("Cajeros y vendedores",24f))
@@ -623,6 +667,23 @@ class MainActivity : Activity() {
         collect.background=GradientDrawable().apply{setColor(0xff0f6e62.toInt());cornerRadius=dp(14).toFloat()}
         collect.setTextColor(Color.WHITE)
         root.addView(collect,LinearLayout.LayoutParams(-1,dp(54)).apply{bottomMargin=dp(8)})
+        if(cart.isNotEmpty())addButton(body,"Apartar con anticipo opcional"){
+            val name=field("Nombre o referencia del cliente")
+            val paid=field("Anticipo C$","0",true)
+            val panel=column().apply{setPadding(dp(16),0,dp(16),0);addView(name);addView(paid)
+                addView(info("Solo efectivo en córdobas. Se reserva la mercancía hasta entregar o cancelar."))}
+            val id=java.util.UUID.randomUUID().toString()
+            val dialog=AlertDialog.Builder(this).setTitle("Apartar · "+money(total)).setView(panel)
+                .setPositiveButton("Reservar",null).setNegativeButton("Volver",null).create()
+            dialog.show()
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
+                try{
+                    store.reserve(id,name.text.toString(),cart.toMap(),total,cents(paid.text.toString()))
+                    cart.clear();rememberCart();chosenCustomer=null
+                    dialog.dismiss();tab="Apartados";render()
+                }catch(e:Exception){toast(e.message?:"No se reservó el carrito")}
+            }
+        }
         body.addView(title("Catálogo de productos",18f))
         val catalog=column()
         body.addView(catalog)
@@ -1719,7 +1780,7 @@ class MainActivity : Activity() {
         val target=when(tab){
             "Compra","Movimiento"->"Inicio"
             "Cierre","Caja","Turnos","Cobrar","Pagar"->"Finanzas"
-            "Clientes","Proveedores","Historial","Google","Configuración"->"Más"
+            "Apartados","Clientes","Proveedores","Historial","Google","Configuración"->"Más"
             "Venta","Inventario","Finanzas","Más"->"Inicio"
             else->null
         }

@@ -32,7 +32,14 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install reportlab==4.4.10 openpyxl==3.1.5
-      - run: sudo apt-get update -qq && sudo apt-get install -y poppler-utils
+      - name: Prepare PDF utilities from Ubuntu
+        run: |
+          if ! command -v pdftotext || ! command -v pdfinfo; then
+            mkdir -p "$RUNNER_TEMP/ubuntu-only"
+            cp /etc/apt/sources.list.d/ubuntu.sources "$RUNNER_TEMP/ubuntu-only/"
+            sudo apt-get -o Dir::Etc::sourceparts="$RUNNER_TEMP/ubuntu-only" update -qq
+            sudo apt-get -o Dir::Etc::sourceparts="$RUNNER_TEMP/ubuntu-only" install -y poppler-utils
+          fi
       - name: Apps Script and administrative panel tests
         run: node --test scripts/nexo-control/*.test.mjs src/lib/nexo/money.test.ts
 
