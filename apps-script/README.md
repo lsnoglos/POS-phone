@@ -81,3 +81,6 @@ Copiar Invitations.gs solo en Control. No publicar funciones internas. Falta ver
 
 ## feature/nexo-control-11-permisos
 Incluir Permissions.gs. La lista explícita sustituye al rol, [] deniega todo. Solicitudes en Negocios sin cambio automático de límites. Validar con identidades de prueba aisladas. Validación local con node --test scripts/nexo-control/*.test.mjs (46 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-control-12-licencias
+Licenses.gs requiere LICENSE_KID y LICENSE_RSA_PRIVATE PKCS8 exclusivamente en propiedades privadas de Control. Clientes con clave pública fijada. No activar aún. Pruebas con claves efímeras y servicios simulados. Validación local con node --test scripts/nexo-control/*.test.mjs (47 pruebas). Mantener el despliegue privado.

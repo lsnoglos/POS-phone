@@ -127,3 +127,40 @@ test("intersección de contrato, disponibilidad, permisos, vigencia y regulació
     assert.throws(()=>api.ownerTeam_(book,id,a),/autorizado/);
   });
 });
+
+import {generateKeyPairSync} from "node:crypto";
+import {verifyLicense} from "../../src/lib/nexo/staging/license.mjs";
+
+test("RSA real, alteración, sustitución, expiración, reloj, cupos de dispositivo y suspensión",async()=>{
+  const {api,id,owner,staff,other,save,state}=setup();
+  save(staff);
+  const {privateKey,publicKey}=generateKeyPairSync("rsa",{modulusLength:2048});
+  state.props.set("LICENSE_KID","test");
+  state.props.set("LICENSE_RSA_PRIVATE",privateKey.export({type:"pkcs8",format:"pem"}));
+  const envelope=verifiedTeam(api,owner,staff,other,(book,a,b)=>{
+    book.tables.MODULOS.find(m=>m.codigo==="VENTAS").estado_tecnico="validado";
+    book.tables.SUSCRIPCIONES[0].vencimiento="2099-12-31";
+    const issue=fp=>api.issueLicense_(book,id,b,fp.repeat(64),"web");
+    const first=issue("a");
+    assert.throws(()=>issue("b"),/Dispositivo/);
+    api.manageEmployee_(book,id,a,staff,1,{permisos:"[]"});
+    assert.throws(()=>issue("a"),/denegada/);
+    api.manageEmployee_(book,id,a,staff,2,{estado:"suspendido"});
+    assert.throws(()=>issue("a"),/membresía/);
+    return first;
+  });
+  const key=await crypto.subtle.importKey("jwk",publicKey.export({format:"jwk"}),
+    {name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
+  const keys=new Map([["test",key]]);
+  const p=JSON.parse(envelope.payload);
+  const check=(e=envelope,expected=p,now=p.issued,clock={last:0,issued:0})=>verifyLicense(e,keys,expected,clock,now);
+  assert.equal((await check()).renew,false);
+  const renewed=await check(envelope,p,p.renew);
+  assert.ok(renewed.renew);
+  await assert.rejects(check(envelope,p,p.issued,renewed.clock),/Reloj/);
+  await assert.rejects(check(envelope,p,p.expires),/vigencia/);
+  for(const field of ["user","business","membership","device"])
+    await assert.rejects(check(envelope,{...p,[field]:"otro"}),/Vínculo/);
+  await assert.rejects(check({...envelope,payload:JSON.stringify({...p,modules:["NEXO_FISCAL"]})}),/Firma/);
+  await assert.rejects(check({...envelope,signature:"AAAA"}),/Firma/);
+});

@@ -1,6 +1,6 @@
 // Test-only boundary. Run the same .gs files that are copied to Apps Script.
 import assert from "node:assert/strict";
-import { randomUUID, createHash } from "node:crypto";
+import { randomUUID, createHash, sign } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
 
@@ -44,6 +44,7 @@ export function fixture() {
     },
     Utilities: {
       getUuid: randomUUID,
+      computeRsaSha256Signature: (text,key) => sign("RSA-SHA256",Buffer.from(text),key),
       DigestAlgorithm: { SHA_256:"sha256" },
       computeDigest: (alg, value) => createHash(alg).update(value).digest(),
       base64EncodeWebSafe: bytes => bytes.toString("base64url"),

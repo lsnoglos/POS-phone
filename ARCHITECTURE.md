@@ -63,3 +63,6 @@ Invitación interna de 48 horas vinculada a contacto ya autenticado y negocio. E
 
 ## feature/nexo-control-11-permisos
 Cupos por propietario, antigüedad y UUID. Selección con suspensión sin borrado. Permisos efectivos por contrato, vigencia, disponibilidad y persona. Fiscal bloqueado.
+
+## feature/nexo-control-12-licencias
+Firma privada RSA-SHA256, registro de dispositivos y verificación Web Crypto aislada. Renovación señalada a las 24 h, máximo siete días o fin de contrato. Sin conexión la revocación espera reconexión o expiración.
