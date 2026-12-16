@@ -135,3 +135,6 @@ AccessWelcome recibe un proveedor y exchange de servidor en staging. No conectar
 
 ## feature/nexo-google-02-transporte
 Usar ownerDrive con consentimiento drive.file exclusivo del dueño. No programar cargas en producción. Límite actual de cinco millones de bytes. HTTP simulado en pruebas. Validación local con node --test scripts/nexo-control/*.test.mjs (68 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-google-03-recuperacion
+Usar snapshot y restoreSeparate en laboratorio/recovery.mjs. RSA de recuperación de al menos 3072 bits. Guardar clave privada fuera del equipo y sin reutilizar claves de licencias. Nunca sustituir la base operativa. Validación local con node --test scripts/nexo-control/*.test.mjs (69 pruebas). Mantener el despliegue privado.

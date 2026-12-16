@@ -68,3 +68,5 @@ La fase 2 cubre hasta el registro de pagos, renovaciones y comisiones. Continuar
 - feature/nexo-auth-02-pantallas — Pantallas web desacopladas de acceso, activación y recuperación. Google anterior sigue predeterminado. Opciones de administración de equipo solo para dueño.
 
 - feature/nexo-google-02-transporte — Transporte de Drive para copias cifradas de laboratorio con autorización separada, seis carpetas, IDs persistentes, reintentos sin sustitución y comprobación SHA-256.
+
+- feature/nexo-google-03-recuperacion — Copia consistente mediante API de respaldo SQLite, recuperación de clave con RSA-OAEP independiente, validación de negocio, integridad y secuencia antes de restaurar en archivo nuevo.

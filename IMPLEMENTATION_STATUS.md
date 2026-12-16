@@ -58,3 +58,5 @@ Las pruebas de Node ejecutan los archivos .gs con sustitutos locales de los serv
 **feature/nexo-auth-02-pantallas** desde feature/nexo-pos-07-invitaciones (837e0626). Pantallas web desacopladas de acceso, activación y recuperación. Google anterior sigue predeterminado. Opciones de administración de equipo solo para dueño. Node local con servicios simulados, 67 pruebas aprobadas. Pendiente validación real.
 
 **feature/nexo-google-02-transporte** desde feature/nexo-auth-02-pantallas (6a6592c8). Transporte de Drive para copias cifradas de laboratorio con autorización separada, seis carpetas, IDs persistentes, reintentos sin sustitución y comprobación SHA-256. Node local con servicios simulados, 68 pruebas aprobadas. Pendiente validación real.
+
+**feature/nexo-google-03-recuperacion** desde feature/nexo-google-02-transporte (0ae5715c). Copia consistente mediante API de respaldo SQLite, recuperación de clave con RSA-OAEP independiente, validación de negocio, integridad y secuencia antes de restaurar en archivo nuevo. Node local con servicios simulados, 69 pruebas aprobadas. Pendiente validación real.

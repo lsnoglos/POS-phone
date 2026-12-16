@@ -1,6 +1,6 @@
-# Continuidad · feature/nexo-google-02-transporte
+# Continuidad · feature/nexo-google-03-recuperacion
 
-Base feature/nexo-auth-02-pantallas en 6a6592c8. Transporte de Drive para copias cifradas de laboratorio con autorización separada, seis carpetas, IDs persistentes, reintentos sin sustitución y comprobación SHA-256.
+Base feature/nexo-google-02-transporte en 0ae5715c. Copia consistente mediante API de respaldo SQLite, recuperación de clave con RSA-OAEP independiente, validación de negocio, integridad y secuencia antes de restaurar en archivo nuevo.
 
-Siguiente avance — Restauración verificada en SQLite separado, rotación de claves y pruebas con cuenta real.
+Siguiente avance — Validación de CI, revisión de pendientes y rutas de migración. Falta custodia externa y ejecución programada.
 Mantener Access API cerrada, sin activación comercial ni emisión real. Sin fusionar main. Verificar el último SHA remoto y ejecutar node --test scripts/nexo-control/*.test.mjs. Pendientes Google real, Firebase y pruebas físicas.

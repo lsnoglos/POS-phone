@@ -92,3 +92,31 @@ test("reportes separados por moneda, período, sucursal, auditoría y copia",()=
   assert.equal(JSON.parse(db.exportJSON()).events.at(-1).action,"solicitud_reimpresion");
   db.close();
 });
+
+import {generateKeyPairSync} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {wrapKey,recoverKey,snapshot,restoreSeparate} from "../../laboratorio/recovery.mjs";
+import {recoveryKey} from "../../laboratorio/backup.mjs";
+
+test("recuperación RSA-OAEP y restauración SQLite sin reemplazar originales",async t=>{
+  const dir=mkdtempSync(tmpdir()+"/restore-");
+  t.after(()=>rmSync(dir,{recursive:true}));
+  const {privateKey,publicKey}=generateKeyPairSync("rsa",{modulusLength:3072});
+  const key=recoveryKey();
+  const wrapped=wrapKey(publicKey.export({type:"spki",format:"pem"}),"test","v1",key);
+  assert.throws(()=>recoverKey(privateKey,"other","v1",wrapped));
+  const db=openDemo(dir+"/source.sqlite",config);
+  const doc=db.issue(sale);
+  db.reprint(doc.id,"demo");
+  const expected=db.exportJSON();
+  const path=await snapshot(dir+"/source.sqlite",dir,"test",key);
+  db.close();
+  const recovered=recoverKey(privateKey,"test","v1",wrapped);
+  const bytes=readFileSync(path);
+  const copy=dir+"/copy.sqlite";
+  restoreSeparate(bytes,copy,"test",recovered);
+  assert.throws(()=>restoreSeparate(bytes,copy,"test",recovered),/EEXIST/);
+  const reopened=openDemo(copy,config);
+  assert.equal(reopened.exportJSON(),expected);
+  reopened.close();
+});
