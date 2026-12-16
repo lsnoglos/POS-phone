@@ -95,3 +95,7 @@ Medidas en los tres planes. Conservar ventas enteras existentes. Priorizar integ
 Rama feature/nexo-pos-21-escaneo-y-precision. Código validado en [43c235138](https://github.com/lsnoglos/POS-phone/commit/43c2351389c794dee78ad50d838dd8bc4d463476), 19 commits desde 1fb10102. [Actions 49874731757](https://github.com/lsnoglos/POS-phone/actions/runs/49874731757) completó cuatro trabajos. Pasaron las 87 pruebas Node, la comprobación web, PGlite, tres formatos de PDF, Chrome, Android con pruebas JVM y el laboratorio Windows. [Instalación, alcance y pruebas](docs/MEDIDAS.md). La siguiente tarea es verificar migración y restauración Android con datos ficticios y conectar reservas al descuento transaccional. No desplegado en producción.
 
 Mantener la venta por medida disponible sin condición adicional de plan. Completar devoluciones nativas, reservas, apartados y combos por sucursal antes de conectar el flujo fiscal de demostración. Conservar el bloqueo de emisión fiscal y multicaja. Ver [investigación](docs/UI_UX_RESEARCH.md) y [sistema de diseño](docs/DESIGN_SYSTEM.md).
+
+## Validación comercial nativa
+
+[Guía de instalación y recorrido de fases 22 a 30](docs/ANDROID_COMERCIAL.md). Antes de distribución verificar OAuth y firma estable de prueba, actualización sobre copia histórica, permisos de operador, Drive aislado y caja física. Continúa pendiente la paridad web de los flujos nuevos, la asignación automática de lotes y el canje de puntos. No activar facturación real ni multicaja.

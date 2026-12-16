@@ -1,6 +1,6 @@
 # Continuidad de NEXO POS
 
-Verificar la última rama indicada al final del documento contra GitHub. Nueva cadena desde feature/nexo-google-04-respaldo-diario en 1fb10102. No fusionar main.
+Verificar primero el último corte al final de este documento. Los apartados previos son históricos. No fusionar main.
 
 ## Qué se puede probar
 
@@ -12,7 +12,7 @@ Verificar la última rama indicada al final del documento contra GitHub. Nueva c
 | Acceso | Firma RSA interna, proveedor y verificador inyectables, pruebas de permisos y renovación | Sin credenciales reales, enlace seguro de sujetos, canje de sesión ni cobertura completa de rutas. Access API permanece cerrada. |
 | Fiscal | Formularios en código ocultos sin sesión, servicio demostrativo y motor SQLite en laboratorio | No hay flujo conectado de extremo a extremo. Verificar requisitos, plantillas y actualización de series. Solo reversiones totales. |
 | Respaldos | Copia diaria, recuperación RSA-OAEP, cifrado AES-GCM, Drive y restauración separada en laboratorio | Integrar llavero, autorización del dueño, servicio persistente y subida reanudable para más de 5 MB. |
-| Comercial | Medidas, compras y cobro en web y Android. Devolución parcial web | Reservas, combos y fidelización siguen en laboratorio. Falta devolución nativa. |
+| Comercial | Medidas, compras y cobro en web y Android. Devolución parcial web | Android incorpora apartados, combos y descuentos. Continúan pendientes en web los flujos equivalentes de reserva y combo. Devolución nativa incorporada desde v7. |
 | Windows | Instalador de consola de prueba por usuario y base local | Sin edición gráfica, actualizador firmado ni multicaja. Los conflictos se simulan localmente. |
 
 ## Siguiente trabajo prioritario
@@ -97,3 +97,5 @@ feature/nexo-pos-29-lotes-variantes desde decad614f. Una ficha por lote y varian
 feature/nexo-pos-30-inventario-apk desde 8fb7277ab. Siete pruebas locales de esquema y laboratorio pasan. Búsqueda, filtro de vencidos, cuadrícula adaptable y APK debug con sufijo .prueba y SHA-256 en Actions. Pendiente compilar y registrar OAuth de prueba.
 
 feature/nexo-pos-30-inventario-apk desde 08bf5b94e. Evita API 30 en Android 8 a 10, carga identificadores una vez y muestra aviso de cuenta de prueba. Siete pruebas locales pasan. Se exigen siete casos de integración en CI.
+
+feature/nexo-pos-30-inventario-apk desde 9e36e7fff. Corte desde feature/nexo-pos-21-escaneo-y-precision, c0b1cc73e. Ver docs/ANDROID_COMERCIAL.md. CI 49883847031 en 9e36e7fff pasó los cuatro trabajos y generó APK. Próximo paso validar OAuth y migración física en entorno de prueba. No se realizó despliegue comercial.

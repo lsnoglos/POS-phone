@@ -189,3 +189,5 @@ feature/nexo-pos-29-lotes-variantes desde decad614f. Una ficha por lote y varian
 feature/nexo-pos-30-inventario-apk desde 8fb7277ab. Siete pruebas locales de esquema y laboratorio pasan. Búsqueda, filtro de vencidos, cuadrícula adaptable y APK debug con sufijo .prueba y SHA-256 en Actions. Pendiente compilar y registrar OAuth de prueba.
 
 feature/nexo-pos-30-inventario-apk desde 08bf5b94e. Evita API 30 en Android 8 a 10, carga identificadores una vez y muestra aviso de cuenta de prueba. Siete pruebas locales pasan. Se exigen siete casos de integración en CI.
+
+feature/nexo-pos-30-inventario-apk desde 9e36e7fff. Corte desde feature/nexo-pos-21-escaneo-y-precision, c0b1cc73e. Ver docs/ANDROID_COMERCIAL.md. CI 49883847031 en 9e36e7fff pasó los cuatro trabajos y generó APK. Próximo paso validar OAuth y migración física en entorno de prueba. No se realizó despliegue comercial.
