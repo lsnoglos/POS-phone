@@ -1,3 +1,4 @@
+import { decodeInternal } from "./barcodes";
 import type { Sql } from "@/lib/db";
 import { withTx } from "./tx";
 import type { Business, Product, VolumePrice } from "./types";
@@ -731,6 +732,13 @@ export async function listCategories(userId: string, businessId: string) {
 export async function resolveCode(userId: string, businessId: string, branchId: string, raw: string) {
   const products = await listProducts(userId, businessId, branchId, "");
   const text = raw.trim();
+  if (!text) throw new Error("Código vacío");
+  const internal = decodeInternal(text);
+  if (internal) {
+    const exact = products.filter(p => p.active && (p.id === internal || p.barcode === text || p.sku === text));
+    if (exact.length !== 1 || exact[0].id !== internal) throw new Error("Código interno ambiguo o ajeno");
+    return exact[0];
+  }
   const idMatch = /^nexo:p:(.+)$/.exec(text);
   const today = new Date().toISOString().slice(0, 10);
   if (idMatch) {

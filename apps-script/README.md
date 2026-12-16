@@ -105,3 +105,6 @@ Consultar EXPEDIENTE-DGI.md. No usar datos reales ni presentar muestras como fac
 
 ## feature/nexo-google-01-drive
 Probar con libro de prueba creado por la app. Si falla la autorización detenerse y revisar ID. No borrar originales. Conservar clave de 32 bytes fuera del respaldo en almacén seguro. La exportación Android heredada aún genera JSON sin cifrar. Validación local con node --test scripts/nexo-control/*.test.mjs (57 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-pos-02-barcodes
+En Inventario seleccionar etiquetas y CODE 128. La prueba recorre 1000 identificadores y valida codificación lógica, sin cámara ni impresora. Validación local con node --test scripts/nexo-control/*.test.mjs (58 pruebas). Mantener el despliegue privado.

@@ -48,3 +48,5 @@ La fase 2 cubre hasta el registro de pagos, renovaciones y comisiones. Continuar
 - feature/nexo-fiscal-04-auditoria — Reportes y exportación JSON, eventos de emisión y solicitud de reimpresión en SQLite. Expediente DGI preliminar.
 
 - feature/nexo-google-01-drive — Android solicita drive.file en exportación y prioriza ID guardado. Laboratorio Node crea instantáneas diarias AES-256-GCM por negocio. Transporte de Drive inyectado.
+
+- feature/nexo-pos-02-barcodes — Etiquetas CODE 128 internas sobre UUID en web. El lector resuelve dentro del negocio y conserva códigos de fábrica y selección por lote.

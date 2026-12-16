@@ -1,3 +1,4 @@
+import { internalCode } from "@/lib/nexo/barcodes";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -68,6 +69,7 @@ export function Inventory() {
   const [showLabels, setShowLabels] = useState(false);
   const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
   const [labelCopies, setLabelCopies] = useState("1");
+  const [linear, setLinear] = useState(false);
   const [labelPhotos, setLabelPhotos] = useState(true);
   const blankRow = () => ({ name: "", cost: "", price: "", qty: "0" });
   const [quickRows, setQuickRows] = useState(() => Array.from({ length: 4 }, blankRow));
@@ -275,12 +277,13 @@ export function Inventory() {
       {screen === "lista" && (
         <>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={() => setShowLabels((value) => !value)}>Generar etiquetas QR</Button>
+            <Button type="button" onClick={() => setShowLabels((value) => !value)}>Generar etiquetas QR o CODE 128</Button>
             <Button type="button" tone="ghost" onClick={() => setShowPriceTools((value) => !value)}>Herramientas de precios</Button>
           </div>
           {showLabels && (
             <div className="card space-y-3 p-3">
               <p className="font-semibold">Etiquetas en hoja carta</p>
+              <label className="flex gap-2"><input type="checkbox" checked={linear} onChange={e=>setLinear(e.target.checked)} /> CODE 128 interno en lugar de QR</label>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={Boolean(products.data?.length) && selectedProducts.length === products.data?.length}
                   onChange={(event) => setSelectedProducts(event.target.checked ? (products.data ?? []).map((item) => item.id) : [])} />
@@ -296,9 +299,10 @@ export function Inventory() {
                 onClick={() => void downloadPdf(() => labelsBlob({
                   businessName: business.name, currency: business.currency, cols: 2, rows: 5,
                   marginMm: 10, gapX: 2, gapY: 2, showPhoto: labelPhotos,
-                  showName: true, showPrice: true, showQr: true, showBarcode: false,
+                  showName: true, showPrice: true, showQr: !linear, showBarcode: linear,
                   showBusiness: true, copies: Number(labelCopies),
-                  products: (products.data ?? []).filter((item) => selectedProducts.includes(item.id)),
+                  products: (products.data ?? []).filter((item) => selectedProducts.includes(item.id))
+                    .map(item=>linear ? {...item, barcode:internalCode(item.id)} : item),
                 }), "etiquetas-nexo-pos.pdf")}>
                 Descargar PDF · {selectedProducts.length} productos
               </Button>

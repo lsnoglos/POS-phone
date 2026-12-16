@@ -231,10 +231,10 @@ export async function labelsBlob(options: LabelOptions) {
     if (options.showBarcode && product.barcode && cursor < cell.y + cell.h - 8) {
       try {
         const canvas = document.createElement("canvas");
-        JsBarcode(canvas, product.barcode, { format: "CODE128", displayValue: false, margin: 0, height: 24 });
+        JsBarcode(canvas, product.barcode, { format: "CODE128", displayValue: false, margin: 20, height: 80 });
         doc.addImage(canvas.toDataURL("image/png"), "PNG", cell.x + 2, cursor, cell.w - 4, 7);
       } catch {
-        /* skip invalid barcode */
+        throw new Error("No se pudo imprimir el código de " + product.name);
       }
     }
     void page;
