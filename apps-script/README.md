@@ -129,3 +129,6 @@ Los módulos de Node y print.py ahora residen en laboratorio/. El POS no los imp
 
 ## feature/nexo-pos-07-invitaciones
 Antes de actualizar avisar a los propietarios para reemitir las invitaciones pendientes de seis caracteres. No cambia membresías existentes. Compartir ID desde Unirme como empleado. Códigos nuevos de 48 horas. Revisar permisos vacíos previos. Validación local con node --test scripts/nexo-control/*.test.mjs (66 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-auth-02-pantallas
+AccessWelcome recibe un proveedor y exchange de servidor en staging. No conectar a rutas productivas ni simular sesiones. Contratos de SDK con dobles. Validación local con node --test scripts/nexo-control/*.test.mjs (67 pruebas). Mantener el despliegue privado.

@@ -1,3 +1,4 @@
+import { IdentityScreen, type IdentityProvider } from "./identity";
 import { GROK_PROVIDERS, signIn } from "@/lib/auth/client";
 
 export function Splash() {
@@ -13,6 +14,14 @@ export function Splash() {
 }
 
 export function Welcome() {
+  return <AccessWelcome />;
+}
+
+// No provider is supplied by production routes until the server bridge is available.
+export function AccessWelcome({access}:{access?:{
+  provider:IdentityProvider;
+  exchange:(token:string)=>Promise<void>;
+}}) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-between px-6 py-10">
       <div>
@@ -28,7 +37,7 @@ export function Welcome() {
         </div>
       </div>
       <div className="mt-8 space-y-3">
-        {GROK_PROVIDERS.filter((provider) => provider.idp === "google").map((provider) => (
+        {access ? <IdentityScreen {...access}/> : GROK_PROVIDERS.filter((provider) => provider.idp === "google").map((provider) => (
           <button
             key={provider.providerId}
             type="button"

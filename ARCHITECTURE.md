@@ -111,3 +111,6 @@ Laboratorio Node independiente en laboratorio/ fuera del paquete web. Actualizad
 
 ## feature/nexo-pos-07-invitaciones
 Invitaciones POS web con identidad de sesión preexistente, token aleatorio de 160 bits y digest ligado al ID. Solo propietario asigna permisos o invita. Lista vacía deniega permisos.
+
+## feature/nexo-auth-02-pantallas
+Pantallas web desacopladas de acceso, activación y recuperación. Google anterior sigue predeterminado. Opciones de administración de equipo solo para dueño.

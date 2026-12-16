@@ -335,6 +335,7 @@ function Team() {
     <div className="space-y-3">
       <h1 className="font-display text-3xl">Equipo</h1>
       <p className="break-all">Mi ID de cuenta · {user?.id}</p>
+      {business.role === "owner" && <>
       <Field label="ID de cuenta del invitado"><TextInput value={target} onChange={e=>{setTarget(e.target.value);setCode("");}} /></Field>
       <Select value={role} onChange={(event) => setRole(event.target.value)}>
         {Object.entries(ROLE_LABEL).filter(([key]) => key !== "owner").map(([key, label]) => <option key={key} value={key}>{label}</option>)}
@@ -347,6 +348,7 @@ function Team() {
       </Button>
       {code && <p className="font-mono break-all select-all">{code}</p>}
       <p className="text-sm text-muted">La otra persona inicia sesión y escribe el código. Solo sirve para la cuenta indicada durante 48 horas y se usa una vez.</p>
+      </>}
       <TextInput placeholder="Tengo un código" value={join} onChange={(event) => setJoin(event.target.value)} />
       <Button type="button" tone="ghost" onClick={() => void acceptInviteFn({ data: { code: join, displayName } }).then((result) => {
         if (!result.ok) toast.error(result.error);
@@ -360,7 +362,7 @@ function Team() {
       {(members.data ?? []).map((member) => (
         <div key={member.id} className="card p-3 text-sm">
           <p className="font-medium">{member.displayName} · {ROLE_LABEL[member.role] ?? member.role}</p>
-          {member.role !== "owner" && (
+          {business.role === "owner" && member.role !== "owner" && (
             <div className="mt-2 flex flex-wrap gap-2">
               {ALL_CAPS.map((cap) => {
                 const on = capsFor(member.role, member.caps).includes(cap);

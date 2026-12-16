@@ -27,3 +27,22 @@ test("vinculación exige reautenticación y no se hace por coincidencia de corre
   await assert.rejects(provider.linkGoogle(""),/denied/);
   assert.deepEqual(events,["verify"]);
 });
+
+test("contrato de registro, verificación, recuperación y sesión con credenciales del proveedor",async()=>{
+  const events=[];
+  const user={getIdToken:async force=>force?"fresh":null};
+  const auth={currentUser:user,app:{options:{projectId:"demo"}}};
+  const provider=firebaseProvider(auth,{
+    createUserWithEmailAndPassword:async()=>{events.push("activate");return {user}},
+    sendEmailVerification:async u=>{assert.equal(u,user);events.push("verify")},
+    sendPasswordResetEmail:async()=>events.push("recover"),
+    signInWithEmailAndPassword:async()=>events.push("login"),
+    signOut:async()=>events.push("logout"),
+  });
+  await provider.activate("user@example.invalid","test");
+  await provider.recover("user@example.invalid");
+  await provider.email("user@example.invalid","test");
+  assert.equal(await provider.token(),"fresh");
+  await provider.logout();
+  assert.deepEqual(events,["activate","verify","recover","login","logout"]);
+});
