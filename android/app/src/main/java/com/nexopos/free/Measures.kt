@@ -34,9 +34,9 @@ data class Measures(val unit:String="unidad",val variable:Boolean=false,val digi
     val price:Long=0,val code:String="") {
     fun checked():Measures {
         require(unit.isNotBlank() && purchase.isNotBlank() && factor>0 && size>0 && price>=0 && digits in 0..3)
-        require(initial>0 && initial%stepFor(digits)==0 && (!variable || manual)){"Revise cantidad y precisión"}
+        require(initial>0 && initial%stepFor(digits)==0L && (!variable || manual)){"Revise cantidad y precisión"}
         require(pack.isNotBlank() || code.isBlank()){"Indique la presentación"}
-        require(pack.isBlank() || size%stepFor(digits)==0){"Ajuste los decimales de la presentación"}
+        require(pack.isBlank() || size%stepFor(digits)==0L){"Ajuste los decimales de la presentación"}
         val groups=listOf(listOf("libra","kilogramo","gramo","onza","quintal"),listOf("litro","mililitro","galón"),
             listOf("metro","centímetro","yarda","pie"))
         val group=groups.indexOfFirst{unit.lowercase() in it}
@@ -45,7 +45,7 @@ data class Measures(val unit:String="unidad",val variable:Boolean=false,val digi
             require(group<0 || other<0 || group==other){"Unidades incompatibles"}
             require(!unit.equals(u,true)||f==1000L){"La misma unidad equivale a uno"}
         }
-        if(quick.isNotBlank()) require(choices().all{it>0 && it%stepFor(digits)==0}){"Revise las sugerencias"}
+        if(quick.isNotBlank()) require(choices().all{it>0 && it%stepFor(digits)==0L}){"Revise las sugerencias"}
         return this
     }
     fun choices():List<Long>{
@@ -74,7 +74,7 @@ data class Measures(val unit:String="unidad",val variable:Boolean=false,val digi
 fun Product.linePrice(key:String)=if(packed(key))mode.price else price
 fun Product.lineUnit(key:String)=if(packed(key))mode.pack else mode.unit
 fun Product.base(key:String,q:Long):Long {
-    require(q>0 && q%stepFor(if(packed(key))0 else mode.digits)==0){"Cantidad fuera de precisión"}
+    require(q>0 && q%stepFor(if(packed(key))0 else mode.digits)==0L){"Cantidad fuera de precisión"}
     if(!mode.manual && !packed(key))require(q%mode.initial==0L)
     if(packed(key))require(mode.pack.isNotBlank()){"Revise la presentación"}
     return if(packed(key))equivalent(q,mode.size) else q
@@ -138,7 +138,7 @@ fun Activity.chooseMeasure(p:Product,cart:MutableMap<String,Long>,edit:String?=n
     pack.setOnCheckedChangeListener{_,_->requested.setText("");quantity.setText("1");refresh()}
     form.addView(info);form.addView(pack);form.addView(requested);form.addView(quantity)
     val choices=LinearLayout(this)
-    for(q in m.choices().filter{it%stepFor(m.digits)==0})choices.addView(Button(this).apply{
+    for(q in m.choices().filter{it%stepFor(m.digits)==0L})choices.addView(Button(this).apply{
         text=measured(q);setOnClickListener{quantity.setText(measured(q))}
     })
     form.addView(HorizontalScrollView(this).apply{addView(choices)})

@@ -163,7 +163,7 @@ class MainActivity : Activity() {
     private fun column():LinearLayout=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
     private fun row():LinearLayout=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
     private fun btn(text:String,action:()->Unit):Button=Button(this).apply{
-        this.text=text;textSize=13f;setAllCaps(false);setTextColor(accentText());minHeight=0;minimumHeight=0;includeFontPadding=false
+        this.text=text;textSize=13f;setAllCaps(false);setTextColor(accentText());minHeight=dp(48);minimumHeight=dp(48);includeFontPadding=false
         val shade=when{
             text.contains("QR",true)||text.contains("Escanear",true)->0xff5265c9.toInt()
             text.contains("Compra",true)||text.contains("mercancía",true)->0xff6546dc.toInt()
@@ -620,16 +620,16 @@ class MainActivity : Activity() {
             if(cart.isEmpty())toast("Agregue productos al carrito")
             else checkoutDialog(total)
         }
-        collect.background=GradientDrawable().apply{setColor(0xff0e9476.toInt());cornerRadius=dp(14).toFloat()}
+        collect.background=GradientDrawable().apply{setColor(0xff0f6e62.toInt());cornerRadius=dp(14).toFloat()}
         collect.setTextColor(Color.WHITE)
-        body.addView(collect,LinearLayout.LayoutParams(-1,dp(54)).apply{bottomMargin=dp(8)})
+        root.addView(collect,LinearLayout.LayoutParams(-1,dp(54)).apply{bottomMargin=dp(8)})
         body.addView(title("Catálogo de productos",18f))
         val catalog=column()
         body.addView(catalog)
         fun filter(term:String){
             catalog.removeAllViews()
-            val match=store.products().filter{p->
-                term.isEmpty()||p.name.contains(term,true)||p.category.contains(term,true)||p.barcode.contains(term,true)
+            val match=list.filter{p->
+                term.isEmpty()||p.name.contains(term,true)||p.category.contains(term,true)||p.barcode.contains(term,true)||p.mode.code.contains(term,true)
             }.sortedWith(compareByDescending<Product>{it.qty>0}.thenBy{it.name.lowercase()})
             catalog.addView(productGrid(match.take(if(term.isBlank())20 else 60),"sale"))
             if(match.isEmpty())catalog.addView(info("No se encontraron productos. Regístrelos en Inventario."))
