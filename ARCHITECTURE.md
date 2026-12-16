@@ -78,3 +78,6 @@ Control proyecta expediente por negocio y sucursal, sin autorización de emisió
 
 ## feature/nexo-fiscal-02-motor
 SQLite aislado por serie y estación. BEGIN IMMEDIATE, clave de reintento, originales protegidos por triggers y reversión total. Precios en centavos, cantidades en milésimas y tasa explícita en puntos básicos.
+
+## feature/nexo-fiscal-03-impresion
+Renderizador PDF de laboratorio con ReportLab, 58 y 80 mm, carta y simulación preimpresa sobre carta. Leyenda en cada página.

@@ -96,3 +96,6 @@ Agregar FiscalDemo.gs. Probar en copia aislada. Sin sesión los menús permanece
 
 ## feature/nexo-fiscal-02-motor
 Usar Node 22 actualizado o 24 con node:sqlite y archivo nuevo de prueba. No abrir la base operativa. Solo modo demo. Tasa y redondeo ilustrativos. Validación local con node --test scripts/nexo-control/*.test.mjs (54 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-fiscal-03-impresion
+Instalar reportlab==4.4.10 y poppler-utils para pruebas. print.py recibe JSON con doc y options por stdin. PDF por stdout. Usar solo muestras. Validación local con node --test scripts/nexo-control/*.test.mjs (55 pruebas). Mantener el despliegue privado.

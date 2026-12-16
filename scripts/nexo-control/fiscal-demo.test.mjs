@@ -56,3 +56,20 @@ test("anulación, devolución y nota total conservan original y motivo",()=>{
     db.close();
   }
 });
+
+import {execFileSync} from "node:child_process";
+test("PDF multipágina de 58, 80, carta y preimpreso de prueba",()=>{
+  const db=openDemo(":memory:",config);
+  const doc=db.issue({...sale,lines:Array.from({length:75},(_,n)=>({...item,name:"Prueba extensa ".repeat(5)+n,discount:10}))});
+  db.close();
+  for(const [paper,width] of [["58",164],["80",227],["carta",612],["preimpreso",612]]) {
+    const input=JSON.stringify({doc,options:{paper,copy:true}});
+    const pdf=execFileSync("python3",["src/lib/nexo/staging/fiscal/print.py"],{input});
+    const info=execFileSync("pdfinfo",["-"],{input:pdf,encoding:"utf8"});
+    assert.equal(Math.round(Number(info.match(/Page size:\s+([\d.]+)/)[1])),width);
+    const text=execFileSync("pdftotext",["-","-"],{input:pdf,encoding:"utf8"});
+    assert.ok(text.includes("REIMPRESIÓN"));
+    assert.ok(text.includes("TOTAL"));
+    assert.ok(text.split("\f").filter(s=>s.trim()).every(s=>s.includes(watermark)));
+  }
+});
