@@ -93,3 +93,6 @@ Etiquetas CODE 128 internas sobre UUID en web. El lector resuelve dentro del neg
 
 ## feature/nexo-pos-03-caja
 Cálculo aislado de efectivo simultáneo NIO y USD, tarjeta, transferencia, crédito y vuelto con tasas de compra y venta por operación. Arqueo por denominación.
+
+## feature/nexo-pos-04-presentaciones
+Inventario SQLite de laboratorio con alias por negocio, cantidades en milésimas, equivalencias, combos y reservas idempotentes. Se conservan promociones, lotes y variantes existentes en web.

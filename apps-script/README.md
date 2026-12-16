@@ -111,3 +111,6 @@ En Inventario seleccionar etiquetas y CODE 128. La prueba recorre 1000 identific
 
 ## feature/nexo-pos-03-caja
 Usar cash.mjs en pruebas. Importes enteros en centavos, tasas en millonésimas. No conectar con caja real sin conciliación. Validación local con node --test scripts/nexo-control/*.test.mjs (60 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-pos-04-presentaciones
+Aplicar migrateStock solo a base nueva aislada. Verificar rollback por falta de existencias. No migrar el inventario comercial. Validación local con node --test scripts/nexo-control/*.test.mjs (62 pruebas). Mantener el despliegue privado.
