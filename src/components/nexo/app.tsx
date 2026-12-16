@@ -293,12 +293,15 @@ function FiscalMenu({ business, session }: { business:string; session?:FiscalSes
     "tratamientos": "Tratamientos por producto"
 };
   return <details className="relative">
-    <summary aria-label="Opciones fiscales" className="cursor-pointer text-2xl">⋮</summary>
+    <summary aria-label="Opciones fiscales" className="grid min-h-11 min-w-11 cursor-pointer place-items-center text-2xl">⋮</summary>
     <button type="button" className="absolute right-0 w-44 rounded-xl bg-surface p-3" onClick={()=>setOpen(true)}>NEXO Fiscal</button>
-    {open && <dialog open className="fixed inset-0 z-50 m-auto max-h-[85dvh] overflow-auto rounded-xl bg-surface p-5 text-foreground">
-      <h2>NEXO Fiscal · MUESTRA SIN VALIDEZ FISCAL</h2>
-      <p>Expediente · {session.status}</p>
-      <form onSubmit={async event=>{
+    {open && <dialog aria-labelledby="fiscal-title" onCancel={()=>setOpen(false)}
+      ref={node=>{if(node && !node.open) node.showModal();}}
+      className="m-auto max-h-[85dvh] w-[min(94vw,44rem)] overflow-auto rounded-xl bg-surface p-5 text-ink">
+      <h2 id="fiscal-title" className="font-display text-2xl">NEXO Fiscal</h2>
+      <p className="my-3 rounded-xl bg-clay-soft p-3 font-semibold text-clay">MUESTRA SIN VALIDEZ FISCAL</p>
+      <p className="mb-3">Expediente · {session.status} · {session.editable?"Borrador":"Solo consulta"}</p>
+      <form className="grid gap-3 sm:grid-cols-2" onSubmit={async event=>{
         event.preventDefault();
         if (!session.editable) return;
         const draft = Object.fromEntries(new FormData(event.currentTarget)) as Record<string,string>;
@@ -306,11 +309,13 @@ function FiscalMenu({ business, session }: { business:string; session?:FiscalSes
         catch { toast.error("No se guardó la configuración"); }
       }}>
         {Object.entries(labels).map(([key,label])=><label className="block py-1" key={key}>{label}
-          <input className="block w-full rounded border p-2" readOnly={!session.editable} name={key}
+          <input className="block min-h-11 w-full rounded-lg border border-line bg-paper p-2" readOnly={!session.editable} name={key}
             type={["fecha","inicio"].includes(key)?"date":"text"} defaultValue={session.values[key] ?? ""}/>
         </label>)}
-        {session.editable && <button type="submit">Guardar borrador</button>}
-        <button type="button" className="p-3" onClick={()=>setOpen(false)}>Cerrar</button>
+        <div className="col-span-full flex flex-wrap gap-2">
+          {session.editable && <Button type="submit">Guardar borrador</Button>}
+          <Button type="button" tone="ghost" onClick={()=>setOpen(false)}>Cerrar</Button>
+        </div>
       </form>
     </dialog>}
   </details>;
