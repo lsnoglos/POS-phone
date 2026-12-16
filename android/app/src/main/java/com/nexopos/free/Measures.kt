@@ -97,13 +97,20 @@ fun Activity.chooseMeasure(p:Product,cart:MutableMap<String,Long>,edit:String?=n
         catch(e:Exception){Toast.makeText(this,e.message,Toast.LENGTH_SHORT).show()}
         return
     }
-    val form=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(32,12,32,12)}
-    fun number(label:String)=EditText(this).apply{
+    val light=when(getSharedPreferences("nexo_appearance",android.content.Context.MODE_PRIVATE).getString("theme","system")){
+        "light"->true
+        "dark"->false
+        else->(resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK)!=android.content.res.Configuration.UI_MODE_NIGHT_YES
+    }
+    val theme=if(light)android.R.style.Theme_Material_Light_Dialog_Alert else android.R.style.Theme_Material_Dialog_Alert
+    val themed=android.view.ContextThemeWrapper(this,theme)
+    val form=LinearLayout(themed).apply{orientation=LinearLayout.VERTICAL;setPadding(32,12,32,12)}
+    fun number(label:String)=EditText(themed).apply{
         hint=label;contentDescription=label;inputType=InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         isSingleLine=true;imeOptions=EditorInfo.IME_ACTION_DONE
     }
-    val info=TextView(this)
-    val pack=CheckBox(this).apply{
+    val info=TextView(themed)
+    val pack=CheckBox(themed).apply{
         text=m.pack+" × "+measured(m.size)+" "+m.unit
         isChecked=edit!=null && packed(edit)
         visibility=if(m.pack.isBlank())View.GONE else View.VISIBLE
@@ -111,7 +118,7 @@ fun Activity.chooseMeasure(p:Product,cart:MutableMap<String,Long>,edit:String?=n
     val requested=number("Importe solicitado en C$ (opcional)")
     val quantity=number("Cantidad real")
     quantity.setText(measured(edit?.let{cart[it]}?:m.initial))
-    val result=TextView(this).apply{textSize=18f}
+    val result=TextView(themed).apply{textSize=18f}
     fun price()=if(pack.isChecked)m.price else p.price
     fun cents()=BigDecimal(requested.text.toString().replace(',','.')).movePointRight(2).longValueExact().also{require(it>0)}
     fun refresh(){
@@ -138,13 +145,13 @@ fun Activity.chooseMeasure(p:Product,cart:MutableMap<String,Long>,edit:String?=n
     }
     pack.setOnCheckedChangeListener{_,_->requested.setText("");quantity.setText("1");refresh()}
     form.addView(info);form.addView(pack);form.addView(requested);form.addView(quantity)
-    val choices=LinearLayout(this)
-    for(q in m.choices().filter{it%stepFor(m.digits)==0L})choices.addView(Button(this).apply{
+    val choices=LinearLayout(themed)
+    for(q in m.choices().filter{it%stepFor(m.digits)==0L})choices.addView(Button(themed).apply{
         text=measured(q);setOnClickListener{quantity.setText(measured(q))}
     })
-    form.addView(HorizontalScrollView(this).apply{addView(choices)})
+    form.addView(HorizontalScrollView(themed).apply{addView(choices)})
     form.addView(result);refresh()
-    val dialog=AlertDialog.Builder(this).setTitle(p.label()).setView(ScrollView(this).apply{addView(form)})
+    val dialog=AlertDialog.Builder(themed,theme).setTitle(p.label()).setView(ScrollView(themed).apply{addView(form)})
         .setNegativeButton("Cancelar",null).setPositiveButton("Aceptar",null).create()
     dialog.setOnShowListener{
         val ok=dialog.getButton(AlertDialog.BUTTON_POSITIVE)
