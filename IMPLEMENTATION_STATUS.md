@@ -40,3 +40,5 @@ Las pruebas de Node ejecutan los archivos .gs con sustitutos locales de los serv
 **feature/nexo-google-01-drive** desde feature/nexo-fiscal-04-auditoria (40dd276b). Android solicita drive.file en exportación y prioriza ID guardado. Laboratorio Node crea instantáneas diarias AES-256-GCM por negocio. Transporte de Drive inyectado. Node local con servicios simulados, 57 pruebas aprobadas. Pendiente validación real.
 
 **feature/nexo-pos-02-barcodes** desde feature/nexo-google-01-drive (b8437567). Etiquetas CODE 128 internas sobre UUID en web. El lector resuelve dentro del negocio y conserva códigos de fábrica y selección por lote. Node local con servicios simulados, 58 pruebas aprobadas. Pendiente validación real.
+
+**feature/nexo-pos-03-caja** desde feature/nexo-pos-02-barcodes (7dcf87a7). Cálculo aislado de efectivo simultáneo NIO y USD, tarjeta, transferencia, crédito y vuelto con tasas de compra y venta por operación. Arqueo por denominación. Node local con servicios simulados, 60 pruebas aprobadas. Pendiente validación real.

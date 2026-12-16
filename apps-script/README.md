@@ -108,3 +108,6 @@ Probar con libro de prueba creado por la app. Si falla la autorización deteners
 
 ## feature/nexo-pos-02-barcodes
 En Inventario seleccionar etiquetas y CODE 128. La prueba recorre 1000 identificadores y valida codificación lógica, sin cámara ni impresora. Validación local con node --test scripts/nexo-control/*.test.mjs (58 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-pos-03-caja
+Usar cash.mjs en pruebas. Importes enteros en centavos, tasas en millonésimas. No conectar con caja real sin conciliación. Validación local con node --test scripts/nexo-control/*.test.mjs (60 pruebas). Mantener el despliegue privado.

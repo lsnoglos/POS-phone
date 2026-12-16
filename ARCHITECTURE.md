@@ -90,3 +90,6 @@ Android solicita drive.file en exportación y prioriza ID guardado. Laboratorio 
 
 ## feature/nexo-pos-02-barcodes
 Etiquetas CODE 128 internas sobre UUID en web. El lector resuelve dentro del negocio y conserva códigos de fábrica y selección por lote.
+
+## feature/nexo-pos-03-caja
+Cálculo aislado de efectivo simultáneo NIO y USD, tarjeta, transferencia, crédito y vuelto con tasas de compra y venta por operación. Arqueo por denominación.
