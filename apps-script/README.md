@@ -117,3 +117,6 @@ Aplicar migrateStock solo a base nueva aislada. Verificar rollback por falta de 
 
 ## feature/nexo-windows-01-local
 Con Node 24 en Windows ejecutar windows/Install-Demo.ps1 desde una copia confiable. Sin privilegios de administrador. No reemplaza versiones existentes. Pendientes firma, interfaz gráfica e impresoras. Validación local con node --test scripts/nexo-control/*.test.mjs (62 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-pos-05-validacion
+La ejecución 49733100702 pasó Linux y falló en PowerShell. Revalidar en Windows. Se ejecutaron cinco pruebas específicas locales tras ajustar CI. Validación local con node --test scripts/nexo-control/*.test.mjs (62 pruebas). Mantener el despliegue privado.

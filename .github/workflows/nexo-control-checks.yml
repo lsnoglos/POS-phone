@@ -49,3 +49,34 @@ jobs:
           node "$env:LOCALAPPDATA\NexoPosLaboratorio\demo-1\local.mjs" --check
           if ($LASTEXITCODE -ne 0) { throw "SQLite" }
           node --test scripts/nexo-control/cash.test.mjs scripts/nexo-control/stock.test.mjs
+
+  web-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: python -m pip install zxing-cpp==2.3.0 Pillow
+      - run: node scripts/scan-ci.mjs
+      - run: npm run typecheck
+
+  android-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - run: gradle -p android :app:compileDebugKotlin --no-daemon

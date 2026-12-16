@@ -46,3 +46,5 @@ Las pruebas de Node ejecutan los archivos .gs con sustitutos locales de los serv
 **feature/nexo-pos-04-presentaciones** desde feature/nexo-pos-03-caja (f866caf5). Inventario SQLite de laboratorio con alias por negocio, cantidades en milésimas, equivalencias, combos y reservas idempotentes. Se conservan promociones, lotes y variantes existentes en web. Node local con servicios simulados, 62 pruebas aprobadas. Pendiente validación real.
 
 **feature/nexo-windows-01-local** desde feature/nexo-pos-04-presentaciones (2f63d257). Consola Windows de laboratorio con instalador PowerShell por usuario, SQLite local y lectura de NX-DEMO. Sin red ni operaciones reales. Verificación local del módulo en Linux. Node local con servicios simulados, 62 pruebas aprobadas. Pendiente validación real.
+
+**feature/nexo-pos-05-validacion** desde feature/nexo-windows-01-local (5be55958). CI incluye validación web, Android, Windows y decodificación óptica. Corregida selección de Node en PowerShell tras detectar varios ejecutables en el runner. Node local con servicios simulados, 62 pruebas aprobadas. Pendiente validación real.

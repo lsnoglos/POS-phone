@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$node = (Get-Command node.exe -CommandType Application).Source
+$node = (Get-Command node.exe -CommandType Application | Select-Object -First 1).Source
 $major = [int](& $node -p 'parseInt(process.versions.node)')
 if ($major -lt 24) { throw 'Instale Node.js 24 o superior' }
 $root = Join-Path $env:LOCALAPPDATA 'NexoPosLaboratorio'
