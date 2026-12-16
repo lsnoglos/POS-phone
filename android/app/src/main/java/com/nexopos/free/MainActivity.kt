@@ -47,6 +47,8 @@ class MainActivity : Activity() {
     private lateinit var root: LinearLayout
     private lateinit var body: LinearLayout
     private var tab = "Inicio"
+    private var checkoutAfterOpening=false
+    private var cashierFromOpening=false
     private lateinit var ops:BusinessOps
     private val purchaseCart=linkedMapOf<String,PurchaseItem>()
     private var purchaseSupplierId:String?=null
@@ -97,6 +99,7 @@ class MainActivity : Activity() {
     override fun onResume(){super.onResume();scheduleAutoSync()}
     override fun onPause(){syncHandler.removeCallbacks(syncTask);super.onPause()}
 
+    private fun dialogBuilder()=AlertDialog.Builder(this, if(lightTheme()) android.R.style.Theme_Material_Light_Dialog_Alert else android.R.style.Theme_Material_Dialog_Alert)
     private fun lightTheme()=when(appearance.getString("theme","system")){
         "light"->true;"dark"->false;else->(resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK)!=android.content.res.Configuration.UI_MODE_NIGHT_YES
     }
@@ -342,7 +345,7 @@ class MainActivity : Activity() {
         root.addView(footer,LinearLayout.LayoutParams(-1,-2))
     }
     private fun offerCloudRestore(){
-        AlertDialog.Builder(this).setTitle("¿Recuperar datos de Google Drive?")
+        dialogBuilder().setTitle("¿Recuperar datos de Google Drive?")
             .setMessage("Puedes recuperar la copia completa guardada en Drive. La restauración actual reemplaza todos los datos locales; todavía no permite seleccionar categorías.")
             .setNegativeButton("Ahora no",null)
             .setPositiveButton("Revisar respaldo"){_,_->tab="Google";render()}
@@ -493,7 +496,7 @@ class MainActivity : Activity() {
             else->tab
         }
         tabs.forEach{item->
-            val action=btn(item){tab=item;render()}
+            val action=btn(item){checkoutAfterOpening=false;cashierFromOpening=false;tab=item;render()}
             action.textSize=13f
             action.text=mapOf("Inicio" to "⌂\nInicio","Inventario" to "▦\nInventario","Finanzas" to "▤\nFinanzas","Más" to "☷\nMás")[item]?:item
             if(item==selected)action.setTextColor(accentText())
@@ -575,7 +578,7 @@ class MainActivity : Activity() {
     private fun addFiscalMenu(header:LinearLayout, session:FiscalSession?) {
         if(session == null || !session.contracted || !session.available || !session.read) return
         header.addView(btn("⋮") {
-            AlertDialog.Builder(this).setItems(arrayOf("NEXO Fiscal")) { _,_ ->
+            dialogBuilder().setItems(arrayOf("NEXO Fiscal")) { _,_ ->
                 val form=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
                 val labels=linkedMapOf(
                     "regimen" to "Régimen (general o cuota_fija)",
@@ -605,7 +608,7 @@ class MainActivity : Activity() {
                         form.addView(this)
                     }
                 }
-                val dialog=AlertDialog.Builder(this).setTitle("MUESTRA SIN VALIDEZ FISCAL")
+                val dialog=dialogBuilder().setTitle("MUESTRA SIN VALIDEZ FISCAL")
                     .setMessage("Expediente · "+session.status)
                     .setView(ScrollView(this).apply { addView(form) }).setNegativeButton("Cerrar",null)
                 if(session.editable) dialog.setPositiveButton("Guardar borrador") { _,_ ->
@@ -644,7 +647,7 @@ class MainActivity : Activity() {
                         value==due->"Recibir "+money(value)+" y entregar los productos"
                         else->"Recibir "+money(value)+" en efectivo"
                     }
-                    AlertDialog.Builder(this).setTitle(h.name).setMessage(label).setNegativeButton("Volver",null)
+                    dialogBuilder().setTitle(h.name).setMessage(label).setNegativeButton("Volver",null)
                         .setPositiveButton("Confirmar"){_,_->
                             try{
                                 store.settle(h,value,cancel);render()
@@ -673,7 +676,11 @@ class MainActivity : Activity() {
         body.addView(info("Nombre del cajero"));body.addView(name)
         body.addView(info("Teléfono"));body.addView(phone)
         addButton(body,"Registrar cajero"){
-            try{store.addCashier(name.text.toString(),phone.text.toString());render();toast("Cajero registrado")}
+            try{
+                store.addCashier(name.text.toString(),phone.text.toString())
+                if(cashierFromOpening){cashierFromOpening=false;tab="Caja"}
+                render();toast("Cajero registrado")
+            }
             catch(e:Exception){toast(e.message?:"No se pudo registrar")}
         }
         store.cashiers().forEach{(_,label)->body.addView(navigateCashierRow(label))}
@@ -728,7 +735,7 @@ class MainActivity : Activity() {
         body.addView(search)
         val bundles=store.bundles()
         if(bundles.isNotEmpty())addButton(body,"Agregar combo"){
-            AlertDialog.Builder(this).setTitle("Combos · precios actuales").setItems(bundles.map{it.name}.toTypedArray()){_,i->
+            dialogBuilder().setTitle("Combos · precios actuales").setItems(bundles.map{it.name}.toTypedArray()){_,i->
                 val combo=bundles[i]
                 try{
                     val expanded=combo.expand(store.products(),cart)
@@ -767,7 +774,7 @@ class MainActivity : Activity() {
         root.addView(collect,LinearLayout.LayoutParams(-1,dp(54)).apply{bottomMargin=dp(8)})
         if(cart.size>=2)addButton(body,"Guardar carrito como combo"){
             val name=field("Nombre del combo")
-            AlertDialog.Builder(this).setTitle("Crear combo").setMessage("Conserva cantidades y usa los precios vigentes al agregarlo.")
+            dialogBuilder().setTitle("Crear combo").setMessage("Conserva cantidades y usa los precios vigentes al agregarlo.")
                 .setView(name).setNegativeButton("Volver",null).setPositiveButton("Guardar"){_,_->
                     try{store.saveBundle(name.text.toString(),cart);render()}
                     catch(e:Exception){toast(e.message?:"Revise el combo")}
@@ -779,7 +786,7 @@ class MainActivity : Activity() {
             val panel=column().apply{setPadding(dp(16),0,dp(16),0);addView(name);addView(paid)
                 addView(info("Solo efectivo en córdobas. Se reserva la mercancía hasta entregar o cancelar."))}
             val id=java.util.UUID.randomUUID().toString()
-            val dialog=AlertDialog.Builder(this).setTitle("Apartar · "+money(total)).setView(panel)
+            val dialog=dialogBuilder().setTitle("Apartar · "+money(total)).setView(panel)
                 .setPositiveButton("Reservar",null).setNegativeButton("Volver",null).create()
             dialog.show()
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
@@ -837,7 +844,7 @@ class MainActivity : Activity() {
     }
     private fun shareReceipt(receipt:ReceiptDetails){
         val input=field("Número de WhatsApp (ej. 50588888888)",receipt.phone)
-        AlertDialog.Builder(this).setTitle("Enviar comprobante por WhatsApp")
+        dialogBuilder().setTitle("Enviar comprobante por WhatsApp")
             .setMessage("Confirme el número del comprador, con código de país. No se enviará nada sin su confirmación en WhatsApp.")
             .setView(input).setNegativeButton("Cancelar",null)
             .setPositiveButton("Abrir WhatsApp"){_,_->
@@ -863,7 +870,7 @@ class MainActivity : Activity() {
             })
         }
         val scroll=ScrollView(this).apply{addView(page)}
-        val dialog=AlertDialog.Builder(this).setTitle("Recibo de venta")
+        val dialog=dialogBuilder().setTitle("Recibo de venta")
             .setView(scroll).setNegativeButton("Cerrar",null)
             .setPositiveButton("Compartir por WhatsApp"){_,_->shareReceipt(receipt)}.create()
         dialog.setOnShowListener{
@@ -883,10 +890,10 @@ class MainActivity : Activity() {
         var total=gross
         var discount=0
         if(ops.openCash()==null){
-            AlertDialog.Builder(this).setTitle("Abra un turno de caja")
+            dialogBuilder().setTitle("Abra un turno de caja")
                 .setMessage("Antes de cobrar debe abrir caja e identificar al cajero. El carrito permanecerá guardado.")
                 .setNegativeButton("Seguir comprando",null)
-                .setPositiveButton("Abrir caja"){_,_->tab="Caja";render()}
+                .setPositiveButton("Abrir caja"){_,_->checkoutAfterOpening=true;tab="Caja";render()}
                 .show()
             return
         }
@@ -981,7 +988,7 @@ class MainActivity : Activity() {
             override fun onItemSelected(parent:android.widget.AdapterView<*>?,view:View?,position:Int,id:Long){refreshPrice()}
         }
         refreshPrice()
-        val dialog=AlertDialog.Builder(this).setCustomTitle(title("Confirmar cobro",21f).apply{setPadding(dp(18),dp(14),dp(14),dp(8))})
+        val dialog=dialogBuilder().setCustomTitle(title("Confirmar cobro",21f).apply{setPadding(dp(18),dp(14),dp(14),dp(8))})
             .setView(ScrollView(this).apply{addView(form)}).setNegativeButton("Cancelar",null)
             .setPositiveButton("Registrar venta",null).create()
         dialog.setOnShowListener{
@@ -1054,6 +1061,44 @@ class MainActivity : Activity() {
         alerts.setOnCheckedChangeListener{_,_->showPage(0)}
         showPage(0)
     }
+    // Product photography is optional and stays in the local app sandbox.
+    private fun addPhotoControls(parent:LinearLayout,current:String,onPhoto:(String)->Unit){
+        parent.addView(info("Fotografía (opcional)"))
+        val preview=ImageView(this).apply{scaleType=ImageView.ScaleType.FIT_CENTER;contentDescription="Fotografía del producto"}
+        fun showPhoto(uri:String){
+            preview.setImageDrawable(null)
+            preview.visibility=if(uri.isBlank())View.GONE else View.VISIBLE
+            if(uri.isNotBlank())runCatching{preview.setImageURI(Uri.parse(uri))}
+        }
+        showPhoto(current)
+        parent.addView(preview,LinearLayout.LayoutParams(-1,dp(112)))
+        val buttons=row()
+        fun selected(uri:String){onPhoto(uri);showPhoto(uri)}
+        buttons.addView(btn("Tomar foto"){
+            photoChanged={selected(it)}
+            if(checkSelfPermission(android.Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)launchProductCamera()
+            else requestPermissions(arrayOf(android.Manifest.permission.CAMERA),113)
+        },LinearLayout.LayoutParams(0,dp(48),1f).apply{rightMargin=dp(6)})
+        buttons.addView(btn("Galería"){
+            photoChanged={selected(it)}
+            try{startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply{
+                addCategory(Intent.CATEGORY_OPENABLE);type="image/*"
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            },110)}catch(e:Exception){photoChanged=null;toast("Galería no disponible")}
+        },LinearLayout.LayoutParams(0,dp(48),1f))
+        parent.addView(buttons)
+    }
+    private fun launchProductCamera(){
+        try{startActivityForResult(Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE),111)}
+        catch(e:Exception){photoChanged=null;toast("Cámara no disponible. Puede usar la galería.")}
+    }
+    override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray){
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults)
+        if(requestCode==113){
+            if(grantResults.firstOrNull()==PackageManager.PERMISSION_GRANTED && photoChanged!=null)launchProductCamera()
+            else{photoChanged=null;toast("Permiso de cámara no concedido. Puede usar la galería.")}
+        }
+    }
     private fun productDialog(existing:Product?){
         val wrapper=column().apply{setPadding(dp(14),dp(8),dp(14),0)}
         val name=field("Nombre",existing?.name?:"")
@@ -1111,16 +1156,9 @@ class MainActivity : Activity() {
         wrapper.addView(btn("Más detalles  ▾"){detail.visibility=if(detail.visibility==View.VISIBLE)View.GONE else View.VISIBLE})
         wrapper.addView(detail)
         var photo=existing?.photo?:""
-        wrapper.addView(btn("Foto desde galería"){
-            photoChanged={value->photo=value;toast("Fotografía seleccionada")}
-            val intent=Intent(Intent.ACTION_OPEN_DOCUMENT).apply{
-                addCategory(Intent.CATEGORY_OPENABLE);type="image/*"
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-            }
-            startActivityForResult(intent,110)
-        })
+        addPhotoControls(wrapper,photo){value->photo=value}
         val scroll=ScrollView(this).apply{addView(wrapper)}
-        AlertDialog.Builder(this).setTitle(if(existing==null)"Nuevo producto" else "Editar producto")
+        dialogBuilder().setTitle(if(existing==null)"Nuevo producto" else "Editar producto")
             .setView(scroll).setNegativeButton("Cancelar",null).setNeutralButton("Guardar y otro"){_,_->
                 try{
                     store.saveProduct(Product(existing?.id?:UUID.randomUUID().toString(),name.text.toString(),category.text.toString(),
@@ -1145,7 +1183,7 @@ class MainActivity : Activity() {
             if(type=="proveedor"&&p.balance>0L){
                 addButton(body,"Abonar cuenta a "+p.name){
                     val amount=field("Monto del pago",numeric=true)
-                    AlertDialog.Builder(this).setTitle("Abono a proveedor · "+p.name)
+                    dialogBuilder().setTitle("Abono a proveedor · "+p.name)
                         .setView(amount).setNegativeButton("Cancelar",null)
                         .setPositiveButton("Guardar pago"){_,_->
                             try{
@@ -1167,7 +1205,7 @@ class MainActivity : Activity() {
                 }
                 addButton(body,"Registrar abono de "+p.name){
                 val input=field("Importe abonado",numeric=true)
-                AlertDialog.Builder(this).setTitle("Abonar cuenta").setView(input)
+                dialogBuilder().setTitle("Abonar cuenta").setView(input)
                     .setNegativeButton("Cancelar",null).setPositiveButton("Guardar"){_,_->
                         try{store.payment(p.id,cents(input.text.toString()));render();toast("Abono registrado")}
                         catch(e:Exception){toast(e.message?:"Abono inválido")}
@@ -1181,7 +1219,7 @@ class MainActivity : Activity() {
         val name=field("Nombre")
         val phone=field("Teléfono")
         box.addView(name);box.addView(phone)
-        AlertDialog.Builder(this).setTitle("Nuevo "+type).setView(box).setNegativeButton("Cancelar",null)
+        dialogBuilder().setTitle("Nuevo "+type).setView(box).setNegativeButton("Cancelar",null)
             .setPositiveButton("Guardar"){_,_->
                 try{
                     val createdId=store.saveParty(type,name.text.toString(),phone.text.toString())
@@ -1297,7 +1335,7 @@ class MainActivity : Activity() {
                 val fee=cents(purchaseFreight)
                 require(purchaseCart.isNotEmpty()){"Agregue productos"}
                 require(purchaseMethod!="Crédito"||purchaseSupplierId!=null){"Seleccione proveedor para comprar a crédito"}
-                AlertDialog.Builder(this).setTitle("Confirmar recepción")
+                dialogBuilder().setTitle("Confirmar recepción")
                     .setMessage("Se aumentará el inventario de "+purchaseCart.size+
                         " productos y se registrará la compra por "+money(sum+fee)+".")
                     .setNegativeButton("Cancelar",null)
@@ -1317,7 +1355,7 @@ class MainActivity : Activity() {
             purchase.addView(title(p.supplier+" · "+money(p.total),16f))
             purchase.addView(info(p.date+" · "+p.method))
             purchase.addView(btn("Ver factura y productos"){
-                AlertDialog.Builder(this).setTitle("Detalle de compra")
+                dialogBuilder().setTitle("Detalle de compra")
                     .setMessage(ops.purchaseDetail(p.id))
                     .setPositiveButton("Cerrar",null).show()
             })
@@ -1340,18 +1378,11 @@ class MainActivity : Activity() {
         val qty=field("Cantidad recibida","1",true)
         val barcode=field("Código de barras (opcional)")
         var selectedPhoto=""
-        val photoButton=btn("📷  Adjuntar fotografía (opcional)"){
-            photoChanged={uri->selectedPhoto=uri;toast("Foto agregada a la compra")}
-            val intent=Intent(Intent.ACTION_OPEN_DOCUMENT).apply{
-                addCategory(Intent.CATEGORY_OPENABLE);type="image/*"
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-            }
-            startActivityForResult(intent,110)
-        }
+
         listOf("Nombre del producto" to name,"Categoría" to category,"Costo por unidad (C$)" to cost,"Precio de venta (C$, opcional)" to price,"Cantidad recibida" to qty).forEach{(label,input)->box.addView(info(label));box.addView(input)}
         box.addView(info("Código de barras / SKU (opcional)"));box.addView(barcode)
-        box.addView(photoButton)
-        AlertDialog.Builder(this).setTitle("Producto nuevo en la compra").setView(ScrollView(this).apply{addView(box)})
+        addPhotoControls(box,selectedPhoto){uri->selectedPhoto=uri}
+        dialogBuilder().setTitle("Producto nuevo en la compra").setView(ScrollView(this).apply{addView(box)})
             .setNegativeButton("Cancelar",null).setPositiveButton("Añadir"){_,_->
                 try{
                     val item=PurchaseItem(null,name.text.toString().trim(),category.text.toString().trim(),
@@ -1369,7 +1400,7 @@ class MainActivity : Activity() {
         val cost=field("Costo unitario",BigDecimal.valueOf(item.cost,2).toPlainString(),true)
         val price=field("Precio venta",BigDecimal.valueOf(item.salePrice,2).toPlainString(),true)
         listOf("Cantidad de unidades" to qty,"Costo unitario (C$)" to cost,"Precio de venta (C$)" to price).forEach{(label,input)->box.addView(info(label));box.addView(input)}
-        AlertDialog.Builder(this).setTitle(item.name).setView(ScrollView(this).apply{addView(box)})
+        dialogBuilder().setTitle(item.name).setView(ScrollView(this).apply{addView(box)})
             .setNegativeButton("Cancelar",null).setPositiveButton("Aplicar"){_,_->
                 try{
                     val q=thousandths(qty.text.toString())
@@ -1390,7 +1421,7 @@ class MainActivity : Activity() {
             val cashiers=store.cashiers()
             if(cashiers.isEmpty()){
                 body.addView(info("Primero registre un cajero en Más → Cajeros."))
-                addButton(body,"Registrar cajero"){tab="Cajeros";render()}
+                addButton(body,"Registrar cajero"){cashierFromOpening=true;tab="Cajeros";render()}
                 return
             }
             body.addView(info("Cajero responsable"))
@@ -1402,7 +1433,11 @@ class MainActivity : Activity() {
             val initial=field("Efectivo inicial C$","0",true)
             body.addView(initial)
             addButton(body,"Abrir caja"){
-                try{ops.startCash(cents(initial.text.toString()),cashiers[cashierSpinner.selectedItemPosition].second);render();toast("Caja abierta")}
+                try{
+                    ops.startCash(cents(initial.text.toString()),cashiers[cashierSpinner.selectedItemPosition].second)
+                    if(checkoutAfterOpening){checkoutAfterOpening=false;tab="Venta"}
+                    render();toast("Caja abierta")
+                }
                 catch(e:Exception){toast(e.message?:"Fondo inválido")}
             }
             return
@@ -1519,7 +1554,7 @@ class MainActivity : Activity() {
                 val counted=Math.addExact(open.expected,Math.addExact(diff.nio,convertUsd(diff.usd,rate)))
                 val report="Esperado "+expected+"\nContado "+actual+"\nDiferencia "+diff+
                     "\nTasa para diferencia US$ "+rate+breakdown.toString()
-                AlertDialog.Builder(this).setTitle("Confirmar cierre").setMessage(report)
+                dialogBuilder().setTitle("Confirmar cierre").setMessage(report)
                     .setNegativeButton("Cancelar",null).setPositiveButton("Cerrar turno"){_,_->
                         try{ops.closeCash(counted,open,report);tab="Finanzas";render();toast("Turno cerrado")}
                         catch(e:Exception){toast(e.message?:"No se pudo cerrar")}
@@ -1540,17 +1575,17 @@ class MainActivity : Activity() {
             if(shift.counted!=null)panel.addView(info("Contado: "+money(shift.counted)+" · diferencia: "+money(shift.counted-shift.expected)))
             val report=ops.setting("count:"+shift.id)
             if(report.isNotBlank())addButton(panel,"Ver arqueo"){
-                AlertDialog.Builder(this).setTitle("Conteo por moneda").setMessage(report).setPositiveButton("Cerrar",null).show()
+                dialogBuilder().setTitle("Conteo por moneda").setMessage(report).setPositiveButton("Cerrar",null).show()
             }
             addButton(panel,"Ver movimientos"){
                 val details=ops.cashMoves(shift.id).joinToString("\n"){move->move.date+" · "+move.kind+" · "+money(move.amount)+" · "+move.note}
-                AlertDialog.Builder(this).setTitle("Movimientos del turno").setMessage(details.ifEmpty{"Sin movimientos registrados"}).setPositiveButton("Cerrar",null).show()
+                dialogBuilder().setTitle("Movimientos del turno").setMessage(details.ifEmpty{"Sin movimientos registrados"}).setPositiveButton("Cerrar",null).show()
             }
             body.addView(panel)
         }
     }
     private fun signOutSafely(){
-        AlertDialog.Builder(this).setTitle("Cerrar sesión")
+        dialogBuilder().setTitle("Cerrar sesión")
             .setMessage("Antes de salir, guarde un respaldo en Google Drive. Los registros locales se conservarán bloqueados para proteger los datos del negocio.")
             .setNegativeButton("Cancelar",null)
             .setPositiveButton("Cerrar sesión"){_,_->
@@ -1559,7 +1594,7 @@ class MainActivity : Activity() {
             }.show()
     }
     private fun showQuickSettings(){
-        AlertDialog.Builder(this).setTitle("NEXO POS")
+        dialogBuilder().setTitle("NEXO POS")
             .setItems(arrayOf("Configuración","Cuenta y datos")){_,choice->
                 tab=if(choice==0)"Configuración" else "Google"
                 render()
@@ -1691,7 +1726,7 @@ class MainActivity : Activity() {
         panel.addView(btn("Completar todo"){fields.forEach{(row,input)->input.setText(measured(row.available))}})
         val reason=field("Motivo de la devolución")
         panel.addView(reason)
-        val form=AlertDialog.Builder(this).setTitle("Devolución · "+sale.id.take(8))
+        val form=dialogBuilder().setTitle("Devolución · "+sale.id.take(8))
             .setView(ScrollView(this).apply{addView(panel)}).setPositiveButton("Revisar",null).setNegativeButton("Cancelar",null).create()
         form.show()
         form.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
@@ -1708,7 +1743,7 @@ class MainActivity : Activity() {
                 }
                 val request=java.util.UUID.randomUUID().toString()
                 val detail=chosen.entries.joinToString("\n"){it.key.label+" × "+measured(it.value)}
-                AlertDialog.Builder(this).setTitle("Confirmar "+measuredPrice(total))
+                dialogBuilder().setTitle("Confirmar "+measuredPrice(total))
                     .setMessage(detail+"\n"+action+"\n"+note).setNegativeButton("Volver",null)
                     .setPositiveButton("Registrar"){_,_->
                         try{
@@ -1727,7 +1762,7 @@ class MainActivity : Activity() {
             entry.addView(title(p.supplier+" · "+money(p.total),16f))
             entry.addView(info(p.date+" · "+p.method))
             entry.addView(btn("Ver productos y factura"){
-                AlertDialog.Builder(this).setTitle("Compra registrada").setMessage(ops.purchaseDetail(p.id)).setPositiveButton("Cerrar",null).show()
+                dialogBuilder().setTitle("Compra registrada").setMessage(ops.purchaseDetail(p.id)).setPositiveButton("Cerrar",null).show()
             })
             body.addView(entry)
         }
@@ -1766,13 +1801,13 @@ class MainActivity : Activity() {
         val status=info("Conectando con Google…")
         status.gravity=Gravity.CENTER
         panel.addView(status)
-        val dialog=AlertDialog.Builder(this).setTitle("Sincronización con Google").setView(panel)
+        val dialog=dialogBuilder().setTitle("Sincronización con Google").setView(panel)
             .setNegativeButton("Ocultar",null).create()
         dialog.show()
         val cloud=google
         if(cloud==null){
             dialog.dismiss()
-            AlertDialog.Builder(this).setTitle("Google no disponible")
+            dialogBuilder().setTitle("Google no disponible")
                 .setMessage("No se pudo iniciar la sincronización. Vuelva a abrir la aplicación.")
                 .setPositiveButton("Aceptar",null).show()
             return
@@ -1780,7 +1815,7 @@ class MainActivity : Activity() {
         cloud.pushToSheets(account,{message->
             runOnUiThread{
                 dialog.dismiss()
-                AlertDialog.Builder(this).setTitle(if(message.startsWith("Guardado"))"Respaldo completado" else "Resultado de la sincronización")
+                dialogBuilder().setTitle(if(message.startsWith("Guardado"))"Respaldo completado" else "Resultado de la sincronización")
                     .setMessage(message).setPositiveButton("Aceptar",null).show()
             }
         },{step->runOnUiThread{status.text=step}})
@@ -1814,7 +1849,7 @@ class MainActivity : Activity() {
                 GoogleSignIn.requestPermissions(this,122,signed,scope)
                 return@addButton
             }
-            AlertDialog.Builder(this).setTitle("Restaurar datos desde Google")
+            dialogBuilder().setTitle("Restaurar datos desde Google")
                 .setMessage("Se sustituirán TODOS los productos, ventas, clientes, fiados y abonos del teléfono por la última copia completa de NEXO POS en Drive. Este cambio no se puede deshacer. ¿Desea continuar?")
                 .setNegativeButton("Cancelar",null)
                 .setPositiveButton("Restaurar"){_,_->
@@ -1893,7 +1928,7 @@ class MainActivity : Activity() {
                 .also{box.addView(it)}
         }
         val scroll=ScrollView(this).apply{addView(box)}
-        val dialog=AlertDialog.Builder(this,if(lightTheme())android.app.AlertDialog.THEME_DEVICE_DEFAULT_LIGHT else android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK).setTitle("Etiquetas · hoja carta")
+        val dialog=dialogBuilder().setTitle("Etiquetas · hoja carta")
             .setView(scroll).setNegativeButton("Cancelar",null)
             .setPositiveButton("Generar PDF",null).create()
         dialog.setOnShowListener{
@@ -1922,11 +1957,26 @@ class MainActivity : Activity() {
     @Deprecated("Legacy activity-result bridge for the experimental APK")
     override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
         super.onActivityResult(requestCode,resultCode,data)
-        if(requestCode==110 && resultCode==RESULT_OK && data?.data!=null){
-            val uri=data.data!!
-            try{contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)}
-            catch(_:Exception){}
-            photoChanged?.invoke(uri.toString());photoChanged=null;return
+        if(requestCode==110 || requestCode==111){
+            val callback=photoChanged
+            photoChanged=null
+            if(resultCode!=RESULT_OK || callback==null)return
+            try{
+                if(requestCode==110){
+                    val uri=data?.data?:throw IllegalArgumentException("Imagen no disponible")
+                    try{contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)}catch(_:Exception){}
+                    callback(uri.toString())
+                }else{
+                    val bitmap=data?.extras?.get("data") as? android.graphics.Bitmap
+                        ?:throw IllegalArgumentException("La cámara no devolvió una imagen")
+                    val folder=java.io.File(filesDir,"product_photos").apply{mkdirs()}
+                    val file=java.io.File(folder,UUID.randomUUID().toString()+".jpg")
+                    file.outputStream().use{check(bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG,90,it))}
+                    callback(Uri.fromFile(file).toString())
+                }
+                toast("Fotografía seleccionada")
+            }catch(e:Exception){toast(e.message?:"No se pudo recuperar la fotografía")}
+            return
         }
         if(requestCode==160){
             if(resultCode==RESULT_OK && data?.data!=null){
@@ -1981,7 +2031,7 @@ class MainActivity : Activity() {
                     val opts=GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
                         .requestEmail().build()
                     GoogleSignIn.getClient(this,opts).signOut()
-                    AlertDialog.Builder(this).setTitle("Cuenta distinta")
+                    dialogBuilder().setTitle("Cuenta distinta")
                         .setMessage("Este negocio pertenece a "+prior+
                             ". La sesión no se vinculó a la nueva cuenta para evitar mezclar inventarios. Utilice la cuenta original.")
                         .setPositiveButton("Entendido",null).show()
@@ -1995,10 +2045,10 @@ class MainActivity : Activity() {
                 val code=e.statusCode
                 val note=if(code==10)"Google rechazó esta aplicación (DEVELOPER_ERROR). Registre un cliente OAuth de tipo Android con el paquete "+packageName+" y SHA-1 "+installedSha1()+"."
                     else "Código "+code+". Verifique internet, Google Play Services y la autorización de la cuenta."
-                AlertDialog.Builder(this).setTitle("No se pudo iniciar sesión con Google")
+                dialogBuilder().setTitle("No se pudo iniciar sesión con Google")
                     .setMessage(note).setPositiveButton("Entendido",null).show()
             }catch(e:Exception){
-                AlertDialog.Builder(this).setTitle("Error de Google").setMessage(e.message?:"No se pudo iniciar sesión")
+                dialogBuilder().setTitle("Error de Google").setMessage(e.message?:"No se pudo iniciar sesión")
                     .setPositiveButton("Aceptar",null).show()
             }
             return
@@ -2026,6 +2076,8 @@ class MainActivity : Activity() {
     @Deprecated("Android back navigation")
     override fun onBackPressed(){
         if(editingBrand){editingBrand=false;render();return}
+        if(tab=="Cajeros" && cashierFromOpening){cashierFromOpening=false;tab="Caja";render();return}
+        if(tab=="Caja" && checkoutAfterOpening){checkoutAfterOpening=false;tab="Venta";render();return}
         val target=when(tab){
             "Compra","Movimiento"->"Inicio"
             "Cierre","Caja","Turnos","Cobrar","Pagar"->"Finanzas"
