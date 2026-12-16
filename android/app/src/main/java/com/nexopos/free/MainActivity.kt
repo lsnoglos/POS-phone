@@ -106,8 +106,8 @@ class MainActivity : Activity() {
     private val muted get()=if(lightTheme())0xff57635b.toInt() else 0xffb7aca0.toInt()
     private var swatches=Brand.standard
     private var logoBitmap:android.graphics.Bitmap?=null
-    private val colors get()=if(appearance.getBoolean("use_logo_colors",false))swatches else Brand.standard
-    private val terracotta get()=Brand.readable(colors[0],surface,cream)
+    private val brandTones get()=if(appearance.getBoolean("use_logo_colors",false))swatches else Brand.standard
+    private val terracotta get()=Brand.readable(brandTones[0],surface,cream)
     private fun accentText()=Brand.text(terracotta)
     private fun loadLogo(uri:Uri){
         val bitmap=readLogo(uri)
@@ -168,19 +168,22 @@ class MainActivity : Activity() {
     }
     private fun column():LinearLayout=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
     private fun row():LinearLayout=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+    private val motion get()=appearance.getBoolean("motion",false) && android.animation.ValueAnimator.areAnimatorsEnabled()
+    private var basket:View?=null
+    private fun savedMoment(){if(motion)root.celebrate(Moment.SAVE,brandTones[0])}
     private fun btn(text:String,action:()->Unit):Button=Button(this).apply{
         this.text=text;textSize=13f;setAllCaps(false);setTextColor(accentText());minHeight=dp(48);minimumHeight=dp(48);includeFontPadding=false
         val shade=when{
             listOf("Retiro","Cerrar","Quitar","Cancelar").any{text.contains(it,true)}->0xffa13534.toInt()
-            listOf("Foto","Editar","Escanear","QR").any{text.contains(it,true)}->colors[1]
-            listOf("PDF","Etiquetas","Compra").any{text.contains(it,true)}->colors[2]
+            listOf("Foto","Editar","Escanear","QR").any{text.contains(it,true)}->brandTones[1]
+            listOf("PDF","Etiquetas","Compra").any{text.contains(it,true)}->brandTones[2]
             else->terracotta
         }
         background=GradientDrawable().apply{setColor(shade);cornerRadius=dp(14).toFloat()}
         setTextColor(Brand.text(shade))
         elevation=0f
         setPadding(dp(10),dp(7),dp(10),dp(7))
-        setOnClickListener{action()}
+        setOnClickListener{if(motion)springPress();action()}
     }
     private fun addButton(where:LinearLayout,label:String,action:()->Unit){
         where.addView(btn(label,action),LinearLayout.LayoutParams(-1,dp(48)).apply{topMargin=dp(6)})
@@ -251,7 +254,7 @@ class MainActivity : Activity() {
                             else PurchaseItem(product.id,product.name+" · "+product.mode.purchase,product.category,1000L,extended(product.cost,product.mode.factor),product.price)
                         render()
                     }
-                    else->{cartAdd(product);if(mode=="inventory"){tab="Venta";render()}}
+                    else->cartAdd(product,picture)
                 }
             }
         }
@@ -396,7 +399,7 @@ class MainActivity : Activity() {
                 ops.saveSettings(mapOf("name" to value))
                 appearance.edit().putStringSet("kinds",selected.toSet()).putBoolean("motion",fx.isChecked)
                     .putBoolean("welcomed",true).remove("draft_name").remove("draft_kinds").remove("motion_draft").apply()
-                editingBrand=false;tab="Inicio";render()
+                editingBrand=false;tab="Inicio";render();savedMoment()
             }
         }
         addButton(page,if(editingBrand)"Volver" else "Configurar después"){
@@ -504,7 +507,7 @@ class MainActivity : Activity() {
         body.addView(title("Panel de tu negocio",25f))
         if(showcase && store.products().isEmpty())addButton(body,"Probar venta con productos de ejemplo"){loadExamples()}
         val hero=card().apply{
-            background=GradientDrawable().apply{setColor(Brand.blend(surface,colors[3],.12));cornerRadius=dp(17).toFloat()}
+            background=GradientDrawable().apply{setColor(Brand.blend(surface,brandTones[3],.12));cornerRadius=dp(17).toFloat()}
             addView(TextView(this@MainActivity).apply{text="Ventas de hoy";setTextColor(ink);textSize=14f});addView(TextView(this@MainActivity).apply{text=money(summary.today);setTextColor(ink);textSize=30f;typeface=Typeface.DEFAULT_BOLD})
             addView(TextView(this@MainActivity).apply{text="Ayer "+money(summary.yesterday)+" · Semana "+money(summary.week);setTextColor(muted);textSize=13f})
         }
@@ -516,7 +519,7 @@ class MainActivity : Activity() {
             Triple("Movimiento del turno","Entradas y retiros de efectivo","Movimiento"))
         actions.forEachIndexed{index,(label,detail,dest)->
             val item=card()
-            val color=colors[index]
+            val color=brandTones[index]
             item.background=GradientDrawable().apply{setColor(color);cornerRadius=dp(18).toFloat()}
             item.addView(TextView(this).apply{text=label;textSize=if(index==0)23f else 17f;typeface=Typeface.DEFAULT_BOLD;setTextColor(Brand.text(color))})
             item.addView(TextView(this).apply{text=detail;textSize=13f;setTextColor(Brand.text(color))})
@@ -527,9 +530,9 @@ class MainActivity : Activity() {
                     val line=row()
                     line.addView(item,LinearLayout.LayoutParams(0,dp(118),1f).apply{rightMargin=dp(6)})
                     val other=card()
-                    other.background=GradientDrawable().apply{setColor(colors[2]);cornerRadius=dp(18).toFloat()}
-                    other.addView(TextView(this).apply{text=actions[2].first;textSize=17f;typeface=Typeface.DEFAULT_BOLD;setTextColor(Brand.text(colors[2]))})
-                    other.addView(TextView(this).apply{text=actions[2].second;textSize=13f;setTextColor(Brand.text(colors[2]))})
+                    other.background=GradientDrawable().apply{setColor(brandTones[2]);cornerRadius=dp(18).toFloat()}
+                    other.addView(TextView(this).apply{text=actions[2].first;textSize=17f;typeface=Typeface.DEFAULT_BOLD;setTextColor(Brand.text(brandTones[2]))})
+                    other.addView(TextView(this).apply{text=actions[2].second;textSize=13f;setTextColor(Brand.text(brandTones[2]))})
                     other.setOnClickListener{tab="Movimiento";render()}
                     line.addView(other,LinearLayout.LayoutParams(0,dp(118),1f))
                     body.addView(line,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(8)})
@@ -645,7 +648,7 @@ class MainActivity : Activity() {
                         .setPositiveButton("Confirmar"){_,_->
                             try{
                                 store.settle(h,value,cancel);render()
-                                if(!cancel && value==due)showReceipt(h.id)
+                                if(!cancel && value==due)showReceipt(h.id,true)
                             }catch(e:Exception){toast(e.message?:"No se registró el movimiento")}
                         }.show()
                 }
@@ -698,15 +701,23 @@ class MainActivity : Activity() {
         getSharedPreferences("nexo_cart",Context.MODE_PRIVATE).edit()
             .putString("pending",json.toString()).apply()
     }
-    private fun cartAdd(product:Product){
+    private fun cartAdd(product:Product,source:android.widget.FrameLayout?=null){
         if(product.qty<=0){toast("Sin existencias: "+product.name);return}
-        chooseMeasure(product,cart,asPack=product.scannedPack){rememberCart();render()}
+        val start=source?.let{
+            val xy=IntArray(2);it.getLocationOnScreen(xy)
+            android.graphics.PointF(xy[0]+it.width*.5f,xy[1]+it.height*.5f)
+        }
+        val photo=((source?.getChildAt(0) as? ImageView)?.drawable as? BitmapDrawable)?.bitmap
+        chooseMeasure(product,cart,asPack=product.scannedPack){
+            rememberCart();tab="Venta";render()
+            if(motion)root.celebrate(Moment.ADD,brandTones[0],start,basket,photo,product.name.take(2).uppercase())
+        }
     }
     private fun renderSale(){
         body.addView(title("Nueva venta",25f))
         val scan=btn("▣  Escanear QR o barras"){openScanner()}
-        scan.background=GradientDrawable().apply{setColor(colors[1]);cornerRadius=dp(14).toFloat()}
-        scan.setTextColor(Brand.text(colors[1]))
+        scan.background=GradientDrawable().apply{setColor(brandTones[1]);cornerRadius=dp(14).toFloat()}
+        scan.setTextColor(Brand.text(brandTones[1]))
         body.addView(scan,LinearLayout.LayoutParams(-1,dp(52)).apply{bottomMargin=dp(8)})
         val search=field("Buscar producto, categoría, SKU o código",saleQuery)
         search.setOnEditorActionListener{_,_,event->
@@ -746,12 +757,13 @@ class MainActivity : Activity() {
         }
         body.addView(selected)
         body.addView(title("Total: "+money(total),25f))
-        val collect=btn("Cobrar · "+money(total)){
+        val collect=btn("🛒  Cobrar · "+money(total)){
             if(cart.isEmpty())toast("Agregue productos al carrito")
             else checkoutDialog(total)
         }
-        collect.background=GradientDrawable().apply{setColor(colors[0]);cornerRadius=dp(14).toFloat()}
-        collect.setTextColor(Brand.text(colors[0]))
+        collect.background=GradientDrawable().apply{setColor(brandTones[0]);cornerRadius=dp(14).toFloat()}
+        collect.setTextColor(Brand.text(brandTones[0]))
+        basket=collect
         root.addView(collect,LinearLayout.LayoutParams(-1,dp(54)).apply{bottomMargin=dp(8)})
         if(cart.size>=2)addButton(body,"Guardar carrito como combo"){
             val name=field("Nombre del combo")
@@ -838,7 +850,7 @@ class MainActivity : Activity() {
                 catch(_:Exception){toast("No se pudo abrir WhatsApp")}
             }.show()
     }
-    private fun showReceipt(saleId:String){
+    private fun showReceipt(saleId:String,justPaid:Boolean=false){
         val receipt=store.receipt(saleId)?:run{toast("No se encontró la venta");return}
         val page=column().apply{setPadding(dp(17),dp(10),dp(17),dp(10))}
         val lines=receiptText(receipt).lines()
@@ -855,6 +867,7 @@ class MainActivity : Activity() {
             .setView(scroll).setNegativeButton("Cerrar",null)
             .setPositiveButton("Compartir por WhatsApp"){_,_->shareReceipt(receipt)}.create()
         dialog.setOnShowListener{
+            if(justPaid && motion)scroll.celebrate(Moment.PAID,brandTones[0])
             dialog.window?.setBackgroundDrawable(ColorDrawable(surface))
             dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
             dialog.window?.setLayout(-1,(resources.displayMetrics.heightPixels*0.82).toInt())
@@ -995,7 +1008,7 @@ class MainActivity : Activity() {
                     cart.clear();rememberCart();chosenCustomer=null;chosenMethod=payment
                     dialog.dismiss()
                     render()
-                    showReceipt(saved.id)
+                    showReceipt(saved.id,payment!="Fiado")
                 }catch(e:Exception){toast(e.message?:"No se pudo realizar el cobro")}
             }
         }
@@ -1119,7 +1132,7 @@ class MainActivity : Activity() {
                 try{
                     store.saveProduct(Product(existing?.id?:UUID.randomUUID().toString(),name.text.toString(),category.text.toString(),
                         barcode.text.toString(),cents(cost.text.toString()),cents(price.text.toString()),thousandths(qty.text.toString()),photo,readMode(),variant=variant()))
-                    render();toast("Producto guardado")
+                    render();savedMoment();toast("Producto guardado")
                 }catch(e:Exception){toast(e.message?:"Datos inválidos")}
             }.show()
     }
@@ -1293,7 +1306,7 @@ class MainActivity : Activity() {
                             val result=ops.purchase(purchaseSupplierId,purchaseCart.values.toList(),fee,
                                 purchaseInvoice,purchaseMethod)
                             purchaseCart.clear();purchaseInvoice="";purchaseFreight="0"
-                            toast("Compra registrada: "+money(result.total));render()
+                            toast("Compra registrada: "+money(result.total));render();if(motion)root.celebrate(Moment.PAID,brandTones[0])
                         }catch(e:Exception){toast(e.message?:"No se pudo registrar la compra")}
                     }.show()
             }catch(e:Exception){toast(e.message?:"Datos incompletos")}
@@ -1598,7 +1611,7 @@ class MainActivity : Activity() {
                 require(data.getValue("promo").toInt() in 0..99 && data.getValue("loyal").toInt() in 0..99){"Use porcentajes enteros entre 0 y 99"}
                 val threshold=BigDecimal(data.getValue("loyal_min")).movePointRight(2).longValueExact()
                 require(threshold>=0 && (threshold>0 || data.getValue("loyal").toInt()==0)){"Indique el mínimo de fidelidad"}
-                ops.saveSettings(data);render();toast("Configuración guardada localmente")
+                ops.saveSettings(data);render();savedMoment();toast("Configuración guardada localmente")
             }catch(e:Exception){toast(e.message?:"Datos inválidos")}
         }
         body.addView(title("Sincronización automática",20f))
@@ -1650,6 +1663,17 @@ class MainActivity : Activity() {
         }
         body.addView(autoColor)
         body.addView(palettePreview())
+        body.addView(CheckBox(this).apply{
+            text="Efectos 3D y monedas C$";setTextColor(ink);minHeight=dp(48)
+            isChecked=appearance.getBoolean("motion",false)
+            setOnCheckedChangeListener{_,on->
+                appearance.edit().putBoolean("motion",on).apply()
+                if(on)savedMoment()
+            }
+        })
+        addButton(body,"Probar efecto de cobro"){
+            if(motion)root.celebrate(Moment.PAID,brandTones[0]) else toast("Activá los efectos y las animaciones del teléfono")
+        }
         body.addView(info("Los datos del negocio se incluirán en el respaldo de Google Drive cuando esté conectado."))
         body.addView(info("Contabilidad en córdobas. Seleccione Mixto para recibir dólares y córdobas o combinar efectivo con pagos bancarios."))
     }

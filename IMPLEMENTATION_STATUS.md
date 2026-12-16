@@ -195,3 +195,5 @@ feature/nexo-pos-30-inventario-apk desde 9e36e7fff. Corte desde feature/nexo-pos
 feature/nexo-pos-31-marca desde ad4db8a77. Paleta determinista, tonos derivados, logo reducido en caché y colores de acción. Dos pruebas de esquema pasan. Contraste y extracción pendientes en JVM.
 
 feature/nexo-pos-32-bienvenida desde 3bc237ea5. Solo debug .muestra ofrece ensayo local sin Drive y con productos ficticios opcionales. Producción conserva Google. Perfil, sugerencias, logo y acceso directo. Dos pruebas de esquema pasan. Falta conectar movimientos.
+
+feature/nexo-pos-33-efectos desde a03a45da1. Efectos de profundidad optativos, respetan animaciones del sistema. Solucionado conflicto de nombre con GradientDrawable.colors. Dos pruebas de esquema pasan. Falta comprobar APK acumulado.
