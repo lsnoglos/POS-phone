@@ -143,7 +143,7 @@ export const transferFn = createServerFn({ method: "POST" })
         fromBranchId: id,
         toBranchId: id,
         productId: id,
-        qty: z.number().int().positive(),
+        qty: decimal.refine(n=>n>0),
         note: z.string(),
       }),
     ),
@@ -218,7 +218,7 @@ export const adjustStockFn = createServerFn({ method: "POST" })
       biz.extend({
         branchId: id,
         productId: id,
-        qtyDelta: z.number().int(),
+        qtyDelta: decimal,
         reason: z.string(),
         note: z.string(),
       }),
@@ -286,7 +286,7 @@ export const postCountFn = createServerFn({ method: "POST" })
     parse(
       biz.extend({
         branchId: id,
-        lines: z.array(z.object({ productId: id, counted: z.number().int().min(0) })),
+        lines: z.array(z.object({ productId: id, counted: decimal.refine(n=>n>=0) })),
       }),
     ),
   )
@@ -513,7 +513,7 @@ export const purchaseFn = createServerFn({ method: "POST" })
         method: z.enum(["cash", "transfer", "credit"]),
         freightCents: cents,
         note: z.string(),
-        lines: z.array(z.object({ productId: id, qty: z.number().int().positive(), unitCostCents: cents })).min(1),
+        lines: z.array(z.object({ productId: id, qty: decimal.refine(n=>n>0), unitCostCents: cents })).min(1),
       }),
     ),
   )

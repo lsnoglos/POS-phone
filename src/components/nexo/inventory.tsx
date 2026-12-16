@@ -1,3 +1,5 @@
+import {MeasureFields} from "./measure-fields";
+import {validateMeasure,validQty,type Measure} from "@/lib/nexo/measure";
 import { parseSheet } from "@/lib/nexo/spreadsheet";
 import { internalCode } from "@/lib/nexo/barcodes";
 import { useEffect, useState } from "react";
@@ -13,7 +15,7 @@ import {
   postCountFn,
   saveProductFn,
 } from "@/lib/nexo/fns";
-import { money, UNITS } from "@/lib/nexo/money";
+import { money } from "@/lib/nexo/money";
 import type { Product } from "@/lib/nexo/types";
 import { downloadPdf, labelsBlob } from "@/lib/nexo/pdf";
 import { useNexo } from "./context";
@@ -36,6 +38,7 @@ const empty = {
   volumePrice: "",
   minQty: "0",
   unit: "unidad",
+  measure:undefined as Measure|undefined,
   expiresOn: "",
   lotCode: "",
   location: "",
@@ -164,6 +167,7 @@ export function Inventory() {
       volumePrice: product.volumePrices[0] ? (product.volumePrices[0].priceCents / 100).toString() : "",
       minQty: String(product.minQty),
       unit: product.unit,
+      measure:product.measure,
       expiresOn: product.expiresOn ?? "",
       lotCode: product.lotCode,
       location: product.location,
@@ -181,9 +185,11 @@ export function Inventory() {
     if (saving) return;
     const price = Math.round(Number(form.price) * 100);
     const cost = Math.round(Number(form.cost || 0) * 100);
-    const qty = Number(form.initialQty);
+    const qty = Number(form.initialQty.replace(",","."));
+    try {if(form.measure) validateMeasure(form.unit,form.measure);}
+    catch(error){toast.error(error instanceof Error?error.message:"Revise las medidas");return;}
     if (form.name.trim().length < 2 || !form.price.trim() || !Number.isFinite(price) || price < 0 ||
-        !Number.isFinite(cost) || cost < 0 || (!editing && (!Number.isInteger(qty) || qty < 0))) {
+        !Number.isFinite(cost) || cost < 0 || (!editing && (qty!==0 && !validQty(qty)))) {
       toast.error("Ingrese nombre, costo, precio y una cantidad válida");
       return;
     }
@@ -201,7 +207,7 @@ export function Inventory() {
           promoUntil: form.promoUntil || null,
           volumePrices: volumeTier(form.volumeQty, form.volumePrice),
           taxExempt: form.taxExempt, regulated: form.regulated,
-          minQty: Number(form.minQty) || 0, unit: form.unit, supplierId: null,
+          minQty: Number(form.minQty) || 0, unit: form.unit, measure:form.measure, supplierId: null,
           expiresOn: form.expiresOn || null, lotCode: form.lotCode,
           location: form.location, active: form.active, favorite: form.favorite,
           parentId: null, variantLabel: form.variant,
@@ -492,7 +498,7 @@ export function Inventory() {
                 {product.name}
                 <span className="block text-muted">Sistema: {product.stock}</span>
               </span>
-              <TextInput className="max-w-24" inputMode="numeric" value={counts[product.id] ?? ""} placeholder={String(product.stock)} onChange={(event) => setCounts((curr) => ({ ...curr, [product.id]: event.target.value }))} />
+              <TextInput className="max-w-24" inputMode="decimal" value={counts[product.id] ?? ""} placeholder={String(product.stock)} onChange={(event) => setCounts((curr) => ({ ...curr, [product.id]: event.target.value }))} />
             </label>
           ))}
           <Button
@@ -500,7 +506,7 @@ export function Inventory() {
             onClick={() => {
               const lines = Object.entries(counts)
                 .filter(([, value]) => value !== "")
-                .map(([productId, value]) => ({ productId, counted: Number(value) }));
+                .map(([productId, value]) => ({ productId, counted: Number(value.replace(",",".")) }));
               void postCountFn({ data: { businessId: business.id, branchId, lines } }).then((result) => {
                 if (!result.ok) toast.error(result.error);
                 else {
@@ -529,8 +535,9 @@ export function Inventory() {
             <Field label="Precio proveedor"><TextInput inputMode="decimal" value={form.cost} onChange={(event) => setForm({ ...form, cost: event.target.value })} /></Field>
             <Field label="Precio venta"><TextInput inputMode="decimal" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} /></Field>
           </div>
+          <MeasureFields key={editing?.id??createdCount} unit={form.unit} value={form.measure} onChange={(unit,measure)=>setForm({...form,unit,measure})}/>
           {!editing && !draftId && (
-            <Field label="Cantidad inicial"><TextInput inputMode="numeric" value={form.initialQty}
+            <Field label={"Cantidad inicial · "+form.unit}><TextInput inputMode="decimal" value={form.initialQty}
               onChange={(event) => setForm({ ...form, initialQty: event.target.value })} /></Field>
           )}
           {editing && <p className="text-sm text-muted">Para cambiar existencias utilice «Ajustar» en el inventario.</p>}
@@ -549,9 +556,6 @@ export function Inventory() {
                 <Field label="SKU"><TextInput value={form.sku} onChange={(event) => setForm({ ...form, sku: event.target.value })} /></Field>
                 <Field label="Código de barras"><TextInput value={form.barcode} onChange={(event) => setForm({ ...form, barcode: event.target.value })} /></Field>
                 <Field label="Variante"><TextInput value={form.variant} onChange={(event) => setForm({ ...form, variant: event.target.value })} /></Field>
-                <Field label="Unidad"><Select value={form.unit} onChange={(event) => setForm({ ...form, unit: event.target.value })}>
-                  {UNITS.map((unit) => <option key={unit}>{unit}</option>)}
-                </Select></Field>
                 <Field label="Mayoreo"><TextInput inputMode="decimal" value={form.wholesale} onChange={(event) => setForm({ ...form, wholesale: event.target.value })} /></Field>
                 <Field label="Precio promo"><TextInput inputMode="decimal" value={form.promo} onChange={(event) => setForm({ ...form, promo: event.target.value })} /></Field>
                 <Field label="Promo hasta"><TextInput type="date" value={form.promoUntil} onChange={(event) => setForm({ ...form, promoUntil: event.target.value })} /></Field>
@@ -585,7 +589,7 @@ export function Inventory() {
               type="button"
               onClick={() => {
                 void adjustStockFn({
-                  data: { businessId: business.id, branchId, productId: adjustFor.id, qtyDelta: Number(delta), reason, note: "" },
+                  data: { businessId: business.id, branchId, productId: adjustFor.id, qtyDelta: Number(delta.replace(",",".")), reason, note: "" },
                 }).then((result) => {
                   if (!result.ok) toast.error(result.error);
                   else {

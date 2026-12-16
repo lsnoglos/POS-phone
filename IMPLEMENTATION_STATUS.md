@@ -127,3 +127,5 @@ feature/nexo-pos-12-unidades-configuracion desde feature/nexo-google-04-respaldo
 feature/nexo-pos-13-venta-fraccionaria desde feature/nexo-pos-12-unidades-configuracion (3e4bb139d). Siete pruebas de cálculo aprobadas. El servidor separa piezas y guarda la equivalencia para devoluciones. Falta la interfaz.
 
 feature/nexo-pos-13-venta-fraccionaria desde feature/nexo-pos-13-venta-fraccionaria (6117a9a5b). Corregido orden de datos de prueba tras rechazo de clave foránea. Sintaxis verificada. Pendiente nueva ejecución CI.
+
+feature/nexo-pos-14-inventario-equivalencias desde feature/nexo-pos-13-venta-fraccionaria (0f928a436). Siete pruebas de cálculo aprobadas. La migración anterior pasó en PGlite. Compra por presentación y ajustes decimales. Pendientes pruebas integradas.

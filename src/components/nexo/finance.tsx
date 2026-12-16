@@ -1,3 +1,4 @@
+import {amount as extended,validQty} from "@/lib/nexo/measure";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -227,7 +228,7 @@ function Purchases() {
         ...current,
         [product.id]: {
           qty: "1",
-          cost: (product.costCents / 100).toString(),
+          cost: (extended(product.costCents,product.measure?.purchaseFactor??1)/100).toString(),
           price: (product.priceCents / 100).toString(),
           photo: product.photo,
         },
@@ -264,10 +265,10 @@ function Purchases() {
       for (const [productId, line] of Object.entries(picked)) {
         const product = products.data?.find((row) => row.id === productId);
         if (!product) continue;
-        const qty = Number(line.qty);
+        const qty = Number(line.qty.replace(",","."));
         const cost = pesos(line.cost);
         const price = pesos(line.price);
-        if (!Number.isInteger(qty) || qty <= 0 || cost == null || price == null) {
+        if (!validQty(qty) || cost == null || price == null) {
           toast.error(`Revise cantidad y precios de ${product.name}`);
           return;
         }
@@ -435,7 +436,7 @@ function Purchases() {
               {line && (
                 <div className="mt-2 space-y-2">
                   <div className="grid grid-cols-3 gap-2">
-                    <Field label="Cantidad"><TextInput inputMode="numeric" value={line.qty} onChange={(event) => setPicked((curr) => ({ ...curr, [product.id]: { ...line, qty: event.target.value } }))} /></Field>
+                    <Field label={product.measure?.purchase??product.unit}><TextInput inputMode="decimal" value={line.qty} onChange={(event) => setPicked((curr) => ({ ...curr, [product.id]: { ...line, qty: event.target.value } }))} /></Field>
                     <Field label="Costo"><TextInput inputMode="decimal" value={line.cost} onChange={(event) => setPicked((curr) => ({ ...curr, [product.id]: { ...line, cost: event.target.value } }))} /></Field>
                     <Field label="Precio venta"><TextInput inputMode="decimal" value={line.price} onChange={(event) => setPicked((curr) => ({ ...curr, [product.id]: { ...line, price: event.target.value } }))} /></Field>
                   </div>

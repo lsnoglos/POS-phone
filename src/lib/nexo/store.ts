@@ -1,4 +1,4 @@
-import {amount,baseQty,validateMeasure,defaults,type Measure} from "./measure";
+import {milli,validQty,amount as extended,baseQty,validateMeasure,defaults,type Measure} from "./measure";
 import { inviteToken, invitationKey } from "./invitations";
 import { ALL_CAPS } from "./money";
 import { decodeInternal } from "./barcodes";
@@ -354,19 +354,23 @@ export async function transferStock(
   input: { businessId: string; fromBranchId: string; toBranchId: string; productId: string; qty: number; note: string },
 ) {
   if (input.fromBranchId === input.toBranchId) throw new Error("Elija sucursales distintas");
-  if (!Number.isInteger(input.qty) || input.qty <= 0) throw new Error("Cantidad inválida");
+  if (!validQty(input.qty) || input.qty <= 0) throw new Error("Cantidad inválida");
   return withTx(async (sql) => {
     const who = await member(sql, userId, input.businessId);
     assertCap(who, "stock");
+    const allowed=await sql<{measure:Measure|null}>`select measure from products where id=${input.productId} and business_id=${input.businessId}
+      and exists(select 1 from branches where id=${input.toBranchId} and business_id=${input.businessId})`;
+    if(!allowed[0]) throw Error("Destino o producto inválido");
+    baseQty(input.qty,1,allowed[0].measure?.precision??0);
     const from = await stockOf(sql, input.productId, input.fromBranchId);
     if (from == null) throw new Error("El producto no está en la sucursal de origen");
     if (from < input.qty) throw new Error(`Existencia insuficiente (${from})`);
     await stockOf(sql, input.productId, input.toBranchId);
-    await setStock(sql, input.productId, input.fromBranchId, from - input.qty);
+    await setStock(sql, input.productId, input.fromBranchId, (milli(from)-milli(input.qty))/1000);
     const destRows = await sql<{ qty: number }>`
       select qty from stocks where product_id = ${input.productId} and branch_id = ${input.toBranchId}`;
     const dest = destRows[0] ? num(destRows[0].qty) : 0;
-    await setStock(sql, input.productId, input.toBranchId, dest + input.qty);
+    await setStock(sql, input.productId, input.toBranchId, (milli(dest)+milli(input.qty))/1000);
     const ref = crypto.randomUUID();
     await movement(sql, input.businessId, input.productId, input.fromBranchId, -input.qty, "Traslado", "transfer", ref, input.note, userId);
     await movement(sql, input.businessId, input.productId, input.toBranchId, input.qty, "Traslado", "transfer", ref, input.note, userId);
@@ -527,7 +531,7 @@ export async function saveProduct(userId: string, input: ProductInput) {
     }
     if (input.initialQty > 0) {
       await movement(sql, input.businessId, id, input.branchId, input.initialQty, "Inventario inicial", "product", id, "", userId);
-      const value = amount(input.costCents,input.initialQty);
+      const value = extended(input.costCents,input.initialQty);
       await postJournal(sql, {
         businessId: input.businessId,
         userId,
@@ -557,7 +561,7 @@ export async function adjustStock(
   userId: string,
   input: { businessId: string; branchId: string; productId: string; qtyDelta: number; reason: string; note: string },
 ) {
-  if (!Number.isInteger(input.qtyDelta) || input.qtyDelta === 0) throw new Error("Indique la cantidad del ajuste");
+  if (!validQty(Math.abs(input.qtyDelta)) || input.qtyDelta === 0) throw new Error("Indique la cantidad del ajuste");
   if (input.reason.trim().length < 3) throw new Error("Escriba el motivo del ajuste");
   return withTx(async (sql) => {
     const who = await member(sql, userId, input.businessId);
@@ -565,14 +569,15 @@ export async function adjustStock(
     const clock = await bizClock(sql, input.businessId);
     const current = await stockOf(sql, input.productId, input.branchId);
     if (current == null) throw new Error("Producto no encontrado en esta sucursal");
-    const next = current + input.qtyDelta;
+    const next = (milli(current)+milli(input.qtyDelta))/1000;
     if (next < 0 && !clock.allowNegative) throw new Error("Esa salida dejaría la existencia en negativo");
-    const products = await sql<{ name: string; cost_cents: number }>`
-      select name, cost_cents from products where id = ${input.productId} and business_id = ${input.businessId}`;
+    const products = await sql<{ name: string; cost_cents: number; measure:Measure|null }>`
+      select name, cost_cents, measure from products where id = ${input.productId} and business_id = ${input.businessId}`;
     if (!products[0]) throw new Error("Producto no encontrado");
+    baseQty(Math.abs(input.qtyDelta),1,products[0].measure?.precision??0);
     await setStock(sql, input.productId, input.branchId, next);
     await movement(sql, input.businessId, input.productId, input.branchId, input.qtyDelta, input.reason.trim(), "adjust", input.productId, input.note.trim(), userId);
-    const amount = Math.abs(input.qtyDelta) * num(products[0].cost_cents);
+    const amount = extended(num(products[0].cost_cents),Math.abs(input.qtyDelta));
     const opening = input.reason.trim().toLowerCase().includes("inicial");
     await postJournal(sql, {
       businessId: input.businessId,
@@ -707,7 +712,7 @@ export async function postCount(
 ) {
   let changed = 0;
   for (const line of input.lines) {
-    if (!Number.isInteger(line.counted) || line.counted < 0) throw new Error("El conteo tiene una cantidad inválida");
+    if (line.counted!==0 && !validQty(line.counted)) throw new Error("El conteo tiene una cantidad inválida");
     const sql = await db();
     await member(sql, userId, input.businessId);
     const current = num(
@@ -716,7 +721,7 @@ export async function postCount(
           select qty from stocks where product_id = ${line.productId} and branch_id = ${input.branchId}`
       )[0]?.qty,
     );
-    const delta = line.counted - current;
+    const delta = (milli(line.counted)-milli(current))/1000;
     if (delta === 0) continue;
     await adjustStock(userId, {
       businessId: input.businessId,

@@ -434,7 +434,7 @@ function Branches() {
       </Select>
       <TextInput value={qty} onChange={(event) => setQty(event.target.value)} />
       <Button type="button" tone="ghost" onClick={() => void transferFn({
-        data: { businessId: business.id, fromBranchId: branchId, toBranchId: to, productId, qty: Number(qty), note: "" },
+        data: { businessId: business.id, fromBranchId: branchId, toBranchId: to, productId, qty: Number(qty.replace(",",".")), note: "" },
       }).then((result) => {
         if (!result.ok) toast.error(result.error);
         else {
@@ -670,7 +670,7 @@ function SalesHistory() {
                   saleId: sale.id,
                   clientId: crypto.randomUUID(),
                   refundMethod: "cash",
-                  lines: doc.items.filter((item) => item.qty > item.returnedQty).map((item) => ({ saleItemId: item.id, qty: item.qty - item.returnedQty })),
+                  lines: doc.items.filter((item) => item.qty > item.returnedQty).map((item) => ({ saleItemId: item.id, qty: Math.round((item.qty-item.returnedQty)*1000)/1000 })),
                 },
               })).then((result) => {
                 if (!result.ok) toast.error(result.error);

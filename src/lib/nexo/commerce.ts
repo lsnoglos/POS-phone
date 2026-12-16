@@ -1,4 +1,4 @@
-import {amount,consume,defaults,milli,saleQuantity,baseQty,type Measure} from "./measure";
+import {amount as extended,rounded,consume,defaults,milli,saleQuantity,baseQty,type Measure} from "./measure";
 import { calcCart, cashChange, chunkCents } from "./money";
 import type { CheckoutInput, SaleDoc } from "./types";
 import { withTx } from "./tx";
@@ -147,7 +147,7 @@ async function checkoutTx(sql: Parameters<Parameters<typeof withTx>[0]>[0], user
       ) values (
         ${crypto.randomUUID()}, ${saleId}, ${line.productId}, ${product.name+" · "+(quantities[i].pack?.unit??product.unit)}, ${line.qty}, ${line.unitPriceCents},
         ${priced.discountCents}, ${priced.taxCents}, ${priced.lineTotalCents}, ${num(product.cost_cents)},
-        ${amount(num(product.cost_cents),quantities[i].base)}, ${line.note ?? ""}, ${quantities[i].factor}
+        ${extended(num(product.cost_cents),quantities[i].base)}, ${line.note ?? ""}, ${quantities[i].factor}
       )`;
     await setStock(sql, line.productId, input.branchId, product.stock);
     await movement(sql, input.businessId, line.productId, input.branchId, -quantities[i].base, "Venta", "sale", saleId, number, userId);
@@ -768,17 +768,20 @@ export async function receivePurchase(
     const who = await member(sql, userId, input.businessId);
     assertCap(who, "purchases");
     let merchandise = 0;
-    const ready: { productId: string; name: string; qty: number; unitCostCents: number; oldQty: number; oldCost: number }[] = [];
+    const ready: { productId: string; name: string; qty: number; unitCostCents: number; base:number; oldQty: number; oldCost: number }[] = [];
     for (const line of input.lines) {
-      if (!Number.isInteger(line.qty) || line.qty <= 0 || line.unitCostCents < 0) throw new Error("Línea de compra inválida");
+      if (ready.some(p=>p.productId===line.productId) || line.qty <= 0 || line.unitCostCents < 0) throw new Error("Línea de compra inválida");
       const stock = await stockOf(sql, line.productId, input.branchId);
-      const products = await sql<{ name: string; cost_cents: number }>`
-        select name, cost_cents from products where id = ${line.productId} and business_id = ${input.businessId}`;
+      const products = await sql<{ name: string; cost_cents: number;measure:Measure|null;unit:string }>`
+        select name, cost_cents, measure, unit from products where id = ${line.productId} and business_id = ${input.businessId}`;
       if (!products[0] || stock == null) throw new Error("Producto de la compra no encontrado");
-      merchandise += line.qty * line.unitCostCents;
+      const config=products[0].measure??defaults(products[0].unit);
+      const base=baseQty(line.qty,config.purchaseFactor);
+      baseQty(base,1,config.precision);
+      merchandise += extended(line.unitCostCents,line.qty);
       ready.push({
         productId: line.productId,
-        name: products[0].name,
+        name: products[0].name+" · "+config.purchase,base,
         qty: line.qty,
         unitCostCents: line.unitCostCents,
         oldQty: stock,
@@ -795,7 +798,7 @@ export async function receivePurchase(
         ${purchaseId}, ${input.businessId}, ${input.branchId}, ${input.supplierId}, ${input.number.trim()},
         ${merchandise}, ${input.freightCents}, ${total}, ${input.method}, ${input.note.trim()}, ${userId}
       )`;
-    const weights = ready.map((line) => line.qty * line.unitCostCents);
+    const weights = ready.map((line) => extended(line.unitCostCents,line.qty));
     const freightParts = weights.map((weight, index) => {
       if (merchandise === 0) return index === 0 ? input.freightCents : 0;
       return Math.floor((input.freightCents * weight) / merchandise);
@@ -804,15 +807,15 @@ export async function receivePurchase(
     if (freightParts.length) freightParts[0] += input.freightCents - assigned;
     for (let i = 0; i < ready.length; i += 1) {
       const line = ready[i];
-      const inbound = line.qty * line.unitCostCents + freightParts[i];
-      const newQty = line.oldQty + line.qty;
-      const newCost = newQty > 0 ? Math.round((line.oldQty * line.oldCost + inbound) / newQty) : line.unitCostCents;
+      const inbound = extended(line.unitCostCents,line.qty) + freightParts[i];
+      const newQty = (milli(line.oldQty)+milli(line.base))/1000;
+      const newCost = newQty > 0 ? rounded(BigInt(Math.max(0,milli(line.oldQty)))*BigInt(line.oldCost)+BigInt(inbound)*1000n,BigInt(milli(newQty))) : line.unitCostCents;
       await sql`update products set cost_cents = ${newCost}, updated_at = now() where id = ${line.productId}`;
       await setStock(sql, line.productId, input.branchId, newQty);
       await sql`
         insert into purchase_items (id, purchase_id, product_id, name, qty, unit_cost_cents)
         values (${crypto.randomUUID()}, ${purchaseId}, ${line.productId}, ${line.name}, ${line.qty}, ${line.unitCostCents})`;
-      await movement(sql, input.businessId, line.productId, input.branchId, line.qty, "Compra", "purchase", purchaseId, input.number, userId);
+      await movement(sql, input.businessId, line.productId, input.branchId, line.base, "Compra", "purchase", purchaseId, input.number, userId);
     }
     if (input.method === "credit" && input.supplierId) {
       await sql`update suppliers set balance_cents = balance_cents + ${total} where id = ${input.supplierId}`;
