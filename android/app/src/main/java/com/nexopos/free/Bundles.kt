@@ -15,6 +15,7 @@ fun ProductBundle.expand(catalog:List<Product>,current:Map<String,Long>):Map<Str
     require(parts.size in 2..100){"Seleccione entre 2 y 100 piezas"}
     fun consume(key:String,qty:Long){
         val p=products[pieceId(key)]?:error("Falta un producto del combo")
+        p.ensureFresh()
         val sum=Math.addExact(used[p.id]?:0L,p.base(key,qty))
         require(sum<=p.qty){"Existencia insuficiente de "+p.name}
         used[p.id]=sum

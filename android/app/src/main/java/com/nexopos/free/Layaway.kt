@@ -48,6 +48,7 @@ fun Store.reserve(id:String,customer:String,cart:Map<String,Long>,expected:Long,
     var total=0L
     for((key,q) in cart){
         val p=catalog[pieceId(key)]?:error("Producto desconocido")
+        p.ensureFresh()
         val used=p.base(key,q)
         val st=db.compileStatement("UPDATE products SET qty=qty-?,updated=? WHERE id=? AND qty>=?")
         st.bindLong(1,used);st.bindString(2,at);st.bindString(3,p.id);st.bindLong(4,used)
@@ -56,7 +57,7 @@ fun Store.reserve(id:String,customer:String,cart:Map<String,Long>,expected:Long,
         val step=if(packed(key))1000L else stepFor(p.mode.digits)
         total=Math.addExact(total,extended(p.linePrice(key),q))
         db.execSQL("INSERT INTO hold_items VALUES(?,?,?,?,?,?,?,?,?,?)",arrayOf(UUID.randomUUID().toString(),id,p.id,
-            p.name+" · "+p.lineUnit(key),p.mode.unit,q,factor,step,p.linePrice(key),extended(p.cost,factor)))
+            p.label()+" · "+p.lineUnit(key),p.mode.unit,q,factor,step,p.linePrice(key),extended(p.cost,factor)))
     }
     require(total==expected){"Cambió el carrito. Revise el total"}
     cashMovementInTransaction(db,"ANTICIPO",deposit,"Apartado de "+customer,id)
@@ -87,6 +88,10 @@ fun Store.settle(hold:Hold,amount:Long,cancel:Boolean=false)=withShift{db,shift-
         db.execSQL("UPDATE holds SET paid=paid+?,state=? WHERE id=?",arrayOf(amount,if(complete)"Entregado" else "Pendiente",hold.id))
         cashMovementInTransaction(db,"ABONO_APARTADO",amount,"Apartado de "+hold.name,hold.id)
         if(complete){
+            val items=products().associateBy{it.id}
+            db.rawQuery("SELECT product FROM hold_items WHERE hold_id=?",arrayOf(hold.id)).use{c->
+                while(c.moveToNext())items.getValue(c.getString(0)).ensureFresh()
+            }
             db.execSQL("INSERT INTO sales VALUES(?,?,NULL,?,'Efectivo',?)",arrayOf(hold.id,at,hold.name,hold.total))
             db.execSQL("INSERT INTO lines SELECT id,hold_id,product,label,qty,price,cost FROM hold_items WHERE hold_id=?",arrayOf(hold.id))
             db.execSQL("INSERT INTO line_units SELECT id,unit,factor,step FROM hold_items WHERE hold_id=?",arrayOf(hold.id))

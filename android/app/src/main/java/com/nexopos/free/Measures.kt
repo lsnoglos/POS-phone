@@ -81,6 +81,7 @@ fun Product.base(key:String,q:Long):Long {
 }
 
 fun Activity.chooseMeasure(p:Product,cart:MutableMap<String,Long>,edit:String?=null,asPack:Boolean=false,done:()->Unit){
+    if(p.variant.expired()){Toast.makeText(this,"Producto vencido",Toast.LENGTH_LONG).show();return}
     val m=p.mode
     val remaining=cart.entries.filter{pieceId(it.key)==p.id && it.key!=edit}
         .fold(p.qty){left,row->left-p.base(row.key,row.value)}
@@ -143,7 +144,7 @@ fun Activity.chooseMeasure(p:Product,cart:MutableMap<String,Long>,edit:String?=n
     })
     form.addView(HorizontalScrollView(this).apply{addView(choices)})
     form.addView(result);refresh()
-    val dialog=AlertDialog.Builder(this).setTitle(p.name).setView(ScrollView(this).apply{addView(form)})
+    val dialog=AlertDialog.Builder(this).setTitle(p.label()).setView(ScrollView(this).apply{addView(form)})
         .setNegativeButton("Cancelar",null).setPositiveButton("Aceptar",null).create()
     dialog.setOnShowListener{
         val ok=dialog.getButton(AlertDialog.BUTTON_POSITIVE)

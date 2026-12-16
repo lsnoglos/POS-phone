@@ -9,7 +9,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-data class Product(val id:String,val name:String,val category:String,val barcode:String,val cost:Long,val price:Long,val qty:Long,val photo:String,val mode:Measures=Measures(),val scannedPack:Boolean=false)
+data class Product(val id:String,val name:String,val category:String,val barcode:String,val cost:Long,val price:Long,val qty:Long,val photo:String,val mode:Measures=Measures(),val scannedPack:Boolean=false,val variant:Variant=Variant())
 data class Party(val id:String,val type:String,val name:String,val phone:String,val balance:Long)
 data class Sale(val id:String,val date:String,val customer:String,val method:String,val total:Long)
 
@@ -86,8 +86,8 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,9){
     private fun date()=SimpleDateFormat("yyyy-MM-dd HH:mm:ss",Locale.US).format(Date())
     @Synchronized fun products():List<Product>{
         val rows=mutableListOf<Product>()
-        readableDatabase.rawQuery("SELECT id,name,category,barcode,cost,price,qty,photo,(SELECT value FROM business_settings WHERE key='measure:'||products.id) FROM products ORDER BY name COLLATE NOCASE",null).use { c ->
-            while(c.moveToNext()) rows.add(Product(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getLong(4),c.getLong(5),c.getLong(6),c.getString(7),Measures.read(c.getString(8))))
+        readableDatabase.rawQuery("SELECT id,name,category,barcode,cost,price,qty,photo,(SELECT value FROM business_settings WHERE key='measure:'||products.id),(SELECT value FROM business_settings WHERE key='variant:'||products.id) FROM products ORDER BY name COLLATE NOCASE",null).use { c ->
+            while(c.moveToNext()) rows.add(Product(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getLong(4),c.getLong(5),c.getLong(6),c.getString(7),Measures.read(c.getString(8)),variant=Variant.read(c.getString(9))))
         }
         return rows
     }
@@ -113,6 +113,13 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,9){
             put("barcode",p.barcode.trim());put("cost",p.cost);put("price",p.price)
             put("qty",p.qty);put("photo",p.photo);put("updated",date())
         }
+        p.variant.checked()
+        val prior=products().firstOrNull{it.id==p.id}
+        if(prior!=null && (prior.variant!=p.variant || prior.mode.unit!=p.mode.unit)){
+            readableDatabase.rawQuery("SELECT 1 FROM lines WHERE product_id=? UNION ALL SELECT 1 FROM hold_items WHERE product=? LIMIT 1",arrayOf(p.id,p.id)).use{
+                require(!it.moveToFirst()){"Hay historial de esta variante. Cree otra ficha para cambiar lote, unidad o atributos"}
+            }
+        }
         p.mode.checked()
         val packCode=p.mode.code
         if(packCode.isNotEmpty()){
@@ -126,6 +133,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,9){
         val db=writableDatabase
         db.beginTransaction()
         try{
+            db.execSQL("INSERT OR REPLACE INTO business_settings VALUES(?,?)",arrayOf("variant:"+p.id,p.variant.json()))
             check(db.insertWithOnConflict("products",null,v,SQLiteDatabase.CONFLICT_REPLACE)!=-1L)
             db.execSQL("INSERT OR REPLACE INTO business_settings(key,value) VALUES(?,?)",arrayOf("measure:"+p.id,p.mode.json()))
             db.setTransactionSuccessful()
@@ -183,6 +191,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,9){
             var total=0L
             for((key,q) in cart){
                 val p=catalog[pieceId(key)]?:error("Producto no encontrado")
+                p.ensureFresh()
                 val sum=Math.addExact(used[p.id]?:0L,p.base(key,q))
                 require(sum<=p.qty){"Existencias insuficientes: "+p.name}
                 used[p.id]=sum
@@ -203,7 +212,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,9){
                 check(st.executeUpdateDelete()==1){"No hay suficientes existencias"}
                 val lineId=UUID.randomUUID().toString()
                 db.execSQL("INSERT INTO lines(id,sale_id,product_id,name,qty,price,cost) VALUES(?,?,?,?,?,?,?)",
-                    arrayOf(lineId,id,p.id,p.name+" · "+p.lineUnit(key)+(if(percent>0)" (-"+percent+"%)" else ""),qty,discounted(p.linePrice(key),percent),if(packed(key))extended(p.cost,p.mode.size) else p.cost))
+                    arrayOf(lineId,id,p.id,p.label()+" · "+p.lineUnit(key)+(if(percent>0)" (-"+percent+"%)" else ""),qty,discounted(p.linePrice(key),percent),if(packed(key))extended(p.cost,p.mode.size) else p.cost))
                 db.execSQL("INSERT INTO line_units VALUES(?,?,?,?)",arrayOf(lineId,p.mode.unit,
                     if(packed(key))p.mode.size else 1000L,if(packed(key))1000L else stepFor(p.mode.digits)))
             }

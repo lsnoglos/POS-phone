@@ -91,3 +91,5 @@ feature/nexo-pos-26-pagos-mixtos desde 90b87d862. SQLite v9, copia v4. Cuatro pr
 feature/nexo-pos-27-arqueo desde 5abf72b1a. Dos pruebas locales de laboratorio pasan. Arqueo físico reconstruido desde el efectivo local y tasas de cada venta. La tasa de cierre valora únicamente diferencias. Supone apertura en NIO.
 
 feature/nexo-pos-28-fidelizacion desde dbf9b03cd. Precios unitarios con descuento en venta directa, se aplica el mayor sin apilar. Una prueba de laboratorio aprobada. El canje de puntos sigue aislado. Se añade prueba JVM de devolución y recálculo de fidelidad.
+
+feature/nexo-pos-29-lotes-variantes desde decad614f. Una ficha por lote y variante, bloqueo por fecha local de Nicaragua y etiqueta histórica. Restauradas dos funciones de caja omitidas en fase 27 tras fallo de compilación. Dos pruebas locales de stock pasan. Pendiente validar en Android.

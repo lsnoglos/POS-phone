@@ -125,4 +125,15 @@ class StoreIntegrationTest {
         store.refund(sale.id,"r","Prueba",mapOf(store.returnLines(sale.id).single().id to 1000L),950)
         assertEquals(5,store.discountFor(id))
     }
+    @Test fun expiredLotCannotBeSold(){
+        val v=Variant("L1","2001-01-01","M","Azul")
+        assertTrue(runCatching{v.copy(expires="2027-02-29").checked()}.isFailure)
+        val product=Product("a","Tela","","",100,1000,5000,"",variant=v)
+        store.saveProduct(product)
+        BusinessOps(store).startCash(0,"Prueba")
+        store.restore(store.sheets())
+        assertTrue(runCatching{store.charge(mapOf("a" to 1000L),null,"Tarjeta")}.isFailure)
+        assertEquals(5000L,store.products().single().qty)
+        assertTrue(store.sales().isEmpty())
+    }
 }

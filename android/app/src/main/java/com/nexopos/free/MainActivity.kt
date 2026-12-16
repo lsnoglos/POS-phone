@@ -257,7 +257,7 @@ class MainActivity : Activity() {
             rightMargin=dp(7);bottomMargin=dp(7)
         })
         tile.addView(picture,LinearLayout.LayoutParams(-1,dp(136)))
-        tile.addView(title(product.name,15f).apply{
+        tile.addView(title(product.label(),15f).apply{
             maxLines=2;ellipsize=android.text.TextUtils.TruncateAt.END
         },LinearLayout.LayoutParams(-1,dp(53)))
         val price=if(mode=="purchase")product.cost else product.price
@@ -659,7 +659,7 @@ class MainActivity : Activity() {
             val value=extended(product.linePrice(id),qty)
             total=Math.addExact(total,value)
             val row=row()
-            row.addView(info(product.name+" × "+measured(qty)+" "+product.lineUnit(id)+"\n"+money(value)),
+            row.addView(info(product.label()+" × "+measured(qty)+" "+product.lineUnit(id)+"\n"+money(value)),
                 LinearLayout.LayoutParams(0,-2,1f))
             if(product.mode.manual)row.addView(btn("Editar"){
                 chooseMeasure(product,cart,id){rememberCart();render()}
@@ -708,7 +708,7 @@ class MainActivity : Activity() {
         fun filter(term:String){
             catalog.removeAllViews()
             val match=list.filter{p->
-                term.isEmpty()||p.name.contains(term,true)||p.category.contains(term,true)||p.barcode.contains(term,true)||p.mode.code.contains(term,true)
+                term.isEmpty()||p.label().contains(term,true)||p.category.contains(term,true)||p.barcode.contains(term,true)||p.mode.code.contains(term,true)
             }.sortedWith(compareByDescending<Product>{it.qty>0}.thenBy{it.name.lowercase()})
             catalog.addView(productGrid(match.take(if(term.isBlank())20 else 60),"sale"))
             if(match.isEmpty())catalog.addView(info("No se encontraron productos. Regístrelos en Inventario."))
@@ -977,6 +977,15 @@ class MainActivity : Activity() {
         val barcode=field("Código de barras (opcional)",existing?.barcode?:"")
         detail.addView(info("Categoría"));detail.addView(category)
         detail.addView(info("Código de barras (opcional)"));detail.addView(barcode)
+        val v=existing?.variant?:Variant()
+        val lot=field("Lote",v.lot)
+        val expiration=field("Vencimiento AAAA-MM-DD",v.expires)
+        val sizeName=field("Talla",v.size)
+        val colorName=field("Color",v.color)
+        detail.addView(info("Opcional · registre una ficha por lote y variante con código propio."))
+        listOf(lot,expiration,sizeName,colorName).forEach{detail.addView(it)}
+        fun variant()=Variant(lot.text.toString().trim(),expiration.text.toString().trim(),
+            sizeName.text.toString().trim(),colorName.text.toString().trim()).checked()
         detail.visibility=View.GONE
         wrapper.addView(btn("Más detalles  ▾"){detail.visibility=if(detail.visibility==View.VISIBLE)View.GONE else View.VISIBLE})
         wrapper.addView(detail)
@@ -994,14 +1003,14 @@ class MainActivity : Activity() {
             .setView(scroll).setNegativeButton("Cancelar",null).setNeutralButton("Guardar y otro"){_,_->
                 try{
                     store.saveProduct(Product(existing?.id?:UUID.randomUUID().toString(),name.text.toString(),category.text.toString(),
-                        barcode.text.toString(),cents(cost.text.toString()),cents(price.text.toString()),thousandths(qty.text.toString()),photo,readMode()))
+                        barcode.text.toString(),cents(cost.text.toString()),cents(price.text.toString()),thousandths(qty.text.toString()),photo,readMode(),variant=variant()))
                     productDialog(null)
                     render()
                 }catch(e:Exception){toast(e.message?:"Datos inválidos")}
             }.setPositiveButton("Guardar"){_,_->
                 try{
                     store.saveProduct(Product(existing?.id?:UUID.randomUUID().toString(),name.text.toString(),category.text.toString(),
-                        barcode.text.toString(),cents(cost.text.toString()),cents(price.text.toString()),thousandths(qty.text.toString()),photo,readMode()))
+                        barcode.text.toString(),cents(cost.text.toString()),cents(price.text.toString()),thousandths(qty.text.toString()),photo,readMode(),variant=variant()))
                     render();toast("Producto guardado")
                 }catch(e:Exception){toast(e.message?:"Datos inválidos")}
             }.show()
@@ -1299,6 +1308,53 @@ class MainActivity : Activity() {
         movements.forEach{move->
             body.addView(info(move.date+" · "+move.kind+" · "+money(move.amount)+" · "+move.note))
         }
+        addButton(body,"Arqueo y cierre"){tab="Cierre";render()}
+    }
+    private fun renderCashMovement(){
+        body.addView(title("Movimiento del turno",24f))
+        val open=ops.openCash()
+        if(open==null){
+            body.addView(info("No hay un turno abierto."))
+            addButton(body,"Abrir turno"){tab="Caja";render()}
+            return
+        }
+        body.addView(info("Responsable: "+open.operator+" · Apertura: "+open.opened))
+        body.addView(stat("Efectivo esperado",money(open.expected)))
+        val amount=field("Importe en C$",numeric=true)
+        val reason=field("Motivo obligatorio")
+        body.addView(amount);body.addView(reason)
+        val actions=row()
+        listOf("Entrada" to false,"Salida" to true).forEach{(label,withdrawal)->
+            actions.addView(btn(label){
+                try{
+                    ops.cashMove(cents(amount.text.toString()),reason.text.toString(),withdrawal)
+                    render();toast("Movimiento registrado")
+                }catch(e:Exception){toast(e.message?:"No se pudo registrar")}
+            },LinearLayout.LayoutParams(0,dp(48),1f).apply{rightMargin=dp(7)})
+        }
+        body.addView(actions)
+        body.addView(title("Movimientos del turno",18f))
+        ops.cashMoves().forEach{body.addView(info(it.date+" · "+it.kind+" · "+money(it.amount)+" · "+it.note))}
+    }
+    private fun renderCashClosing(){
+        body.addView(title("Cierre y arqueo",24f))
+        val open=ops.openCash()
+        if(open==null){
+            body.addView(info("No hay un turno abierto para cerrar."))
+            addButton(body,"Abrir turno"){tab="Caja";render()}
+            addButton(body,"Ver historial de turnos"){tab="Turnos";render()}
+            return
+        }
+        body.addView(info("Responsable: "+open.operator+" · Apertura: "+open.opened))
+        body.addView(stat("Fondo inicial",money(open.opening)))
+        val moves=ops.cashMoves(open.id)
+        val received=moves.filter{it.amount>0}.sumOf{it.amount}
+        val withdrawn=moves.filter{it.amount<0}.sumOf{-it.amount}
+        body.addView(stat("Entradas, incluidas ventas en efectivo",money(received)))
+        body.addView(stat("Salidas y retiros",money(withdrawn)))
+        body.addView(stat("Efectivo esperado",money(open.expected)))
+        body.addView(title("Detalle de movimientos",18f))
+        moves.forEach{body.addView(info(it.date+" · "+it.kind+" · "+money(it.amount)+" · "+it.note))}
         val expected=store.expectedDrawer(open)
         body.addView(title("Efectivo físico por moneda",18f))
         body.addView(info("Esperado "+expected))
