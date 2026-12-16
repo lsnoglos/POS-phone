@@ -152,3 +152,6 @@ Las notas anteriores describen hitos sucesivos. La ubicación vigente de los pro
 En el laboratorio, la clave de recuperación del dueño y la clave de firma de licencias tienen usos distintos. El reloj SQLite y el último instante emitido ayudan a rechazar retrocesos mientras se conserve la base. No detectan por sí solos sustitución del archivo completo. La revocación sin conexión puede tardar hasta el vencimiento firmado. Ningún cálculo local demuestra por sí mismo la integridad del dispositivo.
 
 El ensayo de sincronización procesa comandos por negocio, UUID y versiones de cada producto. Un conflicto no cambia existencias. La revisión humana o una regla aprobada debe originar otro comando sobre versiones actuales. Faltan un registro de salida ligado a cada transacción, transporte autenticado, servidor transaccional, reconciliación y ensayos de cortes. No replicar archivos completos.
+
+## Medidas
+La migración 0010 conserva cantidades y cambia su escala a NUMERIC(15,3). La frontera de cálculo usa milésimas y centavos con mitades hacia arriba por línea. Ninguna unidad de peso se convierte automáticamente en volumen. El precio de cada presentación se expresa en centavos. La configuración nula conserva venta de una unidad.

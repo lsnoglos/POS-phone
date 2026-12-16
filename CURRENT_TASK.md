@@ -1,6 +1,6 @@
 # Continuidad de NEXO POS
 
-Usar la punta remota de **feature/nexo-google-04-respaldo-diario**. Último avance funcional **3745e378c8d81bbfa02bdb07e547c708dd63a01a**, desde feature/nexo-fiscal-05-borradores en 22ed8b99. No fusionar main. [Historial y SHA por rama](IMPLEMENTATION_STATUS.md). La tabla conserva el punto de partida ee582433. Verificar nuevos commits antes de continuar.
+Verificar la última rama indicada al final del documento contra GitHub. Nueva cadena desde feature/nexo-google-04-respaldo-diario en 1fb10102. No fusionar main.
 
 ## Qué se puede probar
 
@@ -29,3 +29,5 @@ Usar la punta remota de **feature/nexo-google-04-respaldo-diario**. Último avan
 - En Android conservar la cuenta y el ID del libro existente. Si el archivo no se puede abrir con drive.file, detener la exportación y revisar la autorización. No sustituir el libro anterior.
 - Si falla la migración, conservar el diagnóstico sin credenciales, detener el nuevo flujo y volver a la instalación anterior aislada sin sobrescribir transacciones. No usar el flujo antiguo de invitaciones una vez migrado.
 - Validar con las instrucciones de pruebas del README. La carpeta laboratorio no es parte del paquete web ni un servicio público.
+
+feature/nexo-pos-12-unidades-configuracion desde feature/nexo-google-04-respaldo-diario (1fb10102b). Dos pruebas locales aprobadas. Migración PGlite añadida a CI. Pendiente conectar formularios.
