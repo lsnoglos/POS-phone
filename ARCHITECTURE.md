@@ -60,3 +60,6 @@ Control permite asociar, suspender, reactivar y revocar empleados por negocio co
 
 ## feature/nexo-control-10-invitaciones
 Invitación interna de 48 horas vinculada a contacto ya autenticado y negocio. El cambio de estado impide reutilización.
+
+## feature/nexo-control-11-permisos
+Cupos por propietario, antigüedad y UUID. Selección con suspensión sin borrado. Permisos efectivos por contrato, vigencia, disponibilidad y persona. Fiscal bloqueado.

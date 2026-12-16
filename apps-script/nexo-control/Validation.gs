@@ -7,11 +7,7 @@ function validDate_(value, instant) {
 }
 
 function validPermissions_(value) {
-  const allowed = [
-    "sell", "refund", "products", "stock", "customers", "credit", "purchases",
-    "expenses", "cash", "accounting", "settings", "team", "reports",
-    "fiscal.configure", "fiscal.issue", "fiscal.reports", "fiscal.void",
-  ];
+  const allowed = Object.keys(permissionModules_());
   if (typeof value !== "string" || value.length > 600) return false;
   try {
     const list = JSON.parse(value);

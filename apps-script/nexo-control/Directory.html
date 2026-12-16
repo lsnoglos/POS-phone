@@ -38,7 +38,7 @@ function showBusinesses() {
     rows.length ? directory(rows, b => b.nombre + " " + user(b.propietario_id).nombre,
       "Buscar negocio o propietario", ["Negocio y propietario","Plan","Usuarios","Vigencia","Estado",""],
       b => [identity(b.nombre, user(b.propietario_id).nombre), box("", b.plan, el("small", {}, currency(b.condiciones.mensual_centavos) + " / mes")),
-        box("", b.usuarios_ocupados + " de " + b.condiciones.usuarios, b.requiere_seleccion ? el("small", {}, "Revisar cupo") : null),
+        box("", b.usuarios_ocupados + " de " + b.condiciones.usuarios, b.requiere_seleccion ? el("small", {}, "Revisar cupo") : null, b.solicitud ? el("small", {}, "Solicita " + b.solicitud.total + " cupos") : null),
         dateText(b.estado === "prueba" ? b.prueba_hasta : b.vencimiento), badge(b.estado),
         btn("Abrir", () => openBusiness(b.negocio_id))], filter)
       : box("panel", empty("Registre el primer negocio", "Cree un contacto para el propietario y elija el plan de su negocio.",

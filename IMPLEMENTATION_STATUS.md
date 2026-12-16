@@ -20,3 +20,5 @@ Las pruebas de Node ejecutan los archivos .gs con sustitutos locales de los serv
 **feature/nexo-control-10-empleados** desde feature/nexo-control-09-expedientes-continuacion (ee582433). Control permite asociar, suspender, reactivar y revocar empleados por negocio con revisión y auditoría. Los contactos sin identidad siguen pendientes. Node local con servicios simulados, 42 pruebas aprobadas. Pendiente validación real.
 
 **feature/nexo-control-10-invitaciones** desde feature/nexo-control-10-empleados (d610a563). Invitación interna de 48 horas vinculada a contacto ya autenticado y negocio. El cambio de estado impide reutilización. Node local con servicios simulados, 44 pruebas aprobadas. Pendiente validación real.
+
+**feature/nexo-control-11-permisos** desde feature/nexo-control-10-invitaciones (f18fc58b). Cupos por propietario, antigüedad y UUID. Selección con suspensión sin borrado. Permisos efectivos por contrato, vigencia, disponibilidad y persona. Fiscal bloqueado. Node local con servicios simulados, 46 pruebas aprobadas. Pendiente validación real.

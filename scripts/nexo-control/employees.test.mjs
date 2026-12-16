@@ -85,3 +85,45 @@ test("expiración e identidad sin verificar bloquean el alta",()=>{
     assert.throws(()=>api.acceptEmployee_(book,id,{email:"bob@example.invalid"},membership,token),/Identidad/);
   });
 });
+
+test("reducción conserva dueño y permite elegir personal sin borrar historia",()=>{
+  const {api,id,owner,staff,other,save}=setup();
+  api.editarSuscripcionControl(id,1,{usuarios:3},[]);
+  save(staff);
+  save(other);
+  api.editarSuscripcionControl(id,2,{usuarios:2},[]);
+  verifiedTeam(api,owner,staff,other,(book,a,b,c)=>{
+    const terms=api.teamTerms_(book,id);
+    const seats=api.seated_(book,terms);
+    assert.equal(seats.length,2);
+    assert.equal(seats[0].usuario_id,owner);
+    const excluded=seats[1].usuario_id===staff?c:b;
+    assert.throws(()=>api.effectiveAccess_(book,id,excluded),/cupo/);
+    const keep=api.ownerTeam_(book,id,a).find(m=>m.usuario_id===excluded.subject);
+    api.selectTeam_(book,id,a,[keep.id]);
+    assert.equal(api.effectiveAccess_(book,id,excluded).member.id,keep.id);
+    assert.equal(api.ownerTeam_(book,id,a).length,3);
+  });
+});
+
+test("intersección de contrato, disponibilidad, permisos, vigencia y regulación",()=>{
+  const {api,id,owner,staff,other,save,state}=setup();
+  save(staff);
+  verifiedTeam(api,owner,staff,other,(book,a,b)=>{
+    const access=()=>api.effectiveAccess_(book,id,b);
+    assert.equal(access().permissions.length,0);
+    book.tables.MODULOS.find(m=>m.codigo==="VENTAS").estado_tecnico="validado";
+    assert.equal(access().permissions.join(),"sell");
+    assert.throws(()=>api.manageEmployee_(book,id,a,staff,1,{permisos:'["team"]'}),/delegables/);
+    assert.throws(()=>api.manageEmployee_(book,id,a,staff,1,{plan_id:"x"}),/permitidos/);
+    api.manageEmployee_(book,id,a,staff,1,{permisos:"[]"});
+    assert.equal(access().permissions.length,0);
+    api.requestSeats_(book,id,a,4);
+    assert.ok(state.props.has("seats."+id));
+    book.tables.NEGOCIOS[0].estado="suspendido";
+    const ownerView=api.effectiveAccess_(book,id,a);
+    assert.ok(ownerView.history);
+    assert.equal(ownerView.permissions.length,0);
+    assert.throws(()=>api.ownerTeam_(book,id,a),/autorizado/);
+  });
+});

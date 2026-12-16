@@ -20,6 +20,7 @@ function obtenerPanelControl() {
     for (const row of matrix.filas) {
       const b = businesses.get(row.negocio_id);
       row.propietario_id = b.propietario_id;
+      row.solicitud = JSON.parse(PropertiesService.getScriptProperties().getProperty("seats."+b.id) || "null");
       row.estado_negocio = b.estado;
       row.vendedor_id = b.vendedor_id;
       row.expedientes = { cantidad: book.tables.AUTORIZACIONES_FISCALES.filter(a => a.negocio_id === b.id).length };

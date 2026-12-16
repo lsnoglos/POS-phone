@@ -22,6 +22,7 @@ function inviteDigest_(token) {
 
 function inviteEmployee_(book, id, identity, userId, role, permissions) {
   const terms = teamOwner_(book, id, identity);
+  checkDelegation_(terms, permissions);
   const target = book.tables.USUARIOS.find(u => u.id === userId && u.estado === "activo");
   if (!target || role === "owner" || terms.usuarios_ocupados >= terms.condiciones.usuarios ||
       book.tables.MEMBRESIAS.some(m => m.negocio_id === id && m.usuario_id === userId))
@@ -54,6 +55,7 @@ function acceptEmployee_(book, id, identity, membership, token) {
   const terms = teamTerms_(book, id);
   if (!terms.funciones.EMPLEADOS.habilitado || terms.usuarios_ocupados >= terms.condiciones.usuarios)
     throw new Error("Alta no autorizada");
+  checkDelegation_(terms, m.permisos);
   // The state transition is the replay guard even if property cleanup fails.
   commitControl_(book, id, [reviseControl_("MEMBRESIAS", m.id, m.revision, { estado:"activo" })]);
   props.deleteProperty(key);

@@ -78,3 +78,6 @@ Actualizar Control incluyendo Employees.gs y las plantillas. En Usuarios elegir 
 
 ## feature/nexo-control-10-invitaciones
 Copiar Invitations.gs solo en Control. No publicar funciones internas. Falta verificador, entrega de invitaciones y registro de identidades. Las pruebas simulan sujetos ya vinculados. Validación local con node --test scripts/nexo-control/*.test.mjs (44 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-control-11-permisos
+Incluir Permissions.gs. La lista explícita sustituye al rol, [] deniega todo. Solicitudes en Negocios sin cambio automático de límites. Validar con identidades de prueba aisladas. Validación local con node --test scripts/nexo-control/*.test.mjs (46 pruebas). Mantener el despliegue privado.
