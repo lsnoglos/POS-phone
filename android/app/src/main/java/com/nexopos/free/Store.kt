@@ -402,6 +402,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,8){
                         row.toTypedArray())
                 }
             }
+            bundles() // Reject malformed recipes before committing the restore.
             products().forEach{require(it.qty%stepFor(it.mode.digits)==0L){"Medida de respaldo incompatible"}}
             db.setTransactionSuccessful()
         }finally{db.endTransaction()}

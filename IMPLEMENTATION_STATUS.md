@@ -175,3 +175,5 @@ feature/nexo-pos-23-restauracion-android desde 11cfdf604. Cabeceras antiguas de 
 feature/nexo-pos-24-apartados-android desde 385e30843. SQLite v8 y copia v3. Dos pruebas locales pasan. Se añade prueba de abonos, reintentos, entrega, cancelación y restauración. Falta interfaz. Robolectric pasa en 11cfdf604.
 
 feature/nexo-pos-24-apartados-android desde fff6afdd1. Interfaz de reserva, anticipo, abono, liquidación y reintegro. Dos pruebas locales pasan. Se limita instalación de utilidades PDF en CI a Ubuntu tras 403 de repositorio externo ajeno a las pruebas.
+
+feature/nexo-pos-25-combos-android desde 2bd48d766. Recetas de dos a cien líneas con precios vigentes, sin descuento automático. Dos pruebas de stock de laboratorio pasan. Prueba Android añadida en Robolectric.

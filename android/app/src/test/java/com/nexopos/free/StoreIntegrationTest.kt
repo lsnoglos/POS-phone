@@ -85,4 +85,17 @@ class StoreIntegrationTest {
         assertEquals(1000L,store.products().single().qty)
         assertEquals(2000L,ops.openCash()!!.expected)
     }
+    @Test fun bundleSharesStock(){
+        val mode=Measures("libra",true,3,purchase="libra",pack="Bolsa",size=5000,price=4500)
+        store.saveProduct(Product("a","Arroz","","",600,1000,6000,"",mode))
+        store.saveBundle("Familiar",mapOf("a|V1" to 500L,"a|P2" to 1000L))
+        store.restore(store.sheets())
+        val recipe=store.bundles().single()
+        val expanded=recipe.expand(store.products(),emptyMap())
+        assertTrue(runCatching{recipe.expand(store.products(),expanded)}.isFailure)
+        assertEquals(6000L,store.products().single().qty)
+        BusinessOps(store).startCash(0,"Prueba")
+        store.charge(expanded,null,"Tarjeta")
+        assertEquals(500L,store.products().single().qty)
+    }
 }

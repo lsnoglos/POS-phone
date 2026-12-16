@@ -639,6 +639,16 @@ class MainActivity : Activity() {
             if(product!=null){saleQuery="";search.setText("");cartAdd(product);true}else false
         }
         body.addView(search)
+        val bundles=store.bundles()
+        if(bundles.isNotEmpty())addButton(body,"Agregar combo"){
+            AlertDialog.Builder(this).setTitle("Combos · precios actuales").setItems(bundles.map{it.name}.toTypedArray()){_,i->
+                val combo=bundles[i]
+                try{
+                    val expanded=combo.expand(store.products(),cart)
+                    cart.clear();cart.putAll(expanded);rememberCart();render()
+                }catch(e:Exception){toast(e.message?:"Revise el combo")}
+            }.show()
+        }
         body.addView(title("Carrito · "+cart.size+" líneas",20f))
         val list=store.products()
         val selected=card()
@@ -667,6 +677,14 @@ class MainActivity : Activity() {
         collect.background=GradientDrawable().apply{setColor(0xff0f6e62.toInt());cornerRadius=dp(14).toFloat()}
         collect.setTextColor(Color.WHITE)
         root.addView(collect,LinearLayout.LayoutParams(-1,dp(54)).apply{bottomMargin=dp(8)})
+        if(cart.size>=2)addButton(body,"Guardar carrito como combo"){
+            val name=field("Nombre del combo")
+            AlertDialog.Builder(this).setTitle("Crear combo").setMessage("Conserva cantidades y usa los precios vigentes al agregarlo.")
+                .setView(name).setNegativeButton("Volver",null).setPositiveButton("Guardar"){_,_->
+                    try{store.saveBundle(name.text.toString(),cart);render()}
+                    catch(e:Exception){toast(e.message?:"Revise el combo")}
+                }.show()
+        }
         if(cart.isNotEmpty())addButton(body,"Apartar con anticipo opcional"){
             val name=field("Nombre o referencia del cliente")
             val paid=field("Anticipo C$","0",true)
