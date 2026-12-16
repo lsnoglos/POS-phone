@@ -64,3 +64,5 @@ Las pruebas de Node ejecutan los archivos .gs con sustitutos locales de los serv
 Recuperación adicional sobre fdedd90e. Se reconstruye el índice de Drive por nombre y carpeta ante pérdida de la caché. Dos pruebas específicas de respaldo aprobadas con HTTP simulado.
 
 **feature/nexo-control-14-renovacion** desde feature/nexo-google-03-recuperacion (f52b3966). Sesión SQLite por identidad, renovación automática y al reconectar. Revisión contra escrituras obsoletas tras revocar. Acceso histórico del dueño separado de operaciones. Node local con servicios simulados, 71 pruebas aprobadas. Pendiente validación real.
+
+**feature/nexo-pos-08-excel** desde feature/nexo-control-14-renovacion (e80dfb51). Importación web desde portapapeles de Excel, TSV y CSV simple. Conversor XLSX local sin evaluación de fórmulas. Prueba con libro real, sin escritura en servidor real. Node local con servicios simulados, 73 pruebas aprobadas. Pendiente validación real.

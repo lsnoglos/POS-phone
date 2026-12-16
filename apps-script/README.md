@@ -143,3 +143,6 @@ Para recuperar en otro equipo, autorizar la misma cuenta Google en la misma apli
 
 ## feature/nexo-control-14-renovacion
 Inicializar licenseSession y watchLicense solo en laboratorio. Ante rechazo explícito devolver null al renovar. Fallos temporales no amplían la vigencia. SQLite local no evita restauración maliciosa de archivos. Validación local con node --test scripts/nexo-control/*.test.mjs (71 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-pos-08-excel
+Instalar openpyxl==3.1.5. Ejecutar python3 laboratorio/excel.py libro.xlsx > productos.tsv y abrir en Inventario o pegar directamente desde Excel. Primera hoja, hasta 400 filas, códigos como texto. No admite CSV entrecomillado complejo. Validación local con node --test scripts/nexo-control/*.test.mjs (73 pruebas). Mantener el despliegue privado.

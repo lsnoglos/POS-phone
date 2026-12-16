@@ -1,6 +1,6 @@
-# Continuidad · feature/nexo-control-14-renovacion
+# Continuidad · feature/nexo-pos-08-excel
 
-Base feature/nexo-google-03-recuperacion en f52b3966. Sesión SQLite por identidad, renovación automática y al reconectar. Revisión contra escrituras obsoletas tras revocar. Acceso histórico del dueño separado de operaciones.
+Base feature/nexo-control-14-renovacion en e80dfb51. Importación web desde portapapeles de Excel, TSV y CSV simple. Conversor XLSX local sin evaluación de fórmulas. Prueba con libro real, sin escritura en servidor real.
 
-Siguiente avance — Probar integración con identidad real cuando se configure. Pendiente almacén protegido del dispositivo y exportación desde clientes.
+Siguiente avance — Atajos y recordatorios. Pendiente importación atómica de toda la lista. El servidor anterior guarda fila a fila.
 Mantener Access API cerrada, sin activación comercial ni emisión real. Sin fusionar main. Verificar el último SHA remoto y ejecutar node --test scripts/nexo-control/*.test.mjs. Pendientes Google real, Firebase y pruebas físicas.

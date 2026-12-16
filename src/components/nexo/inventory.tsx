@@ -1,3 +1,4 @@
+import { parseSheet } from "@/lib/nexo/spreadsheet";
 import { internalCode } from "@/lib/nexo/barcodes";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -438,28 +439,27 @@ export function Inventory() {
       )}
       {screen === "importar" && (
         <div className="space-y-2">
-          <p className="text-sm text-muted">CSV con encabezado: nombre,precio,costo,existencia,codigo,categoria,unidad,minimo. Los precios van en córdobas, no en centavos.</p>
+          <p className="text-sm text-muted">Pegue filas de Excel o CSV con nombre,precio,costo,existencia,codigo,categoria,unidad,minimo. Use texto para conservar ceros iniciales del código y precios en la moneda del negocio.</p>
+          <input type="file" accept=".tsv,.csv,.txt" aria-label="Seleccionar archivo de inventario"
+            onChange={async event=>{
+              const file=event.target.files?.[0];
+              if(!file) return;
+              setCsv("");
+              try {
+                if(file.size>1000000) throw Error("Archivo demasiado grande");
+                const text=await file.text();
+                const rows=parseSheet(text);
+                setCsv(text);
+                toast.success(rows.length+" productos para revisar");
+              } catch(error) { toast.error(error instanceof Error?error.message:"No se pudo abrir el archivo"); }
+            }}/>
           <Area value={csv} onChange={(event) => setCsv(event.target.value)} />
           <Button
             type="button"
             onClick={() => {
-              const lines = csv.trim().split(/\r?\n/).filter(Boolean);
-              const header = lines[0]?.split(",").map((cell) => cell.trim().toLowerCase()) ?? [];
-              const col = (cells: string[], name: string) => cells[header.indexOf(name)]?.trim() ?? "";
-              const rows = lines.slice(1).map((line) => {
-                const cells = line.split(",");
-                return {
-                  name: col(cells, "nombre"),
-                  priceCents: Math.round(Number(col(cells, "precio") || 0) * 100),
-                  costCents: Math.round(Number(col(cells, "costo") || 0) * 100),
-                  qty: Number(col(cells, "existencia") || 0),
-                  barcode: col(cells, "codigo"),
-                  category: col(cells, "categoria"),
-                  unit: col(cells, "unidad") || "unidad",
-                  minQty: Number(col(cells, "minimo") || 0),
-                  sku: "",
-                };
-              });
+              let rows;
+              try { rows=parseSheet(csv); }
+              catch(error) { toast.error(error instanceof Error?error.message:"Revise los datos"); return; }
               void importProductsFn({ data: { businessId: business.id, branchId, rows } }).then((result) => {
                 if (!result.ok) toast.error(result.error);
                 else {
