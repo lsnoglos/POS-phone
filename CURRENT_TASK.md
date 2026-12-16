@@ -79,3 +79,5 @@ feature/nexo-pos-22-devoluciones-android desde 12e875692. Dos pruebas de esquema
 feature/nexo-pos-23-restauracion-android desde e326be3cc. Dos pruebas de esquema pasan. Se añaden escenarios de actualización desde v5, reposición, caja, duplicación y reversión ante copia dañada. Robolectric pendiente de ejecución CI.
 
 feature/nexo-pos-23-restauracion-android desde 11cfdf604. Cabeceras antiguas de turno compatibles. Fotos recuperadas en archivos nuevos y validación de importe y costo devueltos. Dos pruebas SQLite y contratos aprobadas localmente.
+
+feature/nexo-pos-24-apartados-android desde 385e30843. SQLite v8 y copia v3. Dos pruebas locales pasan. Se añade prueba de abonos, reintentos, entrega, cancelación y restauración. Falta interfaz. Robolectric pasa en 11cfdf604.

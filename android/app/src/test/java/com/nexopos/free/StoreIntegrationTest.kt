@@ -53,6 +53,8 @@ class StoreIntegrationTest {
 
     @Test fun integerStockMigratesOnlyOnce(){
         val db=store.writableDatabase
+        db.execSQL("DROP TABLE hold_items")
+        db.execSQL("DROP TABLE holds")
         db.execSQL("DROP TABLE refunds")
         db.execSQL("DROP TABLE line_units")
         db.execSQL("INSERT INTO products VALUES('a','Arroz','','',600,1000,3,'','')")
@@ -64,5 +66,23 @@ class StoreIntegrationTest {
             assertEquals("3",store.sheets().getValue("Productos").last()[6])
             store.close()
         }
+    }
+    @Test fun depositDoesNotDoubleCount(){
+        store.saveProduct(Product("a","Jabón","","",500,1000,3000,""))
+        val ops=BusinessOps(store)
+        ops.startCash(0,"Prueba")
+        store.reserve("h","Cliente",mapOf("a" to 2000L),2000,500)
+        val h=store.holds().single()
+        store.settle(h,500)
+        assertTrue(runCatching{store.settle(h,500)}.isFailure)
+        store.restore(store.sheets())
+        store.settle(store.holds().single(),1000)
+        assertEquals(1000L,store.products().single().qty)
+        assertEquals(2000L,store.sales().single().total)
+        assertEquals(2000L,ops.openCash()!!.expected)
+        store.reserve("b","Cliente",mapOf("a" to 1000L),1000,500)
+        store.settle(store.holds().first(),0,true)
+        assertEquals(1000L,store.products().single().qty)
+        assertEquals(2000L,ops.openCash()!!.expected)
     }
 }

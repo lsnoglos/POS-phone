@@ -16,7 +16,7 @@ data class Sale(val id:String,val date:String,val customer:String,val method:Str
 data class ReceiptLine(val name:String,val quantity:Long,val unitPrice:Long)
 data class ReceiptDetails(val sale:Sale,val lines:List<ReceiptLine>,val phone:String,val currency:String,val received:Long,val rate:String,val receivedNio:Long,val changeNio:Long)
 
-class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,7){
+class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,8){
     override fun onCreate(db:SQLiteDatabase){
         db.execSQL("CREATE TABLE products(id TEXT PRIMARY KEY,name TEXT NOT NULL,category TEXT NOT NULL,barcode TEXT NOT NULL,cost INTEGER NOT NULL,price INTEGER NOT NULL,qty INTEGER NOT NULL CHECK(qty>=0),photo TEXT NOT NULL,updated TEXT NOT NULL)")
         db.execSQL("CREATE TABLE parties(id TEXT PRIMARY KEY,type TEXT NOT NULL,name TEXT NOT NULL,phone TEXT NOT NULL,balance INTEGER NOT NULL DEFAULT 0)")
@@ -29,8 +29,10 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,7){
         createCurrencySchema(db)
         createCashierSchema(db)
         createReturnSchema(db)
+        createHolds(db)
     }
     override fun onUpgrade(db:SQLiteDatabase,oldVersion:Int,newVersion:Int){
+        if(oldVersion<8)createHolds(db)
         if(oldVersion<7)createReturnSchema(db)
         if(oldVersion<2){
             db.execSQL("ALTER TABLE lines ADD COLUMN cost INTEGER NOT NULL DEFAULT 0")
@@ -229,6 +231,8 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,7){
     @Synchronized fun sheets():Map<String,List<List<String>>>{
         val specs=linkedMapOf(
             "Productos" to "SELECT id,name,category,barcode,cost,price,qty,photo,updated FROM products ORDER BY name",
+            "Apartados" to "SELECT id,name,total,paid,state,date FROM holds ORDER BY rowid",
+            "DetalleApartados" to "SELECT id,hold_id,product,label,unit,qty,factor,step,price,cost FROM hold_items ORDER BY rowid",
             "UnidadesVenta" to "SELECT line_id,unit,factor,step FROM line_units",
             "Devoluciones" to "SELECT request,line_id,date,qty,amount,cost,reason,operator FROM refunds ORDER BY rowid",
             "Ventas" to "SELECT id,date,party_id,customer,method,total FROM sales ORDER BY date",
@@ -285,7 +289,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,7){
         val db=writableDatabase
         db.beginTransaction()
         try{
-            listOf("refunds","line_units","cashiers","sale_currency","supplier_payments","cash_movements","cash_sessions","purchase_lines","product_suppliers",
+            listOf("hold_items","holds","refunds","line_units","cashiers","sale_currency","supplier_payments","cash_movements","cash_sessions","purchase_lines","product_suppliers",
                 "purchases","business_settings","payments","lines","sales","parties","products").forEach{
                 db.execSQL("DELETE FROM "+it)
             }
@@ -330,6 +334,31 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,7){
                     }
                     stmt.executeInsert()
                 }
+            }
+            for((tab,table) in listOf("Apartados" to "holds","DetalleApartados" to "hold_items")){
+                val rows=tables[tab]?:continue
+                val cols=db.rawQuery("SELECT * FROM "+table+" LIMIT 0",null).use{it.columnNames.toList()}
+                require(rows.firstOrNull()==cols)
+                for(row in rows.drop(1)){
+                    require(row.size==cols.size)
+                    val values=row.mapIndexed{i,v->when(cols[i]){
+                        "qty"->thousandths(v)
+                        "factor","step","price","cost","total","paid"->v.toLong()
+                        else->v
+                    }}
+                    db.execSQL("INSERT INTO "+table+" VALUES("+cols.joinToString(","){"?"}+")",values.toTypedArray())
+                }
+            }
+            for(h in holds()){
+                var total=0L
+                db.rawQuery("SELECT qty,price,step,factor FROM hold_items WHERE hold_id=?",arrayOf(h.id)).use{c->
+                    while(c.moveToNext()){
+                        require(c.getLong(0)%c.getLong(2)==0L)
+                        equivalent(c.getLong(0),c.getLong(3))
+                        total=Math.addExact(total,extended(c.getLong(1),c.getLong(0)))
+                    }
+                }
+                require(total==h.total && (h.state=="Entregado")==(h.total==h.paid)){"Apartado inconsistente"}
             }
             for((tab,table) in listOf("UnidadesVenta" to "line_units","Devoluciones" to "refunds")){
                 val rows=tables[tab]?:continue

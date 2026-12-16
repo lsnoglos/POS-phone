@@ -87,7 +87,7 @@ class GoogleCloud(private val activity: Activity,private val store: Store){
                     backupTables.put(tab,values)
                     data.put(JSONObject().put("range",tab+"!A1").put("values",values))
                 }
-                val backup=JSONObject().put("version",2).put("owner",email)
+                val backup=JSONObject().put("version",3).put("owner",email)
                     .put("tables",backupTables).put("createdAt",System.currentTimeMillis())
                 val backupDate=SimpleDateFormat("yyyyMMdd-HHmmss",Locale.US).format(Date())
                 uploadBytes(token,JSONObject().put("name","nexo-backup-"+backupDate+".json")
@@ -134,17 +134,18 @@ class GoogleCloud(private val activity: Activity,private val store: Store){
                 require(files!=null&&files.length()>0){"No existe ninguna copia de seguridad NEXO POS en Drive"}
                 val fileId=files.getJSONObject(0).getString("id")
                 val backup=JSONObject(request(token,"GET",drive+"/"+fileId+"?alt=media"))
-                require(backup.getInt("version") in 1..2&&backup.getString("owner")==email){
+                require(backup.getInt("version") in 1..3&&backup.getString("owner")==email){
                     "La copia pertenece a otra cuenta o tiene un formato incompatible"
                 }
                 val data=backup.getJSONObject("tables")
                 val tableNames=listOf("Productos","Ventas","DetalleVentas","Clientes","Proveedores","Abonos",
                     "Compras","DetalleCompras","ProveedorProductos","CajaTurnos","CajaMovimientos",
-                    "Configuracion","AbonosProveedores","Cajeros","MonedasVentas","UnidadesVenta","Devoluciones")
+                    "Configuracion","AbonosProveedores","Cajeros","MonedasVentas","UnidadesVenta","Devoluciones","Apartados","DetalleApartados")
                 val restored=linkedMapOf<String,List<List<String>>>()
                 var photoIssues=0
                 for(tab in tableNames){
-                    if(backup.getInt("version")==1 && !data.has(tab) && tab in listOf("Cajeros","MonedasVentas","UnidadesVenta","Devoluciones"))continue
+                    if(backup.getInt("version")<3 && !data.has(tab) && tab in listOf("Apartados","DetalleApartados"))continue
+                    if(backup.getInt("version")==1 && !data.has(tab) && tab in listOf("Cajeros","MonedasVentas","UnidadesVenta","Devoluciones","Apartados","DetalleApartados"))continue
                     val list=mutableListOf<List<String>>()
                     val rows=data.getJSONArray(tab)
                     for(i in 0 until rows.length()){
@@ -243,7 +244,7 @@ class GoogleCloud(private val activity: Activity,private val store: Store){
         val tabs=JSONArray()
         listOf("Productos","Ventas","DetalleVentas","Clientes","Proveedores","Abonos",
             "Compras","DetalleCompras","ProveedorProductos","CajaTurnos","CajaMovimientos",
-            "Configuracion","AbonosProveedores","Cajeros","MonedasVentas","UnidadesVenta","Devoluciones").forEach{
+            "Configuracion","AbonosProveedores","Cajeros","MonedasVentas","UnidadesVenta","Devoluciones","Apartados","DetalleApartados").forEach{
             tabs.put(JSONObject().put("properties",JSONObject().put("title",it)))
         }
         val sheetId=JSONObject(request(token,"POST",sheets,
@@ -263,7 +264,7 @@ class GoogleCloud(private val activity: Activity,private val store: Store){
     private fun ensureTabs(token:String,id:String){
         val wanted=listOf("Productos","Ventas","DetalleVentas","Clientes","Proveedores","Abonos",
             "Compras","DetalleCompras","ProveedorProductos","CajaTurnos","CajaMovimientos",
-            "Configuracion","AbonosProveedores","Cajeros","MonedasVentas","UnidadesVenta","Devoluciones")
+            "Configuracion","AbonosProveedores","Cajeros","MonedasVentas","UnidadesVenta","Devoluciones","Apartados","DetalleApartados")
         val result=JSONObject(request(token,"GET",sheets+"/"+id+
             "?fields="+enc("sheets(properties(title))")))
         val existing=mutableSetOf<String>()
