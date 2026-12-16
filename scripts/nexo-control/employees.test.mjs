@@ -155,6 +155,12 @@ test("RSA real, alteración, sustitución, expiración, reloj, cupos de disposit
   const p=JSON.parse(envelope.payload);
   const check=(e=envelope,expected=p,now=p.issued,clock={last:0,issued:0})=>verifyLicense(e,keys,expected,clock,now);
   assert.equal((await check()).renew,false);
+  const service=protectedService({load:async()=>({keys,envelope,expected:p,clock:{last:0,issued:0}}),
+    advance:async()=>{}},new Map([["sale.create",scope=>scope.business],["fiscal.issue",()=>assert.fail()]]));
+  assert.deepEqual(await service("menu"),["sale.create"]);
+  assert.equal(await service("sale.create",{business:"fake"}),id);
+  for(const op of ["fiscal.issue","inventory.write","settings.write","reports.export","__proto__"])
+    await assert.rejects(service(op),/restringida/);
   const renewed=await check(envelope,p,p.renew);
   assert.ok(renewed.renew);
   await assert.rejects(check(envelope,p,p.issued,renewed.clock),/Reloj/);
@@ -163,4 +169,13 @@ test("RSA real, alteración, sustitución, expiración, reloj, cupos de disposit
     await assert.rejects(check(envelope,{...p,[field]:"otro"}),/Vínculo/);
   await assert.rejects(check({...envelope,payload:JSON.stringify({...p,modules:["NEXO_FISCAL"]})}),/Firma/);
   await assert.rejects(check({...envelope,signature:"AAAA"}),/Firma/);
+});
+
+import {protectedService,refreshOnline} from "../../src/lib/nexo/staging/guard.mjs";
+test("primer acceso sin conexión y revocación conectada",async()=>{
+  let revoked=false;
+  const session={load:async()=>({}),renew:async()=>null,revoke:async()=>{revoked=true}};
+  await assert.rejects(refreshOnline(session,false),/conexión/);
+  await assert.rejects(refreshOnline(session,true),/revocado/);
+  assert.ok(revoked);
 });

@@ -87,3 +87,6 @@ Licenses.gs requiere LICENSE_KID y LICENSE_RSA_PRIVATE PKCS8 exclusivamente en p
 
 ## feature/nexo-auth-01-providers
 Consultar FIREBASE.md. Pruebas de contrato con dobles del SDK, sin tokens reales. Validación local con node --test scripts/nexo-control/*.test.mjs (49 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-pos-01-entitlements
+Ensayar staging solo con copia aislada. Antes de migrar respaldar y mapear IDs, validar licencias por usuario y comparar permisos. Conservar instalación original para reversión. Validación local con node --test scripts/nexo-control/*.test.mjs (50 pruebas). Mantener el despliegue privado.
