@@ -169,13 +169,15 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,9){
             payment?.get(3)?.toLongOrNull()?:0L,payment?.get(4)?.toLongOrNull()?:0L)
     }
     /** Stock and sale commit atomically; no duplicate lines for repeated scans. */
-    @Synchronized fun charge(cart:Map<String,Long>,partyId:String?,method:String,currency:String="NIO",received:Long=0L,rate:String="1",receivedNio:Long=0L,changeNio:Long=0L,split:Mixed?=null):Sale{
+    @Synchronized fun charge(cart:Map<String,Long>,partyId:String?,method:String,currency:String="NIO",received:Long=0L,rate:String="1",receivedNio:Long=0L,changeNio:Long=0L,split:Mixed?=null,quotedDiscount:Int=0,quotedTotal:Long?=null):Sale{
         require(cart.isNotEmpty()){"El carrito está vacío"}
         require(method in listOf("Efectivo","Transferencia","Tarjeta","Fiado","Mixto") && (method=="Mixto")==(split!=null))
         require(readableDatabase.rawQuery("SELECT id FROM cash_sessions WHERE closed IS NULL LIMIT 1",null).use{it.moveToFirst()}){"Debe abrir un turno de caja antes de vender"}
         val db=writableDatabase
         db.beginTransaction()
         try{
+            val percent=discountFor(partyId)
+            require(percent==quotedDiscount){"Cambió la promoción. Vuelva a revisar el cobro"}
             val catalog=products().associateBy{it.id}
             val used=mutableMapOf<String,Long>()
             var total=0L
@@ -184,8 +186,9 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,9){
                 val sum=Math.addExact(used[p.id]?:0L,p.base(key,q))
                 require(sum<=p.qty){"Existencias insuficientes: "+p.name}
                 used[p.id]=sum
-                total=Math.addExact(total,extended(p.linePrice(key),q))
+                total=Math.addExact(total,extended(discounted(p.linePrice(key),percent),q))
             }
+            require(quotedTotal==null || quotedTotal==total){"Cambió el total. Revise el carrito"}
             val customer=partyId?.let{id->parties("cliente").firstOrNull{it.id==id}}
             if(method=="Fiado")require(customer!=null){"Seleccione un cliente para el fiado"}
             val id=UUID.randomUUID().toString()
@@ -200,7 +203,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,9){
                 check(st.executeUpdateDelete()==1){"No hay suficientes existencias"}
                 val lineId=UUID.randomUUID().toString()
                 db.execSQL("INSERT INTO lines(id,sale_id,product_id,name,qty,price,cost) VALUES(?,?,?,?,?,?,?)",
-                    arrayOf(lineId,id,p.id,p.name+" · "+p.lineUnit(key),qty,p.linePrice(key),if(packed(key))extended(p.cost,p.mode.size) else p.cost))
+                    arrayOf(lineId,id,p.id,p.name+" · "+p.lineUnit(key)+(if(percent>0)" (-"+percent+"%)" else ""),qty,discounted(p.linePrice(key),percent),if(packed(key))extended(p.cost,p.mode.size) else p.cost))
                 db.execSQL("INSERT INTO line_units VALUES(?,?,?,?)",arrayOf(lineId,p.mode.unit,
                     if(packed(key))p.mode.size else 1000L,if(packed(key))1000L else stepFor(p.mode.digits)))
             }

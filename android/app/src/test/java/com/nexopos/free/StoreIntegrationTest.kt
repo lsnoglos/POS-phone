@@ -113,4 +113,16 @@ class StoreIntegrationTest {
         assertEquals(9750L,countedCents(mapOf(5000L to 1L,250L to 19L)))
         assertTrue(runCatching{payment.copy(card=10001).change(10000)}.isFailure)
     }
+    @Test fun discountsRespectReturns(){
+        store.saveProduct(Product("a","Pan","","",100,1000,5000,""))
+        val ops=BusinessOps(store)
+        ops.startCash(0,"Prueba")
+        val id=store.saveParty("cliente","Ana","")
+        ops.saveSettings(mapOf("promo" to "5","loyal" to "10","loyal_min" to "9.50"))
+        val sale=store.charge(mapOf("a" to 1000L),id,"Tarjeta",quotedDiscount=5)
+        assertEquals(950L,sale.total)
+        assertEquals(10,store.discountFor(id))
+        store.refund(sale.id,"r","Prueba",mapOf(store.returnLines(sale.id).single().id to 1000L),950)
+        assertEquals(5,store.discountFor(id))
+    }
 }

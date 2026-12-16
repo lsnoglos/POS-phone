@@ -790,7 +790,9 @@ class MainActivity : Activity() {
         }
         dialog.show()
     }
-    private fun checkoutDialog(total:Long){
+    private fun checkoutDialog(gross:Long){
+        var total=gross
+        var discount=0
         if(ops.openCash()==null){
             AlertDialog.Builder(this).setTitle("Abra un turno de caja")
                 .setMessage("Antes de cobrar debe abrir caja e identificar al cajero. El carrito permanecerá guardado.")
@@ -807,6 +809,8 @@ class MainActivity : Activity() {
             setSelection((customers.indexOfFirst{it.id==chosenCustomer}+1).coerceAtLeast(0))
         }
         form.addView(customersSpinner)
+        val summary=title("Total "+money(gross),19f)
+        form.addView(summary)
         form.addView(info("Forma de pago"))
         val methods=listOf("Efectivo","Transferencia","Tarjeta","Fiado","Mixto")
         val methodsSpinner=Spinner(this).apply{
@@ -869,8 +873,26 @@ class MainActivity : Activity() {
         }
         inputs.forEach{it.addTextChangedListener(simpleWatcher{updateChange()})}
         methodsSpinner.onItemSelectedListener=currencySpinner.onItemSelectedListener
-        updateChange()
-        val dialog=AlertDialog.Builder(this).setCustomTitle(title("Confirmar cobro · "+money(total),21f).apply{setPadding(dp(18),dp(14),dp(14),dp(8))})
+        val catalog=store.products().associateBy{it.id}
+        fun refreshPrice(){
+            val id=customers.getOrNull(customersSpinner.selectedItemPosition-1)?.id
+            try{
+                discount=store.discountFor(id)
+                total=cart.entries.fold(0L){sum,item->
+                    val price=catalog.getValue(pieceId(item.key)).linePrice(item.key)
+                    Math.addExact(sum,extended(discounted(price,discount),item.value))
+                }
+                summary.text="Total "+money(total)+(if(discount>0)" · "+discount+"% de descuento · Ahorro "+money(gross-total) else "")
+                if(currencySpinner.selectedItemPosition==0)received.setText(BigDecimal.valueOf(total,2).toPlainString())
+                updateChange()
+            }catch(e:Exception){discount=-1;summary.text=e.message?:"Revise el descuento"}
+        }
+        customersSpinner.onItemSelectedListener=object:android.widget.AdapterView.OnItemSelectedListener{
+            override fun onNothingSelected(parent:android.widget.AdapterView<*>?){}
+            override fun onItemSelected(parent:android.widget.AdapterView<*>?,view:View?,position:Int,id:Long){refreshPrice()}
+        }
+        refreshPrice()
+        val dialog=AlertDialog.Builder(this).setCustomTitle(title("Confirmar cobro",21f).apply{setPadding(dp(18),dp(14),dp(14),dp(8))})
             .setView(ScrollView(this).apply{addView(form)}).setNegativeButton("Cancelar",null)
             .setPositiveButton("Registrar venta",null).create()
         dialog.setOnShowListener{
@@ -892,7 +914,7 @@ class MainActivity : Activity() {
                     val saved=store.charge(cart.toMap(),customerId,payment,
                         if(payment=="Efectivo")selectedCurrency else "NIO",
                         originalReceived,appliedRate,if(payment=="Efectivo")paid else 0L,
-                        if(payment=="Efectivo")paid-total else 0L,if(payment=="Mixto")split() else null)
+                        if(payment=="Efectivo")paid-total else 0L,if(payment=="Mixto")split() else null,discount,total)
                     val change=if(payment=="Efectivo")paid-total else 0L
                     cart.clear();rememberCart();chosenCustomer=null;chosenMethod=payment
                     dialog.dismiss()
@@ -1375,6 +1397,9 @@ class MainActivity : Activity() {
             Triple("tax_id","Identificación fiscal (opcional)",""),
             Triple("currency","Moneda","NIO"),
             Triple("credit_days","Días habituales de crédito","30"),
+            Triple("promo","Promoción general en venta directa (%)","0"),
+            Triple("loyal","Descuento por fidelidad (%) · se aplica el mayor","0"),
+            Triple("loyal_min","Compras previas netas sin fiado (C$)","0"),
             Triple("usd_buy","Compra del dólar (C$ por US$1)","36.50"),
             Triple("usd_sell","Venta del dólar (C$ por US$1)","37.00"))
         val inputs=linkedMapOf<String,EditText>()
@@ -1392,6 +1417,9 @@ class MainActivity : Activity() {
                 val buy=BigDecimal(data.getValue("usd_buy"))
                 val sell=BigDecimal(data.getValue("usd_sell"))
                 require(buy>BigDecimal.ZERO && sell>BigDecimal.ZERO && sell>=buy){"Revise las tasas de compra y venta del dólar"}
+                require(data.getValue("promo").toInt() in 0..99 && data.getValue("loyal").toInt() in 0..99){"Use porcentajes enteros entre 0 y 99"}
+                val threshold=BigDecimal(data.getValue("loyal_min")).movePointRight(2).longValueExact()
+                require(threshold>=0 && (threshold>0 || data.getValue("loyal").toInt()==0)){"Indique el mínimo de fidelidad"}
                 ops.saveSettings(data);render();toast("Configuración guardada localmente")
             }catch(e:Exception){toast(e.message?:"Datos inválidos")}
         }

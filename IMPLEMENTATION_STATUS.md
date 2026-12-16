@@ -181,3 +181,5 @@ feature/nexo-pos-25-combos-android desde 2bd48d766. Recetas de dos a cien línea
 feature/nexo-pos-26-pagos-mixtos desde 90b87d862. SQLite v9, copia v4. Cuatro pruebas locales de esquema y laboratorio de caja pasan. Se usa Maven Central para Robolectric por fallo HTTP al obtener dependencias. Validación Android pendiente.
 
 feature/nexo-pos-27-arqueo desde 5abf72b1a. Dos pruebas locales de laboratorio pasan. Arqueo físico reconstruido desde el efectivo local y tasas de cada venta. La tasa de cierre valora únicamente diferencias. Supone apertura en NIO.
+
+feature/nexo-pos-28-fidelizacion desde dbf9b03cd. Precios unitarios con descuento en venta directa, se aplica el mayor sin apilar. Una prueba de laboratorio aprobada. El canje de puntos sigue aislado. Se añade prueba JVM de devolución y recálculo de fidelidad.
