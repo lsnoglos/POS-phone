@@ -1440,7 +1440,7 @@ class MainActivity : Activity() {
         val open=ops.openCash()
         if(open==null){
             body.addView(info("No hay un turno abierto. El fondo inicial no se registra como venta."))
-            val cashiers=store.cashiers()
+            val cashiers=store.cashierProfiles()
             if(cashiers.isEmpty()){
                 body.addView(info("Primero registre un cajero en Más → Cajeros."))
                 addButton(body,"Registrar cajero"){cashierFromOpening=true;tab="Cajeros";render()}
@@ -1449,8 +1449,8 @@ class MainActivity : Activity() {
             body.addView(info("Seleccione el cajero responsable del turno"))
             addButton(body,"+ Nuevo cajero"){cashierFromOpening=true;tab="Cajeros";render()}
             val cashierSpinner=Spinner(this).apply{
-                adapter=themedAdapter(cashiers.map{it.second})
-                setSelection(cashiers.indexOfFirst{it.first==cashierSelection}.coerceAtLeast(0))
+                adapter=themedAdapter(cashiers.map{it.name+" · "+(if(it.phone.isBlank())"ID "+it.id.take(8) else it.phone+" · "+it.id.take(8))})
+                setSelection(cashiers.indexOfFirst{it.id==cashierSelection}.coerceAtLeast(0))
                 setBackgroundColor(surface)
             }
             body.addView(cashierSpinner)
@@ -1461,7 +1461,7 @@ class MainActivity : Activity() {
                 try{
                     require(initial.text.isNotBlank()){"Indique el fondo inicial, incluso si es cero"}
                     val cashier=cashiers[cashierSpinner.selectedItemPosition]
-                    ops.startCash(cents(initial.text.toString()),cashier.second,cashier.first)
+                    ops.startCash(cents(initial.text.toString()),cashier.name,cashier.id)
                     cashierSelection=null
                     if(checkoutAfterOpening){checkoutAfterOpening=false;tab="Venta"}
                     render();toast("Caja abierta")
@@ -1476,18 +1476,7 @@ class MainActivity : Activity() {
         addButton(body,"Historial de aperturas y cierres"){tab="Turnos";render()}
         body.addView(stat("Efectivo esperado en el cajón",money(open.expected)))
         body.addView(info("Turno abierto: "+open.opened+" · fondo "+money(open.opening)))
-        val amount=field("Monto de entrada o retiro C$",numeric=true)
-        val reason=field("Motivo (obligatorio)")
-        body.addView(amount);body.addView(reason)
-        val commands=row()
-        listOf("Entrada" to false,"Retiro" to true).forEach{(name,withdrawal)->
-            commands.addView(btn(name){
-                try{ops.cashMove(cents(amount.text.toString()),reason.text.toString(),withdrawal)
-                    render();toast("Movimiento registrado")}
-                catch(e:Exception){toast(e.message?:"Error del movimiento")}
-            },LinearLayout.LayoutParams(0,dp(48),1f).apply{rightMargin=dp(7)})
-        }
-        body.addView(commands)
+        addCashMovementControls()
         body.addView(title("Movimientos del turno",18f))
         val movements=ops.cashMoves()
         if(movements.isEmpty())body.addView(info("Sin movimientos registrados."))
@@ -1495,6 +1484,35 @@ class MainActivity : Activity() {
             body.addView(info(move.date+" · "+move.kind+" · "+money(move.amount)+" · "+move.note))
         }
         addButton(body,"Arqueo y cierre"){tab="Cierre";render()}
+    }
+    private fun addCashMovementControls(){
+        val buttons=row()
+        for((label,withdrawal) in listOf("Entrada de efectivo" to false,"Retiro de efectivo" to true)){
+            buttons.addView(btn(label){
+                val options=if(withdrawal)listOf("Depósito o caja fuerte","Gasto menor","Retiro del propietario","Otro")
+                    else listOf("Cambio adicional","Aporte de efectivo","Reintegro de gasto","Otro")
+                val panel=column().apply{setPadding(dp(16),dp(8),dp(16),dp(8))}
+                val amount=field("Importe C$",numeric=true)
+                val reason=Spinner(this).apply{adapter=themedAdapter(options)}
+                val note=field("Detalle o referencia (obligatorio)")
+                panel.addView(info("Efectivo físico en córdobas · "+label))
+                panel.addView(amount);panel.addView(info("Motivo"));panel.addView(reason);panel.addView(note)
+                panel.addView(info("Las ventas, devoluciones y pagos registrados por su módulo no deben repetirse aquí."))
+                val dialog=dialogBuilder().setTitle(label).setView(panel).setNegativeButton("Cancelar",null)
+                    .setPositiveButton("Registrar",null).create()
+                dialog.setOnShowListener{
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
+                        try{
+                            require(note.text.isNotBlank()){"Indique el detalle del movimiento"}
+                            ops.cashMove(cents(amount.text.toString()),options[reason.selectedItemPosition]+": "+note.text.toString().trim(),withdrawal)
+                            dialog.dismiss();render();toast("Movimiento registrado")
+                        }catch(e:Exception){toast(e.message?:"Revise el movimiento")}
+                    }
+                }
+                dialog.show()
+            },LinearLayout.LayoutParams(0,dp(54),1f).apply{rightMargin=dp(6)})
+        }
+        body.addView(buttons)
     }
     private fun renderCashMovement(){
         body.addView(title("Movimiento del turno",24f))
@@ -1506,19 +1524,7 @@ class MainActivity : Activity() {
         }
         body.addView(info("Responsable: "+open.operator+" · Apertura: "+open.opened))
         body.addView(stat("Efectivo esperado",money(open.expected)))
-        val amount=field("Importe en C$",numeric=true)
-        val reason=field("Motivo obligatorio")
-        body.addView(amount);body.addView(reason)
-        val actions=row()
-        listOf("Entrada" to false,"Salida" to true).forEach{(label,withdrawal)->
-            actions.addView(btn(label){
-                try{
-                    ops.cashMove(cents(amount.text.toString()),reason.text.toString(),withdrawal)
-                    render();toast("Movimiento registrado")
-                }catch(e:Exception){toast(e.message?:"No se pudo registrar")}
-            },LinearLayout.LayoutParams(0,dp(48),1f).apply{rightMargin=dp(7)})
-        }
-        body.addView(actions)
+        addCashMovementControls()
         body.addView(title("Movimientos del turno",18f))
         ops.cashMoves().forEach{body.addView(info(it.date+" · "+it.kind+" · "+money(it.amount)+" · "+it.note))}
     }
