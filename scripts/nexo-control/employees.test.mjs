@@ -179,3 +179,21 @@ test("primer acceso sin conexión y revocación conectada",async()=>{
   await assert.rejects(refreshOnline(session,true),/revocado/);
   assert.ok(revoked);
 });
+
+test("expediente administrativo separado de contratación, disponibilidad y emisión",()=>{
+  const {api,id,owner,staff,other}=setup();
+  api.registrarExpedienteControl(id,{sucursal:"Centro"});
+  verifiedTeam(api,owner,staff,other,(book,a)=>{
+    const view=draft=>api.fiscalDemo_(book,id,a,"Centro",draft);
+    assert.throws(()=>view(),/restringido/);
+    const mod=book.tables.MODULOS.find(m=>m.codigo==="NEXO_FISCAL");
+    mod.estado_tecnico="validado";
+    assert.throws(()=>view(),/restringido/);
+    book.tables.PLAN_MODULOS.filter(r=>r.modulo_id===mod.id).forEach(r=>r.contratado=true);
+    const result=view({sucursal:"Centro",autorizacion:"TEST"});
+    assert.equal(result.dossier.status,"pendiente");
+    assert.equal(result.complete,false);
+    assert.equal(result.real,false);
+    assert.throws(()=>view({estado:"verificada"}),/permitidos/);
+  });
+});

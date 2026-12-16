@@ -90,3 +90,6 @@ Consultar FIREBASE.md. Pruebas de contrato con dobles del SDK, sin tokens reales
 
 ## feature/nexo-pos-01-entitlements
 Ensayar staging solo con copia aislada. Antes de migrar respaldar y mapear IDs, validar licencias por usuario y comparar permisos. Conservar instalación original para reversión. Validación local con node --test scripts/nexo-control/*.test.mjs (50 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-fiscal-01-configuracion
+Agregar FiscalDemo.gs. Probar en copia aislada. Sin sesión los menús permanecen ocultos. No marcar validado en Sheets. Validación local con node --test scripts/nexo-control/*.test.mjs (51 pruebas). Mantener el despliegue privado.

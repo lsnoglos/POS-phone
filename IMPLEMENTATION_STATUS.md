@@ -28,3 +28,5 @@ Las pruebas de Node ejecutan los archivos .gs con sustitutos locales de los serv
 **feature/nexo-auth-01-providers** desde feature/nexo-control-12-licencias (bd3d180f). Adaptador modular Firebase y verificador de servidor con Admin SDK inyectado. Sin credenciales ni conexión pública. Node local con servicios simulados, 49 pruebas aprobadas. Pendiente validación real.
 
 **feature/nexo-pos-01-entitlements** desde feature/nexo-auth-01-providers (48be84bd). Servicio aislado valida firma por operación y deriva menú y ámbito desde licencia. Renovación explícita al conectar. Sin activar en producción. Node local con servicios simulados, 50 pruebas aprobadas. Pendiente validación real.
+
+**feature/nexo-fiscal-01-configuracion** desde feature/nexo-pos-01-entitlements (4aef1d92). Control proyecta expediente por negocio y sucursal, sin autorización de emisión. Formularios web y Android desconectados hasta recibir sesión verificada. Node local con servicios simulados, 51 pruebas aprobadas. Pendiente validación real.

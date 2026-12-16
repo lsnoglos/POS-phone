@@ -372,6 +372,7 @@ class MainActivity : Activity() {
         })
         header.addView(identity,LinearLayout.LayoutParams(0,-2,1f))
         header.addView(btn("⚙"){showQuickSettings()},LinearLayout.LayoutParams(dp(48),dp(42)))
+        addFiscalMenu(header, null) // Closed until verified session binding.
         root.addView(header)
         syncStatus=TextView(this).apply{
             text=if(syncInProgress)"Sincronizando con Google Sheets…" else ""
@@ -486,6 +487,55 @@ class MainActivity : Activity() {
         navigate("Historial de turnos","Aperturas, cierres y responsables","Turnos")
         navigate("Historial de movimientos","Ventas, compras y movimientos registrados","Historial")
     }
+    private data class FiscalSession(
+        val contracted:Boolean, val available:Boolean, val read:Boolean, val editable:Boolean,
+        val status:String, val values:Map<String,String>, val save:(Map<String,String>)->Unit
+    )
+
+    private fun addFiscalMenu(header:LinearLayout, session:FiscalSession?) {
+        if(session == null || !session.contracted || !session.available || !session.read) return
+        header.addView(btn("⋮") {
+            AlertDialog.Builder(this).setItems(arrayOf("NEXO Fiscal")) { _,_ ->
+                val form=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
+                val labels=linkedMapOf(
+                    "regimen" to "Régimen (general o cuota_fija)",
+                    "razon" to "Razón social",
+                    "comercial" to "Nombre comercial",
+                    "ruc" to "RUC",
+                    "direccion" to "Dirección",
+                    "telefono" to "Teléfono",
+                    "sucursal" to "Sucursal",
+                    "autorizacion" to "Número de autorización DGI",
+                    "fecha" to "Fecha de autorización",
+                    "inicio" to "Fecha de inicio",
+                    "serie" to "Serie",
+                    "desde" to "Desde",
+                    "hasta" to "Hasta",
+                    "inicial" to "Número inicial",
+                    "version" to "Versión fiscal",
+                    "formato" to "Formato de impresión",
+                    "impuestos" to "Impuestos",
+                    "tratamientos" to "Tratamientos por producto"
+                )
+                val inputs=labels.mapValues { (key,label) ->
+                    EditText(this).apply {
+                        hint=label
+                        setText(session.values[key].orEmpty())
+                        isEnabled=session.editable
+                        form.addView(this)
+                    }
+                }
+                val dialog=AlertDialog.Builder(this).setTitle("MUESTRA SIN VALIDEZ FISCAL")
+                    .setMessage("Expediente · "+session.status)
+                    .setView(ScrollView(this).apply { addView(form) }).setNegativeButton("Cerrar",null)
+                if(session.editable) dialog.setPositiveButton("Guardar borrador") { _,_ ->
+                    session.save(inputs.mapValues { it.value.text.toString() })
+                }
+                dialog.show()
+            }.show()
+        },LinearLayout.LayoutParams(dp(48),dp(42)))
+    }
+
     private fun renderMore(){
         body.addView(title("Más opciones",25f))
         navigate("Clientes","Directorio y datos de clientes","Clientes")

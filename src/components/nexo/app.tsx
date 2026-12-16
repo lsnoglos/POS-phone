@@ -123,6 +123,7 @@ export function NexoApp({ user }: { user: AppUser }) {
               {businesses.data.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
             </select>
           )}
+        <FiscalMenu key={business.id} business={business.id} />
         </header>
         {business.isDemo && (
           <p className="mx-4 rounded-xl bg-clay-soft px-3 py-2 text-sm">
@@ -240,4 +241,62 @@ function Onboarding({ displayName, onCreated }: { displayName: string; onCreated
       </Button>
     </main>
   );
+}
+
+type FiscalSession = {
+  business: string;
+  contracted: boolean;
+  available: boolean;
+  read: boolean;
+  editable: boolean;
+  status: string;
+  values: Record<string,string>;
+  save: (draft: Record<string,string>) => Promise<void>;
+};
+
+function FiscalMenu({ business, session }: { business:string; session?:FiscalSession }) {
+  const [open,setOpen] = useState(false);
+  if (!session?.contracted || !session.available || !session.read || session.business !== business) return null;
+  const labels:Record<string,string> = {
+    "regimen": "Régimen (general o cuota_fija)",
+    "razon": "Razón social",
+    "comercial": "Nombre comercial",
+    "ruc": "RUC",
+    "direccion": "Dirección",
+    "telefono": "Teléfono",
+    "sucursal": "Sucursal",
+    "autorizacion": "Número de autorización DGI",
+    "fecha": "Fecha de autorización",
+    "inicio": "Fecha de inicio",
+    "serie": "Serie",
+    "desde": "Desde",
+    "hasta": "Hasta",
+    "inicial": "Número inicial",
+    "version": "Versión fiscal",
+    "formato": "Formato de impresión",
+    "impuestos": "Impuestos",
+    "tratamientos": "Tratamientos por producto"
+};
+  return <details className="relative">
+    <summary aria-label="Opciones fiscales" className="cursor-pointer text-2xl">⋮</summary>
+    <button type="button" className="absolute right-0 w-44 rounded-xl bg-surface p-3" onClick={()=>setOpen(true)}>NEXO Fiscal</button>
+    {open && <dialog open className="fixed inset-0 z-50 m-auto max-h-[85dvh] overflow-auto rounded-xl bg-surface p-5 text-foreground">
+      <h2>NEXO Fiscal · MUESTRA SIN VALIDEZ FISCAL</h2>
+      <p>Expediente · {session.status}</p>
+      <form onSubmit={async event=>{
+        event.preventDefault();
+        if (!session.editable) return;
+        const draft = Object.fromEntries(new FormData(event.currentTarget)) as Record<string,string>;
+        try { await session.save(draft); setOpen(false); }
+        catch { toast.error("No se guardó la configuración"); }
+      }}>
+        {Object.entries(labels).map(([key,label])=><label className="block py-1" key={key}>{label}
+          <input className="block w-full rounded border p-2" readOnly={!session.editable} name={key}
+            type={["fecha","inicio"].includes(key)?"date":"text"} defaultValue={session.values[key] ?? ""}/>
+        </label>)}
+        {session.editable && <button type="submit">Guardar borrador</button>}
+        <button type="button" className="p-3" onClick={()=>setOpen(false)}>Cerrar</button>
+      </form>
+    </dialog>}
+  </details>;
 }

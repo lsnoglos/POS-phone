@@ -72,3 +72,6 @@ Adaptador modular Firebase y verificador de servidor con Admin SDK inyectado. Si
 
 ## feature/nexo-pos-01-entitlements
 Servicio aislado valida firma por operación y deriva menú y ámbito desde licencia. Renovación explícita al conectar. Sin activar en producción.
+
+## feature/nexo-fiscal-01-configuracion
+Control proyecta expediente por negocio y sucursal, sin autorización de emisión. Formularios web y Android desconectados hasta recibir sesión verificada.

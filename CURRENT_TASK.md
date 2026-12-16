@@ -1,6 +1,6 @@
-# Continuidad · feature/nexo-pos-01-entitlements
+# Continuidad · feature/nexo-fiscal-01-configuracion
 
-Base feature/nexo-auth-01-providers en 48be84bd. Servicio aislado valida firma por operación y deriva menú y ámbito desde licencia. Renovación explícita al conectar. Sin activar en producción.
+Base feature/nexo-pos-01-entitlements en 4aef1d92. Control proyecta expediente por negocio y sucursal, sin autorización de emisión. Formularios web y Android desconectados hasta recibir sesión verificada.
 
-Siguiente avance — Configuración fiscal de prueba. Faltan conexión a rutas reales, Android, temporizador y migración.
+Siguiente avance — Motor SQLite de demostración. Pendientes persistencia de borrador y compilación de clientes.
 Mantener Access API cerrada, sin activación comercial ni emisión real. Sin fusionar main. Verificar el último SHA remoto y ejecutar node --test scripts/nexo-control/*.test.mjs. Pendientes Google real, Firebase y pruebas físicas.
