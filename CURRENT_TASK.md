@@ -45,3 +45,5 @@ feature/nexo-pos-16-android-medidas desde feature/nexo-pos-15-venta-por-importe 
 feature/nexo-ui-01-investigacion desde feature/nexo-pos-16-android-medidas (5ccd88dca). Ocho referencias enlazadas y criterios de evaluación en docs/UI_UX_RESEARCH.md. Pendiente prueba con cajeros.
 
 feature/nexo-ui-02-design-system desde feature/nexo-ui-01-investigacion (ef7731cc8). Guía en docs/DESIGN_SYSTEM.md. Cuatro combinaciones de acción y error superan 4.5 en cálculo de contraste. Falta auditoría completa.
+
+feature/nexo-ui-03-desktop-pos desde feature/nexo-ui-02-design-system (1a303f75c). Lista y cuadrícula, carrito con desplazamiento propio y total anunciado. Siete pruebas de importes y medidas pasan. Revisión de pantalla pendiente.

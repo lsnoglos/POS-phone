@@ -56,6 +56,7 @@ export function Pos() {
     const timer = window.setTimeout(() => setDebouncedQ(q), 180);
     return () => window.clearTimeout(timer);
   }, [q]);
+  const [compact,setCompact] = useState(false);
   const [category, setCategory] = useState("");
   const cartStorageKey = `nexo-cart:${business.id}:${branchId}`;
   const [lines, setLines] = useState<Line[]>(() => {
@@ -364,9 +365,11 @@ export function Pos() {
   const favorites = (products.data ?? []).filter((product) => product.favorite);
 
   return (
-    <div className="space-y-3">
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,34%)] lg:gap-4 lg:h-[calc(100dvh-8rem)] lg:min-h-96">
+      <section aria-label="Catálogo de venta" className="min-w-0 space-y-3 lg:flex lg:flex-col lg:min-h-0">
       <div className="flex items-center justify-between">
         <h1 className="font-display text-3xl">Venta</h1>
+        <Button type="button" tone="ghost" aria-pressed={compact} onClick={()=>setCompact(v=>!v)}>Lista compacta</Button>
         <Button type="button" tone="ghost" onClick={() => setScanOpen(true)}>
           Escanear
         </Button>
@@ -377,7 +380,7 @@ export function Pos() {
         </p>
       )}
       <small className="hidden text-muted lg:block">F2 Buscar · F4 Escanear · F8 Revisar carrito</small>
-      <TextInput id="pos-search" value={q} onChange={(event) => setQ(event.target.value)}
+      <TextInput id="pos-search" aria-label="Buscar producto o escanear código" value={q} onChange={(event) => setQ(event.target.value)}
         onKeyDown={event=>{
           if(event.key==="Enter" && !event.repeat && q.trim() && !busy) {
             event.preventDefault();
@@ -404,11 +407,11 @@ export function Pos() {
           ))}
         </div>
       )}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+      <div className={"grid content-start gap-2 p-1 lg:overflow-y-auto lg:flex-1 "+(compact?"grid-cols-1":"grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4")}>
         {visible.map((product) => (
-          <button key={product.id} type="button" className="card flex flex-col gap-2 p-3 text-left"
+          <button key={product.id} type="button" className={"card flex gap-2 p-3 text-left "+(compact?"items-center flex-wrap justify-between":"flex-col")}
             aria-label={`Agregar ${product.name} al carrito`} onClick={() => addProduct(product)}>
-            {product.photo ? (
+            {compact ? null : product.photo ? (
               <img src={product.photo} alt="" className="h-20 w-full rounded-xl object-contain" loading="lazy" />
             ) : (
               <span className="grid h-20 w-full place-items-center rounded-xl bg-teal-soft text-sm text-teal">Producto</span>
@@ -421,13 +424,15 @@ export function Pos() {
         ))}
         {products.isSuccess && visible.length === 0 && <p className="col-span-2 text-sm text-muted">No hay productos. Regístrelos en Inventario.</p>}
       </div>
-      <section className="card space-y-3 p-3" aria-label="Carrito actual">
+      </section>
+      <section className="card space-y-3 p-3 lg:flex lg:flex-col lg:min-h-0" aria-label="Carrito actual">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-xl">Carrito · {priced.length} líneas</h2>
           {priced.length > 0 && <Button type="button" tone="ghost" onClick={() => {
             if (window.confirm("¿Vaciar el carrito?")) setLines([]);
           }}>Vaciar</Button>}
         </div>
+        <div className="space-y-2 p-1 lg:flex-1 lg:overflow-y-auto">
         {priced.length === 0 && <p className="text-sm text-muted">Busque un producto o escanee su QR para comenzar.</p>}
         {priced.map((line,i) => (
           <div key={i} className="flex items-center gap-2 border-b border-line pb-2">
@@ -438,15 +443,16 @@ export function Pos() {
             {controls(line,i)}
           </div>
         ))}
-        <div className="flex items-center justify-between font-semibold">
-          <span>Total de compra</span>
+        </div>
+        <div aria-live="polite" className="flex flex-wrap items-center justify-between font-semibold text-xl">
+          <span>Total</span>
           <span className="tabular-nums">{money(totals?.totalCents ?? 0, business.currency)}</span>
         </div>
         {totalError && <p className="text-sm text-clay">{totalError}</p>}
         <Button type="button" disabled={!totals} onClick={() => setCartOpen(true)}>Continuar al cobro</Button>
       </section>
       <div className="h-16 lg:hidden" />
-      <button type="button" disabled={!totals} className="fixed inset-x-4 bottom-[5.5rem] z-20 min-h-12 rounded-2xl bg-ink px-4 text-paper disabled:opacity-60 lg:left-72 lg:bottom-4"
+      <button type="button" disabled={!totals} className="fixed inset-x-4 bottom-[5.5rem] z-20 min-h-12 rounded-2xl bg-ink px-4 text-paper disabled:opacity-60 lg:hidden"
         onClick={() => setCartOpen(true)}>
         Cobrar · {priced.length} · {money(totals?.totalCents ?? 0, business.currency)}
       </button>
