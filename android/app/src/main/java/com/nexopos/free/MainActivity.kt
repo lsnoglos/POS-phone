@@ -81,7 +81,7 @@ class MainActivity : Activity() {
     private fun syncNow(){
         if(syncInProgress)return
         val account=GoogleSignIn.getLastSignedInAccount(this)?:return
-        val scopes=arrayOf(Scope(GoogleCloud.DRIVE_SCOPE),Scope(GoogleCloud.SHEETS_SCOPE))
+        val scopes=arrayOf(Scope(GoogleCloud.DRIVE_SCOPE))
         if(!GoogleSignIn.hasPermissions(account,*scopes))return
         syncInProgress=true
         syncStatus?.apply{text="Sincronizando con Google Sheets…";visibility=View.VISIBLE}
@@ -1424,7 +1424,7 @@ class MainActivity : Activity() {
         addButton(body,"☁  Hacer copia de seguridad en Google Sheets"){
             val signed=GoogleSignIn.getLastSignedInAccount(this)
             if(signed==null){toast("Primero entre con Google");return@addButton}
-            val scopes=arrayOf(Scope(GoogleCloud.DRIVE_SCOPE),Scope(GoogleCloud.SHEETS_SCOPE))
+            val scopes=arrayOf(Scope(GoogleCloud.DRIVE_SCOPE))
             if(!GoogleSignIn.hasPermissions(signed,*scopes)){
                 GoogleSignIn.requestPermissions(this,121,signed,*scopes)
             }else{

@@ -46,3 +46,5 @@ La fase 2 cubre hasta el registro de pagos, renovaciones y comisiones. Continuar
 - feature/nexo-fiscal-03-impresion — Renderizador PDF de laboratorio con ReportLab, 58 y 80 mm, carta y simulación preimpresa sobre carta. Leyenda en cada página.
 
 - feature/nexo-fiscal-04-auditoria — Reportes y exportación JSON, eventos de emisión y solicitud de reimpresión en SQLite. Expediente DGI preliminar.
+
+- feature/nexo-google-01-drive — Android solicita drive.file en exportación y prioriza ID guardado. Laboratorio Node crea instantáneas diarias AES-256-GCM por negocio. Transporte de Drive inyectado.

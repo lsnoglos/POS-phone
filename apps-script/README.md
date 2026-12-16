@@ -102,3 +102,6 @@ Instalar reportlab==4.4.10 y poppler-utils para pruebas. print.py recibe JSON co
 
 ## feature/nexo-fiscal-04-auditoria
 Consultar EXPEDIENTE-DGI.md. No usar datos reales ni presentar muestras como facturas autorizadas. Validación local con node --test scripts/nexo-control/*.test.mjs (56 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-google-01-drive
+Probar con libro de prueba creado por la app. Si falla la autorización detenerse y revisar ID. No borrar originales. Conservar clave de 32 bytes fuera del respaldo en almacén seguro. La exportación Android heredada aún genera JSON sin cifrar. Validación local con node --test scripts/nexo-control/*.test.mjs (57 pruebas). Mantener el despliegue privado.

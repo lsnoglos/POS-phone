@@ -44,12 +44,12 @@ class GoogleCloud(private val activity: Activity,private val store: Store){
                 require(owner==null || owner==email) {
                     "Esta instalación pertenece a otra cuenta Google. No se puede mezclar información."
                 }
-                val token=GoogleAuthUtil.getToken(activity,Account(email,"com.google"),"oauth2:$DRIVE_SCOPE $SHEETS_SCOPE")
+                val token=GoogleAuthUtil.getToken(activity,Account(email,"com.google"),"oauth2:$DRIVE_SCOPE")
                 progress("Conectando con Google Drive…")
                 val root=folder(token,"NEXO POS",null)
                 val imageRoot=folder(token,"Imágenes",root)
                 progress("Preparando el libro de Google Sheets…")
-                val spreadsheet=sheet(token,root)
+                val spreadsheet=sheet(token,root,email)
                 val original=store.sheets()
                 val photos=mutableMapOf<String,String>()
                 var photoErrors=0
@@ -219,12 +219,22 @@ class GoogleCloud(private val activity: Activity,private val store: Store){
         if(parent!=null)meta.put("parents",JSONArray().put(parent))
         return JSONObject(request(token,"POST",drive+"?fields=id",meta.toString())).getString("id")
     }
-    private fun sheet(token:String,root:String):String{
+    private fun sheet(token:String,root:String,email:String):String{
+        val saved=prefs.getString("sheet_"+email,null)
+        if(!saved.isNullOrBlank()){
+            val meta=JSONObject(request(token,"GET",drive+"/"+enc(saved)+"?fields=id,trashed,mimeType"))
+            require(!meta.optBoolean("trashed") && meta.optString("mimeType")=="application/vnd.google-apps.spreadsheet"){
+                "Revise el libro vinculado antes de continuar."
+            }
+            ensureTabs(token,saved)
+            return saved
+        }
         val title="NEXO POS - Libro del negocio"
         val where="name = '"+title+"' and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false"
         val existing=JSONObject(request(token,"GET",drive+"?q="+enc(where)+"&fields=files(id,name)&pageSize=50"))
             .optJSONArray("files")
         if(existing!=null&&existing.length()>0){
+            require(existing.length()==1){"Hay varios libros. Revise la vinculación antes de exportar."}
             val id=existing.getJSONObject(0).getString("id")
             ensureTabs(token,id)
             return id

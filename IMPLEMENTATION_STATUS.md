@@ -36,3 +36,5 @@ Las pruebas de Node ejecutan los archivos .gs con sustitutos locales de los serv
 **feature/nexo-fiscal-03-impresion** desde feature/nexo-fiscal-02-motor (c668474a). Renderizador PDF de laboratorio con ReportLab, 58 y 80 mm, carta y simulación preimpresa sobre carta. Leyenda en cada página. Node local con servicios simulados, 55 pruebas aprobadas. Pendiente validación real.
 
 **feature/nexo-fiscal-04-auditoria** desde feature/nexo-fiscal-03-impresion (94b23baf). Reportes y exportación JSON, eventos de emisión y solicitud de reimpresión en SQLite. Expediente DGI preliminar. Node local con servicios simulados, 56 pruebas aprobadas. Pendiente validación real.
+
+**feature/nexo-google-01-drive** desde feature/nexo-fiscal-04-auditoria (40dd276b). Android solicita drive.file en exportación y prioriza ID guardado. Laboratorio Node crea instantáneas diarias AES-256-GCM por negocio. Transporte de Drive inyectado. Node local con servicios simulados, 57 pruebas aprobadas. Pendiente validación real.
