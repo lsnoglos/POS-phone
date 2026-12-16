@@ -1,6 +1,6 @@
-# Continuidad · feature/nexo-pos-04-presentaciones
+# Continuidad · feature/nexo-windows-01-local
 
-Base feature/nexo-pos-03-caja en f866caf5. Inventario SQLite de laboratorio con alias por negocio, cantidades en milésimas, equivalencias, combos y reservas idempotentes. Se conservan promociones, lotes y variantes existentes en web.
+Base feature/nexo-pos-04-presentaciones en 2f63d257. Consola Windows de laboratorio con instalador PowerShell por usuario, SQLite local y lectura de NX-DEMO. Sin red ni operaciones reales. Verificación local del módulo en Linux.
 
-Siguiente avance — Preparar Windows aislado. Pendientes interfaz de inventario, Excel, fidelización, atajos y recordatorios.
+Siguiente avance — Revisar CI Windows, ampliar pruebas, cerrar brechas de autenticación e integración. Sin instalador comercial ni sincronización.
 Mantener Access API cerrada, sin activación comercial ni emisión real. Sin fusionar main. Verificar el último SHA remoto y ejecutar node --test scripts/nexo-control/*.test.mjs. Pendientes Google real, Firebase y pruebas físicas.

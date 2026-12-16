@@ -54,3 +54,5 @@ La fase 2 cubre hasta el registro de pagos, renovaciones y comisiones. Continuar
 - feature/nexo-pos-03-caja — Cálculo aislado de efectivo simultáneo NIO y USD, tarjeta, transferencia, crédito y vuelto con tasas de compra y venta por operación. Arqueo por denominación.
 
 - feature/nexo-pos-04-presentaciones — Inventario SQLite de laboratorio con alias por negocio, cantidades en milésimas, equivalencias, combos y reservas idempotentes. Se conservan promociones, lotes y variantes existentes en web.
+
+- feature/nexo-windows-01-local — Consola Windows de laboratorio con instalador PowerShell por usuario, SQLite local y lectura de NX-DEMO. Sin red ni operaciones reales. Verificación local del módulo en Linux.

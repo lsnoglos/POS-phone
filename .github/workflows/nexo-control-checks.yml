@@ -34,3 +34,18 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y poppler-utils
       - name: Apps Script and administrative panel tests
         run: node --test scripts/nexo-control/*.test.mjs
+
+  windows-lab:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - shell: pwsh
+        run: |
+          ./windows/Install-Demo.ps1
+          node "$env:LOCALAPPDATA\NexoPosLaboratorio\demo-1\local.mjs" --check
+          if ($LASTEXITCODE -ne 0) { throw "SQLite" }
+          node --test scripts/nexo-control/cash.test.mjs scripts/nexo-control/stock.test.mjs

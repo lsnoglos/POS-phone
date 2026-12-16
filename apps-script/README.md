@@ -114,3 +114,6 @@ Usar cash.mjs en pruebas. Importes enteros en centavos, tasas en millonésimas. 
 
 ## feature/nexo-pos-04-presentaciones
 Aplicar migrateStock solo a base nueva aislada. Verificar rollback por falta de existencias. No migrar el inventario comercial. Validación local con node --test scripts/nexo-control/*.test.mjs (62 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-windows-01-local
+Con Node 24 en Windows ejecutar windows/Install-Demo.ps1 desde una copia confiable. Sin privilegios de administrador. No reemplaza versiones existentes. Pendientes firma, interfaz gráfica e impresoras. Validación local con node --test scripts/nexo-control/*.test.mjs (62 pruebas). Mantener el despliegue privado.

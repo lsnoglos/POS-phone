@@ -44,3 +44,5 @@ Las pruebas de Node ejecutan los archivos .gs con sustitutos locales de los serv
 **feature/nexo-pos-03-caja** desde feature/nexo-pos-02-barcodes (7dcf87a7). Cálculo aislado de efectivo simultáneo NIO y USD, tarjeta, transferencia, crédito y vuelto con tasas de compra y venta por operación. Arqueo por denominación. Node local con servicios simulados, 60 pruebas aprobadas. Pendiente validación real.
 
 **feature/nexo-pos-04-presentaciones** desde feature/nexo-pos-03-caja (f866caf5). Inventario SQLite de laboratorio con alias por negocio, cantidades en milésimas, equivalencias, combos y reservas idempotentes. Se conservan promociones, lotes y variantes existentes en web. Node local con servicios simulados, 62 pruebas aprobadas. Pendiente validación real.
+
+**feature/nexo-windows-01-local** desde feature/nexo-pos-04-presentaciones (2f63d257). Consola Windows de laboratorio con instalador PowerShell por usuario, SQLite local y lectura de NX-DEMO. Sin red ni operaciones reales. Verificación local del módulo en Linux. Node local con servicios simulados, 62 pruebas aprobadas. Pendiente validación real.
