@@ -92,7 +92,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,6){
                 .singleOrNull()?.takeIf{it.id.equals(internal,true)}
         }
         val id=code.removePrefix("nexo:p:")
-        return all.firstOrNull { it.id==id || (it.barcode.isNotBlank() && it.barcode==code) }
+        return all.singleOrNull { it.id==id || (it.barcode.isNotBlank() && it.barcode==code) }
     }
     @Synchronized fun saveProduct(p:Product){
         require(p.name.trim().length>=2){"Escriba el nombre"}
@@ -103,6 +103,14 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,6){
             put("qty",p.qty);put("photo",p.photo);put("updated",date())
         }
         p.mode.checked()
+        val packCode=p.mode.code
+        if(packCode.isNotEmpty()){
+            require(packCode!=p.barcode.trim() && !packCode.startsWith("nexo:p:") && InternalCode.decode(packCode)==null && packCode!=p.id){"Código de presentación reservado o repetido"}
+        }
+        require(products().none{other->other.id!=p.id && (
+            packCode.isNotEmpty() && packCode in listOf(other.mode.code,other.barcode,other.id) ||
+            p.barcode.isNotBlank() && p.barcode.trim() in listOf(other.mode.code,other.barcode,other.id))
+        }){"Código asignado a otro producto"}
         require(p.qty%stepFor(p.mode.digits)==0L){"Revise los decimales del inventario"}
         val db=writableDatabase
         db.beginTransaction()

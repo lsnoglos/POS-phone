@@ -253,7 +253,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        picture.addView(add,android.widget.FrameLayout.LayoutParams(dp(43),dp(43),Gravity.BOTTOM or Gravity.RIGHT).apply{
+        picture.addView(add,android.widget.FrameLayout.LayoutParams(dp(48),dp(48),Gravity.BOTTOM or Gravity.RIGHT).apply{
             rightMargin=dp(7);bottomMargin=dp(7)
         })
         tile.addView(picture,LinearLayout.LayoutParams(-1,dp(136)))
@@ -979,7 +979,7 @@ class MainActivity : Activity() {
         purchaseCart.toMap().forEach{(key,item)->
             val box=card()
             box.addView(title(item.name,16f))
-            box.addView(info(measured(item.qty)+" unidades × "+money(item.cost)+" = "+money(extended(item.cost,item.qty))))
+            box.addView(info(measured(item.qty)+" × "+money(item.cost)+" = "+money(extended(item.cost,item.qty))))
             val actions=row()
             actions.addView(btn("−"){
                 if(item.qty<=1000)purchaseCart.remove(key)

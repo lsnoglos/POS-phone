@@ -59,3 +59,5 @@ feature/nexo-ui-07-fiscal desde feature/nexo-ui-06-control (6f2209716). Diez pru
 feature/nexo-ui-08-accesibilidad-rendimiento desde feature/nexo-ui-07-fiscal (4d46b57a3). Script de navegador validado sintácticamente. CI ejecuta React con datos ficticios y publica capturas venta-medidas durante 14 días. No reemplaza pruebas físicas.
 
 feature/nexo-pos-17-transacciones-medidas desde feature/nexo-ui-08-accesibilidad-rendimiento (c481d431a). Una actualización de stock por producto y factor histórico en devoluciones. Siete pruebas específicas pasan. Escenario de integración en CI. Chrome pasó en c481d431a.
+
+feature/nexo-pos-18-pruebas-android desde feature/nexo-pos-17-transacciones-medidas (8cc376374). Comprobaciones de códigos en Android y rechazo de fracciones en altas rápidas sin unidad definida. Tres pruebas Node pasan, dos nuevas pruebas Kotlin pendientes en Actions.

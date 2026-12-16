@@ -98,6 +98,8 @@ class BusinessOps(private val store:Store){
                 val saved=item.productId?.let{p->store.products().firstOrNull{it.id==p}}
                 val pid=saved?.id?:UUID.randomUUID().toString()
                 if(saved==null){
+                    require(item.productId==null){"El producto de la compra ya no existe"}
+                    require(item.qty%1000L==0L){"Registre el producto con su unidad y precisión en Inventario antes de comprar una fracción"}
                     store.saveProduct(Product(pid,item.name,item.category,item.barcode,item.cost,item.salePrice,item.qty,item.photo))
                 }else{
                     val base=equivalent(item.qty,saved.mode.factor)

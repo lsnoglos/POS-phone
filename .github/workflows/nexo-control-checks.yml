@@ -88,4 +88,4 @@ jobs:
         with:
           gradle-version: '8.9'
           cache-disabled: true
-      - run: gradle -p android :app:compileDebugKotlin --no-daemon
+      - run: gradle -p android :app:compileDebugKotlin :app:testDebugUnitTest --no-daemon
