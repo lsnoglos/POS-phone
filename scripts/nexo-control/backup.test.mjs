@@ -42,7 +42,12 @@ test("Drive HTTP simulado crea rutas, reintenta con el mismo ID y valida descarg
   const bytes=Buffer.from("encrypted");
   const http=async (url,options)=>{
     assert.equal(options.headers.Authorization,"Bearer test");
-    if(url.includes("fields=nextPageToken")) return Response.json({files:[]});
+    if(url.includes("fields=nextPageToken")) {
+      const query=new URL(url).searchParams.get("q");
+      const matches=[...files.values()].filter(f=>query.includes("'"+f.name+"'") &&
+        query.includes("'"+(f.parents?.[0]??"root")+"'"));
+      return Response.json({files:matches});
+    }
     if(url.includes("generateIds")) return Response.json({ids:["file"+(++count)]});
     if(url.endsWith("?alt=media")) return new Response(bytes);
     if(options.method==="GET") {
@@ -61,6 +66,12 @@ test("Drive HTTP simulado crea rutas, reintenta con el mismo ID y valida descarg
   assert.equal(files.size,9);
   assert.deepEqual(await drive.download("local"),bytes);
   await assert.rejects(drive.createOnce(tree.Respaldos,"local",Buffer.from("other")),/distinta/);
+  db.exec("DELETE FROM drive_ids");
+  const recovered=ownerDrive(db,binding,async()=>grant,http);
+  await recovered.ensureFolders(["NEXO_POS","A"],folders);
+  assert.deepEqual(await recovered.download("local"),bytes);
+  await assert.rejects(recovered.download("missing"),/ausente/);
+  assert.equal(count,9);
   grant.subject="other";
   await assert.rejects(drive.download("local"),/Autorización/);
   db.close();

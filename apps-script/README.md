@@ -138,3 +138,5 @@ Usar ownerDrive con consentimiento drive.file exclusivo del dueño. No programar
 
 ## feature/nexo-google-03-recuperacion
 Usar snapshot y restoreSeparate en laboratorio/recovery.mjs. RSA de recuperación de al menos 3072 bits. Guardar clave privada fuera del equipo y sin reutilizar claves de licencias. Nunca sustituir la base operativa. Validación local con node --test scripts/nexo-control/*.test.mjs (69 pruebas). Mantener el despliegue privado.
+
+Para recuperar en otro equipo, autorizar la misma cuenta Google en la misma aplicación y conservar el identificador de la copia. La búsqueda rechaza destinos ambiguos.
