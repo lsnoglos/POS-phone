@@ -10,18 +10,28 @@ function directory(items, searchText, placeholder, headers, cells, filter) {
   const result = box("");
   const search = el("input", { type:"search", placeholder, "aria-label":placeholder });
   const count = el("small", { "aria-live":"polite" });
+  const size = 20;
+  let page = 0;
+  const prev = btn("Anterior", () => { if (page) { page--; update(); } });
+  const next = btn("Siguiente", () => { page++; update(); });
   function update() {
     const term = search.value.toLowerCase().trim();
     const rows = items.filter(item => searchText(item).toLowerCase().includes(term) &&
       (!filter || !filter.value || item.estado === filter.value));
-    count.textContent = rows.length + " de " + items.length;
-    result.replaceChildren(rows.length ? table(headers, rows.map(cells)) :
+    const pages = Math.ceil(rows.length / size);
+    page = Math.max(0, Math.min(page, pages - 1));
+    prev.disabled = !page;
+    next.disabled = page + 1 >= pages;
+    prev.hidden = next.hidden = pages < 2;
+    count.textContent = rows.length + " de " + items.length +
+      (pages > 1 ? " · Página " + (page + 1) + " de " + pages : "");
+    result.replaceChildren(rows.length ? table(headers, rows.slice(page * size, (page+1) * size).map(cells)) :
       empty("Sin coincidencias", "Pruebe con otro nombre o cambie los filtros."));
   }
-  search.oninput = update;
-  if (filter) filter.onchange = update;
+  search.oninput = () => { page = 0; update(); };
+  if (filter) filter.onchange = search.oninput;
   update();
-  return box("panel", box("line tools", search, filter), result, box("foot", count));
+  return box("panel", box("line tools", search, filter), result, box("foot line", prev, count, next));
 }
 function showBusinesses() {
   const rows = data.matriz.filas;

@@ -51,3 +51,5 @@ feature/nexo-ui-03-desktop-pos desde feature/nexo-ui-02-design-system (1a303f75c
 feature/nexo-ui-04-android-pos desde feature/nexo-ui-03-desktop-pos (edbf4c92f). Corregidas cinco comparaciones de Kotlin detectadas por CI. Cobro fuera del desplazamiento, búsqueda en memoria. Se ejecutaron juntas las siete pruebas Node de medidas e importes, cuatro en el comando anterior de escritorio. Pendiente recompilar.
 
 feature/nexo-ui-05-inventario desde feature/nexo-ui-04-android-pos (8d7d38ec8). Inventario web con filtros locales por nombre, código, categoría y mínimo. Tres pruebas de medidas pasan. Validar interfaz en CI.
+
+feature/nexo-ui-06-control desde feature/nexo-ui-05-inventario (a191bb2d8). Páginas locales de 20 filas, contraste en oscuro y marcas de estado. Seis pruebas simuladas de panel pasan. Sin cambios en permisos.

@@ -131,4 +131,16 @@ dialog.wide {width:min(800px,96vw)}
 .matrix button.off {color:var(--sub); font-weight:400}
 .matrix button:hover {border-color:var(--teal)}
 @media(max-width:600px){.matrix th:first-child,.matrix td:first-child {min-width:116px; max-width:130px}}
+.directory,.matrix {font-variant-numeric:tabular-nums}
+.directory td,.matrix td {padding-block:6px}
+.directory tbody tr:focus-within,.matrix tbody tr:focus-within {background:var(--light)}
+.matrix button.on {border-inline-start:4px solid var(--teal)}
+.matrix button.waiting {border-inline-start:4px solid var(--amber)}
+.matrix button.off {border-style:dashed}
+@media(prefers-color-scheme:dark){
+ :root {color-scheme:dark;--ink:#f3efe6;--sub:#c1beb6;--paper:#1c2426;--bg:#111719;--line:#415155;
+ --light:#263639;--mint:#173d37;--teal:#69dbc7;--amber:#ffcf73;--cream:#44351c;--red:#ffaea6;--rose:#4a2529}
+ button.primary {color:#06221d}
+ button.primary:hover {color:white}
+}
 </style>
