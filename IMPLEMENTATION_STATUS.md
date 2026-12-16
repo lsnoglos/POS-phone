@@ -141,3 +141,5 @@ feature/nexo-ui-02-design-system desde feature/nexo-ui-01-investigacion (ef7731c
 feature/nexo-ui-03-desktop-pos desde feature/nexo-ui-02-design-system (1a303f75c). Lista y cuadrícula, carrito con desplazamiento propio y total anunciado. Siete pruebas de importes y medidas pasan. Revisión de pantalla pendiente.
 
 feature/nexo-ui-04-android-pos desde feature/nexo-ui-03-desktop-pos (edbf4c92f). Corregidas cinco comparaciones de Kotlin detectadas por CI. Cobro fuera del desplazamiento, búsqueda en memoria. Se ejecutaron juntas las siete pruebas Node de medidas e importes, cuatro en el comando anterior de escritorio. Pendiente recompilar.
+
+feature/nexo-ui-05-inventario desde feature/nexo-ui-04-android-pos (8d7d38ec8). Inventario web con filtros locales por nombre, código, categoría y mínimo. Tres pruebas de medidas pasan. Validar interfaz en CI.

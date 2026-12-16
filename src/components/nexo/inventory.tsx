@@ -262,6 +262,14 @@ export function Inventory() {
     }
   }
 
+  const [term,setTerm]=useState("");
+  const [group,setGroup]=useState("");
+  const [low,setLow]=useState(false);
+  const catalog=products.data??[];
+  const needle=term.trim().toLowerCase();
+  const filtered=catalog.filter(p=>(!group||p.categoryName===group)&&(!low||p.stock<=p.minQty)&&
+    (!needle||[p.name,p.sku,p.barcode,p.id,...(p.measure?.options??[]).map(o=>o.code)]
+      .some(x=>x?.toLowerCase().includes(needle))));
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
@@ -354,18 +362,29 @@ export function Inventory() {
               Aplicar cambio de precios
             </Button>
           </div>}
-          {(products.data ?? []).length === 0 && <Empty title="Sin productos" body="Registre el primero o cargue el negocio de demostración desde el inicio." />}
-          {(products.data ?? []).map((product) => (
+          <div className="grid items-end gap-2 md:grid-cols-[2fr_1fr_auto]">
+            <Field label="Buscar o leer código"><TextInput type="search" value={term} onChange={e=>setTerm(e.target.value)}
+              placeholder="Producto, SKU o presentación" /></Field>
+            <Field label="Categoría"><select className="min-h-11 w-full rounded-xl bg-surface px-3" value={group} onChange={e=>setGroup(e.target.value)}>
+              <option value="">Todas</option>
+              {[...new Set(catalog.map(p=>p.categoryName).filter(Boolean))].sort().map(x=><option key={x}>{x}</option>)}
+            </select></Field>
+            <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={low} onChange={e=>setLow(e.target.checked)}/>Por reponer</label>
+          </div>
+          <p role="status">{products.isPending?"Cargando inventario…":products.isError?"No se pudo consultar el inventario":filtered.length+" de "+catalog.length+" productos"}</p>
+          {products.isSuccess && !filtered.length && <Empty title="Sin productos" body={catalog.length?"Revise los filtros o el código.":"Registre su primer producto."}/>}
+          {filtered.map((product) => (
             <article key={product.id} className="card p-3">
               <div className="flex gap-3">
                 {showLabels && <input type="checkbox" aria-label={`Seleccionar ${product.name}`} checked={selectedProducts.includes(product.id)}
                   onChange={(event) => setSelectedProducts((selected) => event.target.checked
                     ? [...selected, product.id] : selected.filter((id) => id !== product.id))} />}
-                {product.photo && <img src={product.photo} alt="" className="h-16 w-16 rounded-xl object-cover" />}
+                {product.photo && <img loading="lazy" src={product.photo} alt="" className="h-16 w-16 rounded-xl object-cover" />}
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{product.name}</p>
                   <p className="text-sm text-muted">
-                    {money(product.priceCents, business.currency)} · costo {money(product.costCents, business.currency)} · hay {product.stock}
+                    {money(product.priceCents, business.currency)} · costo {money(product.costCents, business.currency)} · hay {product.stock} {product.unit}
+                    {product.stock<=product.minQty && <strong className="text-clay"> · Reponer</strong>}
                     {product.barcode ? ` · ${product.barcode}` : ""}
                   </p>
                   <p className="text-xs text-muted">Etiqueta QR disponible · {product.sku || "Código interno"}</p>
@@ -524,11 +543,11 @@ export function Inventory() {
       <Modal open={open} title={editing || draftId ? "Editar producto" : "Nuevo producto"} onClose={closeForm}>
         <div className="space-y-3">
           {createdCount > 0 && <p className="rounded-xl bg-teal-soft px-3 py-2 text-sm">Registrados en esta sesión: {createdCount}</p>}
-          <Field label="Nombre del producto">
+          <Field label="Nombre del producto (obligatorio)">
             <TextInput id="nexo-quick-product-name" autoFocus value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
           </Field>
           <div>
-            <p className="mb-1 text-sm text-muted">Fotografía</p>
+            <p className="mb-1 text-sm text-muted">Fotografía opcional</p>
             <PhotoPicker value={photo} onChange={setPhoto} />
           </div>
           <div className="grid grid-cols-2 gap-2">
