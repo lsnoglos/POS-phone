@@ -1,3 +1,5 @@
+import type {SaleDoc} from "@/lib/nexo/types";
+import {milli} from "@/lib/nexo/measure";
 import { reminderNumber } from "@/lib/nexo/shortcuts";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { useEffect, useState } from "react";
@@ -34,7 +36,7 @@ import {
 import { ALL_CAPS, BUSINESS_TYPES, CAP_LABEL, capsFor, labelGrid, money, ROLE_LABEL, type Cap } from "@/lib/nexo/money";
 import { downloadPdf, invoiceBlob, labelsBlob } from "@/lib/nexo/pdf";
 import { useNexo } from "./context";
-import { Button, Field, PhotoPicker, Select, TextInput, accentFromDataUrl, todayIn } from "./ui";
+import { Modal, Button, Field, PhotoPicker, Select, TextInput, accentFromDataUrl, todayIn } from "./ui";
 
 export function More() {
   const { screen, go } = useNexo();
@@ -653,6 +655,30 @@ function Quotes() {
 function SalesHistory() {
   const { business } = useNexo();
   const qc = useQueryClient();
+  const [refund,setRefund]=useState<{doc:SaleDoc;key:string}|null>(null);
+  const [amounts,setAmounts]=useState<Record<string,string>>({});
+  const [pay,setPay]=useState<"cash"|"transfer">("cash");
+  const [pending,setPending]=useState(false);
+  const remaining=(row:SaleDoc["items"][number])=>(milli(row.qty)-milli(row.returnedQty))/1000;
+  async function confirmReturn(){
+    if(!refund || pending)return;
+    try{
+      const lines=refund.doc.items.flatMap(row=>{
+        const qty=milli(amounts[row.id]||"0")/1000;
+        if(qty<0||qty>remaining(row))throw Error("Revise la cantidad de "+row.name);
+        return qty?[{saleItemId:row.id,qty}]:[];
+      });
+      if(!lines.length)throw Error("Indique una cantidad para devolver");
+      setPending(true);
+      const result=await returnSaleFn({data:{businessId:business.id,saleId:refund.doc.id,
+        clientId:refund.key,refundMethod:pay,lines}});
+      if(!result.ok){toast.error(result.error);return;}
+      setRefund(null);
+      toast.success(result.data.number);
+      void qc.invalidateQueries();
+    }catch(e){toast.error(e instanceof Error?e.message:"Revise la devolución");}
+    finally{setPending(false);}
+  }
   const sales = useQuery({ queryKey: ["sales", business.id], queryFn: () => listSalesFn({ data: { businessId: business.id } }) });
   return (
     <div className="space-y-2">
@@ -664,27 +690,32 @@ function SalesHistory() {
           <div className="mt-1 flex gap-3">
             <button type="button" className="min-h-11 text-teal" onClick={() => void getSaleFn({ data: { businessId: business.id, saleId: sale.id } }).then((doc) => downloadPdf(() => invoiceBlob(doc, "80"), `${doc.number}.pdf`))}>PDF</button>
             {sale.kind === "sale" && (
-              <button type="button" className="min-h-11 text-clay" onClick={() => void getSaleFn({ data: { businessId: business.id, saleId: sale.id } }).then((doc) => returnSaleFn({
-                data: {
-                  businessId: business.id,
-                  saleId: sale.id,
-                  clientId: crypto.randomUUID(),
-                  refundMethod: "cash",
-                  lines: doc.items.filter((item) => item.qty > item.returnedQty).map((item) => ({ saleItemId: item.id, qty: Math.round((item.qty-item.returnedQty)*1000)/1000 })),
-                },
-              })).then((result) => {
-                if (!result.ok) toast.error(result.error);
-                else {
-                  toast.success(result.data.number);
-                  void qc.invalidateQueries();
-                }
-              })}>
-                Devolver todo
-              </button>
+              <Button type="button" tone="ghost" onClick={async()=>{
+                try {
+                  const doc=await getSaleFn({data:{businessId:business.id,saleId:sale.id}});
+                  if(!doc.items.some(row=>remaining(row)>0)){toast.error("Venta ya devuelta");return;}
+                  setPay("cash");setAmounts({});setRefund({doc,key:crypto.randomUUID()});
+                }catch{toast.error("No se pudo consultar el comprobante");}
+              }}>Devolver</Button>
             )}
           </div>
         </div>
       ))}
+      <Modal open={!!refund} title={"Devolución · "+(refund?.doc.number??"")} onClose={()=>{if(!pending)setRefund(null);}}>
+        {refund && <fieldset disabled={pending} className="space-y-3">
+          <p>Indique solo lo recibido. Las líneas en blanco se conservan.</p>
+          {refund.doc.items.filter(row=>remaining(row)>0).map(row=>
+            <Field key={row.id} label={row.name+" · hasta "+remaining(row)}>
+              <TextInput inputMode="decimal" value={amounts[row.id]??""} placeholder="0"
+                onChange={e=>setAmounts({...amounts,[row.id]:e.target.value})}/>
+            </Field>)}
+          <Button type="button" tone="ghost" onClick={()=>setAmounts(Object.fromEntries(refund.doc.items.map(row=>[row.id,String(remaining(row))])))}>Completar todo</Button>
+          <Field label="Reembolso"><Select value={pay} onChange={e=>setPay(e.target.value==="cash"?"cash":"transfer")}>
+            <option value="cash">Efectivo</option><option value="transfer">Transferencia</option>
+          </Select></Field>
+          <Button type="button" tone="clay" onClick={()=>void confirmReturn()}>Confirmar devolución</Button>
+        </fieldset>}
+      </Modal>
       <PendingPayments />
     </div>
   );

@@ -153,3 +153,5 @@ feature/nexo-ui-08-accesibilidad-rendimiento desde feature/nexo-ui-07-fiscal (4d
 feature/nexo-pos-17-transacciones-medidas desde feature/nexo-ui-08-accesibilidad-rendimiento (c481d431a). Una actualización de stock por producto y factor histórico en devoluciones. Siete pruebas específicas pasan. Escenario de integración en CI. Chrome pasó en c481d431a.
 
 feature/nexo-pos-18-pruebas-android desde feature/nexo-pos-17-transacciones-medidas (8cc376374). Comprobaciones de códigos en Android y rechazo de fracciones en altas rápidas sin unidad definida. Tres pruebas Node pasan, dos nuevas pruebas Kotlin pendientes en Actions.
+
+feature/nexo-pos-19-devoluciones-parciales desde feature/nexo-pos-18-pruebas-android (5fa648c29). Migración 0011 y devolución parcial web. Cuatro pruebas monetarias pasan. Integración PGlite de venta y devolución pasó en 5fa648c29, ampliada con compra y rechazo de bolsa fraccionada.

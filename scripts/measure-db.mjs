@@ -20,24 +20,28 @@ const hooks=registerHooks({resolve(spec,ctx,next){
 }});
 const {bind}=await import(adapter);
 bind(db);
-const {checkout,returnSale}=await import("../src/lib/nexo/commerce.ts");
+await db.exec(readFileSync("migrations/0011_nexo_precision.sql","utf8"));
+const {checkout,returnSale,receivePurchase}=await import("../src/lib/nexo/commerce.ts");
 hooks.deregister();
 await db.exec(`
   insert into memberships(id,business_id,user_id,role) values('m','b','u','owner');
   insert into branches(id,business_id,name) values('s','b','Central');
   insert into products(id,business_id,name,unit,price_cents,cost_cents)
     values('p','b','Arroz','libra',1000,600);
-  insert into stocks values('p','s',300);
+  insert into stocks values('p','s',0);
   insert into ledger_accounts(id,business_id,code,name,type,system_key)
     select k,'b',k,k,'asset',k from unnest(array['bancos','ventas','inventario','cogs']) k;
 `);
-const mode={...defaults("libra"),variable:true,precision:3,options:[{unit:"bolsa",code:"123",factor:5,price:4500}]};
+const mode={...defaults("libra"),variable:true,precision:3,purchase:"quintal",purchaseFactor:100,options:[{unit:"bolsa",code:"123",factor:5,price:4500}]};
 await db.query("update products set measure=$1",[JSON.stringify(mode)]);
 const line={productId:"p",qty:5.12,unitPriceCents:1000,discountCents:0};
 const order={businessId:"b",branchId:"s",clientId:"venta",note:"",customerId:null,
   cashTenderedCents:0,orderDiscountCents:0,payments:[{method:"transfer",confirmed:true,amountCents:9620}],
   lines:[line,{...line,option:1,factor:5,qty:1,unitPriceCents:4500}]};
 const stock=async()=>Number((await db.query("select qty from stocks")).rows[0].qty);
+await receivePurchase("u",{businessId:"b",branchId:"s",supplierId:null,number:"C1",method:"transfer",
+  note:"",freightCents:0,lines:[{productId:"p",qty:3,unitCostCents:60000}]});
+assert.equal(await stock(),300);
 await assert.rejects(checkout("otro",order),/autorizado/);
 await assert.rejects(checkout("u",{...order,lines:[line,{...line,qty:295}]}),/insuficiente/);
 assert.equal(await stock(),300);
@@ -51,4 +55,7 @@ const refund={businessId:"b",saleId:sale.saleId,clientId:"parcial",refundMethod:
 assert.equal((await returnSale("u",refund)).totalCents,125);
 assert.equal(await stock(),290.005);
 assert.equal((await db.query("select id from sale_items where qty=5.12 and returned_qty=0.125")).rows[0].id,original);
+const pack=(await db.query("select id from sale_items where base_factor=5")).rows[0].id;
+await assert.rejects(returnSale("u",{...refund,clientId:"fraccion",lines:[{saleItemId:pack,qty:.5}]}));
+assert.equal(await stock(),290.005);
 await db.close();

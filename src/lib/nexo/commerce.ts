@@ -144,11 +144,11 @@ async function checkoutTx(sql: Parameters<Parameters<typeof withTx>[0]>[0], user
     await sql`
       insert into sale_items (
         id, sale_id, product_id, name, qty, unit_price_cents, discount_cents, tax_cents,
-        line_total_cents, unit_cost_cents, extended_cost_cents, note, base_factor
+        line_total_cents, unit_cost_cents, extended_cost_cents, note, base_factor, sale_precision
       ) values (
         ${crypto.randomUUID()}, ${saleId}, ${line.productId}, ${product.name+" · "+(quantities[i].pack?.unit??product.unit)}, ${line.qty}, ${line.unitPriceCents},
         ${priced.discountCents}, ${priced.taxCents}, ${priced.lineTotalCents}, ${num(product.cost_cents)},
-        ${extended(num(product.cost_cents),quantities[i].base)}, ${line.note ?? ""}, ${quantities[i].factor}
+        ${extended(num(product.cost_cents),quantities[i].base)}, ${line.note ?? ""}, ${quantities[i].factor}, ${quantities[i].pack?0:product.measure?.precision??0}
       )`;
     await movement(sql, input.businessId, line.productId, input.branchId, -quantities[i].base, "Venta", "sale", saleId, number, userId);
   }
@@ -346,6 +346,7 @@ export async function returnSale(
       if(request.qty<=0 || chosen.some(c=>c.item.id===request.saleItemId)) throw Error("Devolución inválida o repetida");
       const item = items.find((row) => row.id === request.saleItemId);
       if (!item) throw new Error("Línea de venta no encontrada");
+      baseQty(request.qty,1,num(item.sale_precision));
       const qty = num(item.qty);
       const already = num(item.returned_qty);
       const partDiscount = chunkCents(num(item.discount_cents), qty, already, request.qty);
@@ -389,11 +390,11 @@ export async function returnSale(
       await sql`
         insert into sale_items (
           id, sale_id, product_id, name, qty, unit_price_cents, discount_cents, tax_cents, line_total_cents,
-          unit_cost_cents, extended_cost_cents, note, base_factor
+          unit_cost_cents, extended_cost_cents, note, base_factor, sale_precision
         ) values (
           ${crypto.randomUUID()}, ${returnId}, ${line.item.product_id}, ${line.item.name}, ${line.qty},
           ${num(line.item.unit_price_cents)}, ${line.discount}, ${line.tax}, ${line.total},
-          ${num(line.item.unit_cost_cents)}, ${line.cost}, '', ${num(line.item.base_factor)}
+          ${num(line.item.unit_cost_cents)}, ${line.cost}, '', ${num(line.item.base_factor)}, ${num(line.item.sale_precision)}
         )`;
       await sql`update sale_items set returned_qty = returned_qty + ${line.qty} where id = ${line.item.id}`;
       const stock = (await stockOf(sql, String(line.item.product_id), sale.branch_id)) ?? 0;
