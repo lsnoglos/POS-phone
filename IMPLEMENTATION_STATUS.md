@@ -129,3 +129,5 @@ feature/nexo-pos-13-venta-fraccionaria desde feature/nexo-pos-12-unidades-config
 feature/nexo-pos-13-venta-fraccionaria desde feature/nexo-pos-13-venta-fraccionaria (6117a9a5b). Corregido orden de datos de prueba tras rechazo de clave foránea. Sintaxis verificada. Pendiente nueva ejecución CI.
 
 feature/nexo-pos-14-inventario-equivalencias desde feature/nexo-pos-13-venta-fraccionaria (0f928a436). Siete pruebas de cálculo aprobadas. La migración anterior pasó en PGlite. Compra por presentación y ajustes decimales. Pendientes pruebas integradas.
+
+feature/nexo-pos-15-venta-por-importe desde feature/nexo-pos-14-inventario-equivalencias (c01745e2b). Diálogo web con teclado, sugerencias y diferencia monetaria. Siete pruebas de cálculo aprobadas. Pendiente prueba de navegador y lectores físicos.

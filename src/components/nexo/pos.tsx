@@ -1,3 +1,5 @@
+import {QuantityDialog,type SaleProduct} from "./quantity";
+import {amount as lineAmount,milli,validQty,defaults,saleQuantity} from "@/lib/nexo/measure";
 import { shortcut } from "@/lib/nexo/shortcuts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,6 +21,9 @@ import { useNexo } from "./context";
 import { Button, Modal, TextInput, todayIn } from "./ui";
 
 type Line = {
+  product?:SaleProduct;
+  option?:number;
+  factor?:number;
   productId: string;
   name: string;
   qty: number;
@@ -44,6 +49,7 @@ function readOutbox(): CheckoutInput[] {
 export function Pos() {
   const { business, branchId } = useNexo();
   const qc = useQueryClient();
+  const [selection,selectMeasure]=useState<{product:SaleProduct;index:number;option:number;note:string}|null>(null);
   const [q, setQ] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
   useEffect(() => {
@@ -58,7 +64,7 @@ export function Pos() {
       if (!Array.isArray(stored)) return [];
       return stored.filter((row): row is Line => Boolean(row && typeof row === "object" &&
         "productId" in row && typeof row.productId === "string" && "qty" in row &&
-        typeof row.qty === "number" && Number.isInteger(row.qty) && row.qty > 0 &&
+        typeof row.qty === "number" && validQty(row.qty) && row.qty > 0 &&
         "name" in row && typeof row.name === "string" && "unitPriceCents" in row &&
         typeof row.unitPriceCents === "number" && Number.isFinite(row.unitPriceCents)));
     } catch { return []; }
@@ -134,7 +140,7 @@ export function Pos() {
   const priced = useMemo(() => {
     return lines.map((line) => {
       if (line.priceTouched) return line;
-      const product = products.data?.find((item) => item.id === line.productId);
+      const product = products.data?.find((item) => item.id === line.productId)??line.product;
       if (!product) return line;
       return {
         ...line,
@@ -189,35 +195,66 @@ export function Pos() {
       if (!typed.trim()) return false;
       note = typed.trim();
     }
-    setLines((current) => {
-      const found = current.find((line) => line.productId === product.id);
-      if (found) return current.map((line) => (line === found ? { ...line, qty: line.qty + 1, note: note || line.note } : line));
-      return [
-        ...current,
-        {
-          productId: product.id,
-          name: product.name,
-          qty: 1,
-          unitPriceCents: product.priceCents,
-          discountCents: 0,
-          note,
-          priceTouched: false,
-          taxExempt: product.taxExempt,
-          regulated: product.regulated,
-        },
-      ];
-    });
-    navigator.vibrate?.(12);
-    return true;
+    const {photo:_,description:__,...data}=product;
+    const mode=product.measure??defaults(product.unit);
+    const option=product.scannedOption??mode.selected;
+    if(mode.variable && !option) {
+      selectMeasure({product:data,index:-1,option,note});
+      return true;
+    }
+    const qty=product.scannedOption?1:mode.initial;
+    return putLine(data,qty,option,mode.options[option-1]?.price??product.priceCents,note,-1);
+  }
+
+  function remaining(p:SaleProduct,editing:number) {
+    const used=lines.reduce((n,l,i)=>i!==editing && l.productId===p.id?n+milli(l.qty)*milli(l.factor??1)/1000:n,0);
+    return (milli(p.stock)-used)/1000;
+  }
+  function putLine(p:SaleProduct,qty:number,option:number,price:number,note:string,index:number) {
+    const mode=p.measure??defaults(p.unit);
+    try {
+      const {base,factor,pack}=saleQuantity(mode,qty,option);
+      if(!business.allowNegativeStock && milli(base)>milli(remaining(p,index))) throw Error("Existencia insuficiente para el carrito");
+      const row:Line={productId:p.id,product:p,qty,option,factor,name:p.name+" · "+(pack?.unit??p.unit),
+        unitPriceCents:price,discountCents:lines[index]?.discountCents??0,note,
+        priceTouched:!!pack,taxExempt:p.taxExempt,regulated:p.regulated};
+      setLines(prev=>{
+        if(index>=0) return prev.map((l,i)=>i===index?row:l);
+        const match=prev.find(l=>l.productId===p.id && (l.option??0)===option && !mode.variable &&
+          (l.factor??1)===factor && l.note===note && l.unitPriceCents===price);
+        return !match?[...prev,row]:prev.map(l=>l===match?{...l,qty:(milli(l.qty)+milli(qty))/1000}:l);
+      });
+      setLastScanned(p.name);
+      navigator.vibrate?.(12);
+      return true;
+    } catch(e){toast.error(e instanceof Error?e.message:"Revise la cantidad");return false;}
+  }
+  function controls(line:Line,i:number) {
+    const p=products.data?.find(v=>v.id===line.productId)??line.product;
+    return <>
+      <Button type="button" tone="ghost" disabled={p?.measure?.manual===false}
+        aria-label={"Editar cantidad de "+line.name} onClick={async()=>{
+          const item=p??(await listProductsFn({data:{businessId:business.id,branchId,query:""}})).find(v=>v.id===line.productId);
+          if(item) selectMeasure({product:item,index:i,option:line.option??0,note:line.note});
+          else toast.error("Producto no encontrado");
+        }}>{line.qty} · Editar</Button>
+      <Button type="button" tone="ghost" aria-label={"Eliminar "+line.name}
+        onClick={()=>setLines(rows=>rows.filter((_,j)=>j!==i))}>Quitar</Button>
+    </>;
+  }
+  function finishMeasure(){
+    selectMeasure(null);
+    requestAnimationFrame(()=>document.getElementById(scanOpen?"manual-scan":"pos-search")?.focus());
   }
 
   async function onScan(raw: string): Promise<boolean> {
+    if(selection) return false;
     if (!raw.trim()) { toast.error("Ingrese un código válido"); return false; }
     try {
       const result = await resolveCodeFn({ data: { businessId: business.id, branchId, raw: raw.trim() } });
       if (!result.ok) { toast.error(result.error); return false; }
       if (!addProduct(result.data)) return false;
-      setLastScanned(result.data.name);
+      if(!result.data.measure?.variable) setLastScanned(result.data.name);
       setManualCode("");
       return true;
     } catch {
@@ -261,6 +298,7 @@ export function Pos() {
       note: "",
       lines: priced.map((line) => ({
         productId: line.productId,
+        option:line.option,factor:line.factor,
         qty: line.qty,
         unitPriceCents: line.unitPriceCents,
         discountCents: line.discountCents,
@@ -307,7 +345,7 @@ export function Pos() {
 
   useEffect(()=>{
     function handle(event:KeyboardEvent) {
-      if(busy || scanOpen || cartOpen || receipt || event.defaultPrevented) return;
+      if(selection || busy || scanOpen || cartOpen || receipt || event.defaultPrevented) return;
       const action=shortcut(event);
       if(!action) return;
       event.preventDefault();
@@ -317,7 +355,7 @@ export function Pos() {
     }
     window.addEventListener("keydown",handle);
     return ()=>window.removeEventListener("keydown",handle);
-  },[busy,scanOpen,cartOpen,receipt,lines.length]);
+  },[selection,busy,scanOpen,cartOpen,receipt,lines.length]);
 
   const visible = (products.data ?? [])
     .filter((product) => !category || product.categoryName === category)
@@ -385,30 +423,19 @@ export function Pos() {
       </div>
       <section className="card space-y-3 p-3" aria-label="Carrito actual">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-xl">Carrito · {priced.reduce((count, line) => count + line.qty, 0)} unidades</h2>
+          <h2 className="font-display text-xl">Carrito · {priced.length} líneas</h2>
           {priced.length > 0 && <Button type="button" tone="ghost" onClick={() => {
             if (window.confirm("¿Vaciar el carrito?")) setLines([]);
           }}>Vaciar</Button>}
         </div>
         {priced.length === 0 && <p className="text-sm text-muted">Busque un producto o escanee su QR para comenzar.</p>}
-        {priced.map((line) => (
-          <div key={line.productId} className="flex items-center gap-2 border-b border-line pb-2">
+        {priced.map((line,i) => (
+          <div key={i} className="flex items-center gap-2 border-b border-line pb-2">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{line.name}</p>
-              <p className="text-xs text-muted tabular-nums">{money(line.unitPriceCents * line.qty, business.currency)}</p>
+              <p className="text-xs text-muted tabular-nums">{money(lineAmount(line.unitPriceCents,line.qty), business.currency)}</p>
             </div>
-            <Button type="button" tone="ghost" aria-label={`Quitar uno de ${line.name}`}
-              onClick={() => setLines((rows) => rows.flatMap((row) => row.productId === line.productId
-                ? row.qty > 1 ? [{ ...row, qty: row.qty - 1 }] : [] : [row]))}>−</Button>
-            <TextInput aria-label={`Cantidad de ${line.name}`} type="number" min="1" step="1" inputMode="numeric"
-              className="w-16 px-1 text-center" value={line.qty} onChange={(event) => {
-                const qty = Number(event.target.value);
-                if (!Number.isInteger(qty) || qty < 1 || qty > 99999) return;
-                setLines((rows) => rows.map((row) => row.productId === line.productId ? { ...row, qty } : row));
-              }} />
-            <Button type="button" tone="ghost" aria-label={`Añadir uno de ${line.name}`}
-              onClick={() => setLines((rows) => rows.map((row) => row.productId === line.productId
-                ? { ...row, qty: row.qty + 1 } : row))}>+</Button>
+            {controls(line,i)}
           </div>
         ))}
         <div className="flex items-center justify-between font-semibold">
@@ -421,33 +448,27 @@ export function Pos() {
       <div className="h-16 lg:hidden" />
       <button type="button" disabled={!totals} className="fixed inset-x-4 bottom-[5.5rem] z-20 min-h-12 rounded-2xl bg-ink px-4 text-paper disabled:opacity-60 lg:left-72 lg:bottom-4"
         onClick={() => setCartOpen(true)}>
-        Cobrar · {priced.reduce((count, line) => count + line.qty, 0)} · {money(totals?.totalCents ?? 0, business.currency)}
+        Cobrar · {priced.length} · {money(totals?.totalCents ?? 0, business.currency)}
       </button>
       <Modal open={cartOpen} title="Revisar y cobrar" onClose={() => setCartOpen(false)}>
         <div className="space-y-3">
-          {priced.map((line) => (
-            <div key={line.productId} className="border-b border-line pb-2">
+          {priced.map((line,i) => (
+            <div key={i} className="border-b border-line pb-2">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-medium">{line.name}</p>
-                <p className="tabular-nums">{money(line.unitPriceCents * line.qty - line.discountCents, business.currency)}</p>
+                <p className="tabular-nums">{money(lineAmount(line.unitPriceCents,line.qty) - line.discountCents, business.currency)}</p>
               </div>
               <div className="mt-2 flex items-center gap-2">
-                <Button type="button" tone="ghost" onClick={() => setLines((rows) => rows.flatMap((row) => (row.productId === line.productId ? (row.qty === 1 ? [] : [{ ...row, qty: row.qty - 1 }]) : [row])))}>
-                  −
-                </Button>
-                <span className="tabular-nums">{line.qty}</span>
-                <Button type="button" tone="ghost" onClick={() => setLines((rows) => rows.map((row) => (row.productId === line.productId ? { ...row, qty: row.qty + 1 } : row)))}>
-                  +
-                </Button>
+                {controls(line,i)}
                 <TextInput
                   className="max-w-28"
                   inputMode="decimal"
-                  aria-label="Precio"
+                  aria-label="Precio" disabled={!!line.option}
                   value={(line.unitPriceCents / 100).toString()}
                   onChange={(event) => {
                     const next = Math.round(Number(event.target.value) * 100);
                     if (!Number.isFinite(next) || next < 0) return;
-                    setLines((rows) => rows.map((row) => (row.productId === line.productId ? { ...row, unitPriceCents: next, priceTouched: true } : row)));
+                    setLines((rows) => rows.map((row,j) => (j === i ? { ...row, unitPriceCents: next, priceTouched: true } : row)));
                   }}
                 />
               </div>
@@ -546,20 +567,26 @@ export function Pos() {
           ))}
         </div>
       </Modal>
+      {selection && <QuantityDialog product={selection.product} initial={lines[selection.index]?.qty??selection.product.measure?.initial??1}
+        option={selection.option} currency={business.currency} tier={customer?.priceTier??"retail"} today={today}
+        available={business.allowNegativeStock?null:remaining(selection.product,selection.index)} close={finishMeasure}
+        commit={(qty,index,price)=>{
+          if(putLine(selection.product,qty,index,price,selection.note,selection.index)) finishMeasure();
+        }}/>}
       <Modal open={scanOpen} title="Escaneo continuo" onClose={() => setScanOpen(false)}>
         <Scanner onCode={onScan} />
         <div className="mt-3 rounded-xl bg-teal-soft p-3" aria-live="polite">
           <p className="text-sm">{lastScanned ? `Añadido: ${lastScanned}` : "Apunte al QR de cada producto"}</p>
           <p className="mt-1 font-semibold tabular-nums">
-            {priced.reduce((count, line) => count + line.qty, 0)} artículos · {money(totals?.totalCents ?? 0, business.currency)}
+            {priced.length} artículos · {money(totals?.totalCents ?? 0, business.currency)}
           </p>
           <div className="mt-2 max-h-28 space-y-1 overflow-auto">
-            {priced.map((line) => <p key={line.productId} className="text-xs">{line.qty} × {line.name}</p>)}
+            {priced.map((line,i) => <p key={i} className="text-xs">{line.qty} × {line.name}</p>)}
           </div>
         </div>
         <p className="mt-3 text-sm text-muted">Retire el código de la cámara antes de volver a escanearlo. También puede introducirlo manualmente.</p>
         <div className="mt-2 flex gap-2">
-          <TextInput value={manualCode} placeholder="nexo:p:… o código de barras" onChange={(event) => setManualCode(event.target.value)}
+          <TextInput id="manual-scan" value={manualCode} placeholder="nexo:p:… o código de barras" onChange={(event) => setManualCode(event.target.value)}
             onKeyDown={(event) => { if (event.key === "Enter") void onScan(manualCode); }} />
           <Button type="button" onClick={() => void onScan(manualCode)}>Agregar</Button>
         </div>
