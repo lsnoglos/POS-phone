@@ -1277,83 +1277,55 @@ class MainActivity : Activity() {
         movements.forEach{move->
             body.addView(info(move.date+" · "+move.kind+" · "+money(move.amount)+" · "+move.note))
         }
-        val count=field("Efectivo contado al cierre C$",numeric=true)
-        body.addView(count)
-        addButton(body,"Cerrar caja y calcular diferencia"){
-            try{
-                val counted=cents(count.text.toString())
-                AlertDialog.Builder(this).setTitle("Confirmar cierre de caja")
-                    .setMessage("Contado: "+money(counted)+"\nEsperado: "+money(open.expected)+
-                        "\nDiferencia: "+money(counted-open.expected)+
-                        "\nEl turno se cerrará y quedará registrado.")
-                    .setNegativeButton("Cancelar",null).setPositiveButton("Cerrar caja"){_,_->
-                        try{ops.closeCash(counted);render();toast("Caja cerrada")}
-                        catch(e:Exception){toast(e.message?:"No se pudo cerrar")}
-                    }.show()
-            }catch(e:Exception){toast("Ingrese el arqueo contado")}
+        val expected=store.expectedDrawer(open)
+        body.addView(title("Efectivo físico por moneda",18f))
+        body.addView(info("Esperado "+expected))
+        val count=field("Total contado C$",numeric=true)
+        val dollars=field("Total contado US$","0",true)
+        body.addView(count);body.addView(dollars)
+        val byPiece=CheckBox(this).apply{text="Contar por denominación";setTextColor(ink)}
+        val detail=column().apply{visibility=View.GONE}
+        body.addView(byPiece);body.addView(detail)
+        fun rows(label:String,values:List<Long>)=values.associateWith{value->
+            val group=row()
+            group.addView(info(label+BigDecimal.valueOf(value,2).toPlainString()),LinearLayout.LayoutParams(0,-2,1f))
+            val input=field("Piezas","",true)
+            input.inputType=InputType.TYPE_CLASS_NUMBER
+            group.addView(input,LinearLayout.LayoutParams(0,-2,1f));detail.addView(group)
+            input
         }
-    }
-
-    private fun renderCashMovement(){
-        body.addView(title("Movimiento del turno",24f))
-        val open=ops.openCash()
-        if(open==null){
-            body.addView(info("No hay un turno abierto."))
-            addButton(body,"Abrir turno"){tab="Caja";render()}
-            return
+        val local=rows("C$",listOf(100000L,50000,20000,10000,5000,2000,1000,500,100,50,25,10,5,1))
+        val foreign=rows("US$",listOf(10000L,5000,2000,1000,500,200,100,50,25,10,5,1))
+        byPiece.setOnCheckedChangeListener{_,enabled->
+            detail.visibility=if(enabled)View.VISIBLE else View.GONE
+            count.isEnabled=!enabled;dollars.isEnabled=!enabled
         }
-        body.addView(info("Responsable: "+open.operator+" · Apertura: "+open.opened))
-        body.addView(stat("Efectivo esperado",money(open.expected)))
-        val amount=field("Importe en C$",numeric=true)
-        val reason=field("Motivo obligatorio")
-        body.addView(amount);body.addView(reason)
-        val actions=row()
-        listOf("Entrada" to false,"Salida" to true).forEach{(label,withdrawal)->
-            actions.addView(btn(label){
-                try{
-                    ops.cashMove(cents(amount.text.toString()),reason.text.toString(),withdrawal)
-                    render();toast("Movimiento registrado")
-                }catch(e:Exception){toast(e.message?:"No se pudo registrar")}
-            },LinearLayout.LayoutParams(0,dp(48),1f).apply{rightMargin=dp(7)})
-        }
-        body.addView(actions)
-        body.addView(title("Movimientos del turno",18f))
-        ops.cashMoves().forEach{body.addView(info(it.date+" · "+it.kind+" · "+money(it.amount)+" · "+it.note))}
-    }
-    private fun renderCashClosing(){
-        body.addView(title("Cierre y arqueo",24f))
-        val open=ops.openCash()
-        if(open==null){
-            body.addView(info("No hay un turno abierto para cerrar."))
-            addButton(body,"Abrir turno"){tab="Caja";render()}
-            addButton(body,"Ver historial de turnos"){tab="Turnos";render()}
-            return
-        }
-        body.addView(info("Responsable: "+open.operator+" · Apertura: "+open.opened))
-        body.addView(stat("Fondo inicial",money(open.opening)))
-        val moves=ops.cashMoves(open.id)
-        val received=moves.filter{it.amount>0}.sumOf{it.amount}
-        val withdrawn=moves.filter{it.amount<0}.sumOf{-it.amount}
-        body.addView(stat("Entradas, incluidas ventas en efectivo",money(received)))
-        body.addView(stat("Salidas y retiros",money(withdrawn)))
-        body.addView(stat("Efectivo esperado",money(open.expected)))
-        body.addView(title("Detalle de movimientos",18f))
-        moves.forEach{body.addView(info(it.date+" · "+it.kind+" · "+money(it.amount)+" · "+it.note))}
-        val count=field("Efectivo contado en caja C$",numeric=true)
-        body.addView(count)
         addButton(body,"Revisar y cerrar turno"){
             try{
-                val counted=cents(count.text.toString())
-                AlertDialog.Builder(this).setTitle("Confirmar cierre")
-                    .setMessage("Inicial: "+money(open.opening)+"\nEntradas: "+money(received)+
-                        "\nSalidas: "+money(withdrawn)+"\nEsperado: "+money(open.expected)+
-                        "\nContado: "+money(counted)+"\nDiferencia: "+money(counted-open.expected))
-                    .setNegativeButton("Cancelar",null)
-                    .setPositiveButton("Cerrar turno"){_,_->
-                        try{ops.closeCash(counted);tab="Finanzas";render();toast("Turno cerrado")}
+                fun read(inputs:Map<Long,EditText>)=inputs.mapValues{it.value.text.toString().ifBlank{"0"}.toLong()}.filterValues{it!=0L}
+                val breakdown=StringBuilder()
+                val actual=if(byPiece.isChecked){
+                    val n=read(local);val u=read(foreign)
+                    for((symbol,items) in listOf("C$" to n,"US$" to u))items.forEach{(v,k)->
+                        breakdown.append("\n"+symbol+BigDecimal.valueOf(v,2).toPlainString()+" × "+k)
+                    }
+                    Drawer(countedCents(n),countedCents(u))
+                }else{
+                    require(count.text.isNotBlank()){"Indique el efectivo contado"}
+                    Drawer(cents(count.text.toString()),cents(dollars.text.toString()))
+                }
+                require(actual.nio>=0 && actual.usd>=0)
+                val diff=actual-expected
+                val rate=ops.setting("usd_buy","36.50")
+                val counted=Math.addExact(open.expected,Math.addExact(diff.nio,convertUsd(diff.usd,rate)))
+                val report="Esperado "+expected+"\nContado "+actual+"\nDiferencia "+diff+
+                    "\nTasa para diferencia US$ "+rate+breakdown.toString()
+                AlertDialog.Builder(this).setTitle("Confirmar cierre").setMessage(report)
+                    .setNegativeButton("Cancelar",null).setPositiveButton("Cerrar turno"){_,_->
+                        try{ops.closeCash(counted,open,report);tab="Finanzas";render();toast("Turno cerrado")}
                         catch(e:Exception){toast(e.message?:"No se pudo cerrar")}
                     }.show()
-            }catch(e:Exception){toast("Ingrese el efectivo contado")}
+            }catch(e:Exception){toast(e.message?:"Revise el efectivo contado")}
         }
     }
     private fun renderCashHistory(){
@@ -1367,6 +1339,10 @@ class MainActivity : Activity() {
             panel.addView(info("Fondo inicial: "+money(shift.opening)+" · esperado: "+money(shift.expected)))
             panel.addView(info("Cierre: "+(shift.closed?:"Pendiente")))
             if(shift.counted!=null)panel.addView(info("Contado: "+money(shift.counted)+" · diferencia: "+money(shift.counted-shift.expected)))
+            val report=ops.setting("count:"+shift.id)
+            if(report.isNotBlank())addButton(panel,"Ver arqueo"){
+                AlertDialog.Builder(this).setTitle("Conteo por moneda").setMessage(report).setPositiveButton("Cerrar",null).show()
+            }
             addButton(panel,"Ver movimientos"){
                 val details=ops.cashMoves(shift.id).joinToString("\n"){move->move.date+" · "+move.kind+" · "+money(move.amount)+" · "+move.note}
                 AlertDialog.Builder(this).setTitle("Movimientos del turno").setMessage(details.ifEmpty{"Sin movimientos registrados"}).setPositiveButton("Cerrar",null).show()

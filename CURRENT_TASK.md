@@ -87,3 +87,5 @@ feature/nexo-pos-24-apartados-android desde fff6afdd1. Interfaz de reserva, anti
 feature/nexo-pos-25-combos-android desde 2bd48d766. Recetas de dos a cien líneas con precios vigentes, sin descuento automático. Dos pruebas de stock de laboratorio pasan. Prueba Android añadida en Robolectric.
 
 feature/nexo-pos-26-pagos-mixtos desde 90b87d862. SQLite v9, copia v4. Cuatro pruebas locales de esquema y laboratorio de caja pasan. Se usa Maven Central para Robolectric por fallo HTTP al obtener dependencias. Validación Android pendiente.
+
+feature/nexo-pos-27-arqueo desde 5abf72b1a. Dos pruebas locales de laboratorio pasan. Arqueo físico reconstruido desde el efectivo local y tasas de cada venta. La tasa de cierre valora únicamente diferencias. Supone apertura en NIO.

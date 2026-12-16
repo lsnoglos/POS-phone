@@ -109,6 +109,8 @@ class StoreIntegrationTest {
         store.restore(store.sheets())
         assertEquals(payment,store.mixed(sale.id))
         assertEquals(17000L,ops.openCash()!!.expected)
+        assertEquals(Drawer(9750L,200L),store.expectedDrawer(ops.openCash()!!))
+        assertEquals(9750L,countedCents(mapOf(5000L to 1L,250L to 19L)))
         assertTrue(runCatching{payment.copy(card=10001).change(10000)}.isFailure)
     }
 }

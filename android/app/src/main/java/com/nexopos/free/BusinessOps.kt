@@ -22,7 +22,7 @@ data class CashMove(val id:String,val date:String,val kind:String,val amount:Lon
 internal fun Store.cashMovementInTransaction(db:SQLiteDatabase,kind:String,amount:Long,note:String,ref:String){
     val current=db.rawQuery("SELECT id FROM cash_sessions WHERE closed IS NULL ORDER BY opened DESC LIMIT 1",null)
         .use{ c->if(c.moveToFirst())c.getString(0) else null }
-    if(current!=null && amount!=0L){
+    if(current!=null && (amount!=0L || kind=="VENTA")){
         db.execSQL("INSERT INTO cash_movements(id,session_id,date,kind,amount,note,reference) VALUES(?,?,?,?,?,?,?)",
             arrayOf(UUID.randomUUID().toString(),current,stamp(),kind,amount,note,ref))
     }
@@ -191,11 +191,13 @@ class BusinessOps(private val store:Store){
         }finally{db.endTransaction()}
     }
 
-    @Synchronized fun closeCash(counted:Long):Long{
+    @Synchronized fun closeCash(counted:Long,preview:CashShift?=null,detail:String=""):Long{
         require(counted>=0){"Arqueo inválido"}
         db.beginTransaction()
         try{
             val session=openCash()?:error("No hay caja abierta")
+            require(preview==null || session==preview){"La caja cambió. Revise el arqueo nuevamente"}
+            if(detail.isNotBlank())db.execSQL("INSERT INTO business_settings VALUES(?,?)",arrayOf("count:"+session.id,detail))
             db.execSQL("UPDATE cash_sessions SET closed=?,counted=?,expected=? WHERE id=?",
                 arrayOf(stamp(),counted,session.expected,session.id))
             db.setTransactionSuccessful()
