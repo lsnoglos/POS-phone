@@ -133,3 +133,5 @@ feature/nexo-pos-14-inventario-equivalencias desde feature/nexo-pos-13-venta-fra
 feature/nexo-pos-15-venta-por-importe desde feature/nexo-pos-14-inventario-equivalencias (c01745e2b). Diálogo web con teclado, sugerencias y diferencia monetaria. Siete pruebas de cálculo aprobadas. Pendiente prueba de navegador y lectores físicos.
 
 feature/nexo-pos-16-android-medidas desde feature/nexo-pos-15-venta-por-importe (283487d9b). Android v6 escala existencias y líneas a milésimas. Conversión SQL ensayada en memoria con tres tablas, 86 pruebas Node pasan. Compilación en CI y prueba física pendientes.
+
+feature/nexo-ui-01-investigacion desde feature/nexo-pos-16-android-medidas (5ccd88dca). Ocho referencias enlazadas y criterios de evaluación en docs/UI_UX_RESEARCH.md. Pendiente prueba con cajeros.
