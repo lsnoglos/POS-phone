@@ -30,3 +30,11 @@ test("dos piezas, modificación, control agregado y devolución exacta",()=>{
   assert.throws(()=>lines.reduce((s,q)=>consume(s,saleQuantity(unit,q).base),2.5));
   assert.equal(lines.reduce((s,q)=>consume(s,q),3),.38);
 });
+test("el lector acepta una presentación fija sin liberar la edición de la base",()=>{
+  const option={unit:"bolsa",price:2500,factor:5,code:"B"};
+  const config={...defaults("libra"),initial:2,manual:false,options:[option]};
+  assert.equal(saleQuantity(config,1,1).base,5);
+  assert.throws(()=>saleQuantity(config,1,0));
+  assert.throws(()=>saleQuantity(config,.5,1));
+  assert.throws(()=>validateMeasure("libra",{...config,options:[{...option,factor:.5}]}));
+});

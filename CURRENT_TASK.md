@@ -65,3 +65,5 @@ feature/nexo-pos-18-pruebas-android desde feature/nexo-pos-17-transacciones-medi
 feature/nexo-pos-19-devoluciones-parciales desde feature/nexo-pos-18-pruebas-android (5fa648c29). Migración 0011 y devolución parcial web. Cuatro pruebas monetarias pasan. Integración PGlite de venta y devolución pasó en 5fa648c29, ampliada con compra y rechazo de bolsa fraccionada.
 
 feature/nexo-pos-20-comprobantes-medidas desde feature/nexo-pos-19-devoluciones-parciales (0e416a71d). Ajuste de texto en carta y térmicos. Verificación sintáctica de prueba de tres PDF. Compra, venta y devolución con PGlite pasaron en 0e416a71d.
+
+feature/nexo-pos-21-escaneo-y-precision desde feature/nexo-pos-20-comprobantes-medidas (e9a54a2ff). Ocho pruebas de medidas e importes pasan. La cámara web pausa lecturas durante la elección y distingue leer de confirmar. Retorno del foco para puntero preciso. Validar con lector real.

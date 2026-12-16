@@ -204,7 +204,10 @@ export function Pos() {
       return true;
     }
     const qty=product.scannedOption?1:mode.initial;
-    return putLine(data,qty,option,mode.options[option-1]?.price??product.priceCents,note,-1);
+    const added=putLine(data,qty,option,mode.options[option-1]?.price??product.priceCents,note,-1);
+    if(added && !scanOpen && matchMedia("(pointer:fine)").matches)
+      requestAnimationFrame(()=>document.getElementById("pos-search")?.focus());
+    return added;
   }
 
   function remaining(p:SaleProduct,editing:number) {
@@ -248,20 +251,22 @@ export function Pos() {
     requestAnimationFrame(()=>document.getElementById(scanOpen?"manual-scan":"pos-search")?.focus());
   }
 
+  const scanning=useRef(false);
   async function onScan(raw: string): Promise<boolean> {
-    if(selection) return false;
+    if(selection || scanning.current || busy) return false;
     if (!raw.trim()) { toast.error("Ingrese un código válido"); return false; }
     try {
+      scanning.current=true;
       const result = await resolveCodeFn({ data: { businessId: business.id, branchId, raw: raw.trim() } });
       if (!result.ok) { toast.error(result.error); return false; }
       if (!addProduct(result.data)) return false;
-      if(!result.data.measure?.variable) setLastScanned(result.data.name);
+
       setManualCode("");
       return true;
     } catch {
       toast.error("No se pudo consultar el producto. Revise su conexión.");
       return false;
-    }
+    } finally {scanning.current=false;}
   }
 
   async function sell() {
@@ -580,7 +585,7 @@ export function Pos() {
           if(putLine(selection.product,qty,index,price,selection.note,selection.index)) finishMeasure();
         }}/>}
       <Modal open={scanOpen} title="Escaneo continuo" onClose={() => setScanOpen(false)}>
-        <Scanner onCode={onScan} />
+        <Scanner paused={!!selection} onCode={onScan} />
         <div className="mt-3 rounded-xl bg-teal-soft p-3" aria-live="polite">
           <p className="text-sm">{lastScanned ? `Añadido: ${lastScanned}` : "Apunte al QR de cada producto"}</p>
           <p className="mt-1 font-semibold tabular-nums">
@@ -626,10 +631,12 @@ export function Pos() {
   );
 }
 
-function Scanner({ onCode }: { onCode: (code: string) => Promise<boolean> }) {
+function Scanner({ onCode,paused }: { paused:boolean; onCode: (code: string) => Promise<boolean> }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const onCodeRef = useRef(onCode);
   onCodeRef.current = onCode;
+  const pauseRef=useRef(paused);
+  pauseRef.current=paused;
   const [help, setHelp] = useState("Iniciando cámara…");
 
   useEffect(() => {
@@ -682,7 +689,9 @@ function Scanner({ onCode }: { onCode: (code: string) => Promise<boolean> }) {
         const tick = async () => {
           if (stopped) return;
           try {
-            const codes = await detector.detect(video);
+            const codes = pauseRef.current ? [] : await detector.detect(video);
+            if(stopped)return;
+            if(pauseRef.current){timer=window.setTimeout(()=>void tick(),180);return;}
             const code = codes[0]?.rawValue?.trim() || "";
             if (!code) {
               missingFrames += 1;
@@ -694,7 +703,7 @@ function Scanner({ onCode }: { onCode: (code: string) => Promise<boolean> }) {
               if (code !== heldCode) {
                 heldCode = code;
                 const ok = await onCodeRef.current(code);
-                if (!stopped) setHelp(ok ? "Producto agregado. Escanee el siguiente código." : "Código no reconocido. Pruebe nuevamente.");
+                if (!stopped) setHelp(ok ? "Código leído. Revise el carrito antes de cobrar." : "Código no reconocido. Pruebe nuevamente.");
               }
             }
           } catch {

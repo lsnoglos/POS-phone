@@ -67,6 +67,7 @@ export function validateMeasure(unit:string,m:Measure) {
       p.unit.trim().toLowerCase()===unit.trim().toLowerCase() && p.factor!==1)
       throw Error("Unidad incompatible o equivalencia inválida");
   }
+  for(const p of m.options) baseQty(p.factor,1,m.precision);
   const precision=m.selected?0:m.precision;
   baseQty(m.initial,m.options[m.selected-1]?.factor??1,precision);
   for(const q of m.quick) baseQty(q,1,m.precision);
@@ -77,7 +78,10 @@ export interface ScaleAdapter {protocol:string; decode(raw:string):ScaleReading|
 export function saleQuantity(m:Measure,qty:number,option=0) {
   const pack=m.options[option-1];
   if(option && !pack) throw Error("Presentación no disponible");
-  if(!m.manual && (option!==m.selected || milli(qty)%milli(m.initial))) throw Error("Cantidad fija");
+  if(!m.manual){
+    const step=option===m.selected?m.initial:pack?1:0;
+    if(!step || milli(qty)%milli(step))throw Error("Cantidad fija");
+  }
   const factor=pack?.factor??1;
   return {factor,base:baseQty(qty,factor,option?0:m.precision),pack};
 }
