@@ -1,3 +1,4 @@
+import {milli} from "./measure";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { authMiddleware } from "@/lib/auth/middleware";
@@ -21,6 +22,13 @@ async function run<T>(work: () => Promise<T>) {
 }
 
 const id = z.string().min(8, "Falta el negocio");
+const decimal=z.number().refine(n=>{try {milli(n);return true;}catch{return false;}},"Máximo tres decimales");
+const measure=z.object({
+  precision:z.number().int().min(0).max(3),variable:z.boolean(),manual:z.boolean(),initial:decimal,
+  quick:z.array(decimal).max(12),purchase:z.string().max(40),purchaseFactor:decimal,
+  selected:z.number().int().min(0),options:z.array(z.object({unit:z.string().max(40),factor:decimal,
+    price:z.number().int().nonnegative(),code:z.string().max(80)})).max(12)
+});
 const cents = z.number().int().min(0);
 const biz = z.object({ businessId: id });
 
@@ -181,8 +189,9 @@ const productInput = z.object({
   volumePrices: z.array(z.object({ minQty: z.number().int(), priceCents: cents })),
   taxExempt: z.boolean(),
   regulated: z.boolean(),
-  minQty: z.number().int().min(0),
+  minQty: decimal.refine(n=>n>=0),
   unit: z.string(),
+  measure:measure.optional(),
   supplierId: z.string().nullable(),
   expiresOn: z.string().nullable(),
   lotCode: z.string(),
@@ -191,7 +200,7 @@ const productInput = z.object({
   favorite: z.boolean(),
   parentId: z.string().nullable(),
   variantLabel: z.string(),
-  initialQty: z.number().int().min(0),
+  initialQty: decimal.refine(n=>n>=0),
 });
 
 export const saveProductFn = createServerFn({ method: "POST" })
@@ -306,7 +315,8 @@ const checkoutSchema = z.object({
     .array(
       z.object({
         productId: id,
-        qty: z.number().int().positive(),
+        qty: decimal.refine(n=>n>0),
+        option:z.number().int().nonnegative().optional(),factor:decimal.optional(),
         unitPriceCents: cents,
         discountCents: cents,
         note: z.string().optional(),
@@ -356,7 +366,7 @@ export const returnSaleFn = createServerFn({ method: "POST" })
       biz.extend({
         saleId: id,
         clientId: z.string().min(8),
-        lines: z.array(z.object({ saleItemId: id, qty: z.number().int().positive() })),
+        lines: z.array(z.object({ saleItemId: id, qty: decimal.refine(n=>n>0) })),
         refundMethod: z.enum(["cash", "transfer"]),
       }),
     ),

@@ -1,4 +1,5 @@
-/** Pure money and label math. Amounts are integer cents. Quantities are whole units. */
+import {amount,milli,exact,rounded,validQty} from "./measure.ts";
+/** Pure money and label math. Amounts are integer cents. Quantities use thousandths. */
 
 export type CartLineIn = {
   qty: number;
@@ -6,6 +7,7 @@ export type CartLineIn = {
   discountCents: number;
   taxExempt: boolean;
   costCents: number;
+  costQty?: number;
 };
 
 export type CartInput = {
@@ -34,12 +36,11 @@ export type CartTotals = {
 export function allocate(weights: number[], amount: number): number[] {
   const sum = weights.reduce((s, w) => s + w, 0);
   if (amount <= 0 || sum <= 0) return weights.map(() => 0);
-  const raw = weights.map((w) => (amount * w) / sum);
-  const floors = raw.map((n) => Math.floor(n));
-  let left = amount - floors.reduce((s, n) => s + n, 0);
-  const order = raw
-    .map((n, i) => ({ i, frac: n - Math.floor(n) }))
-    .sort((a, b) => b.frac - a.frac || a.i - b.i);
+  if(!Number.isSafeInteger(sum)) throw Error("Total fuera de rango");
+  const raw=weights.map(w=>BigInt(amount)*BigInt(w));
+  const floors=raw.map(n=>exact(n/BigInt(sum)));
+  let left=amount-floors.reduce((a,b)=>a+b,0);
+  const order=raw.map((n,i)=>({i,frac:Number(n%BigInt(sum))})).sort((a,b)=>b.frac-a.frac||a.i-b.i);
   for (const slot of order) {
     if (left <= 0) break;
     floors[slot.i] += 1;
@@ -56,14 +57,14 @@ export function calcCart(input: CartInput): CartTotals {
     throw new Error("El descuento general no es válido");
   }
   const lines = input.lines.map((line) => {
-    if (!Number.isInteger(line.qty) || line.qty <= 0) throw new Error("Cantidad inválida");
+    if (!validQty(line.qty)) throw new Error("Cantidad inválida");
     if (!Number.isInteger(line.unitPriceCents) || line.unitPriceCents < 0) {
       throw new Error("Precio inválido");
     }
     if (!Number.isInteger(line.discountCents) || line.discountCents < 0) {
       throw new Error("Descuento inválido");
     }
-    const gross = line.unitPriceCents * line.qty;
+    const gross = amount(line.unitPriceCents,line.qty);
     if (line.discountCents > gross) throw new Error("El descuento supera el importe del producto");
     return { ...line, gross, net: gross - line.discountCents };
   });
@@ -80,12 +81,12 @@ export function calcCart(input: CartInput): CartTotals {
     return { after, taxBase: line.taxExempt ? 0 : after, line };
   });
   const taxableCents = shaped.reduce((s, l) => s + l.taxBase, 0);
-  const taxCents = Math.round((taxableCents * input.taxRateBps) / 10000);
+  const taxCents = rounded(BigInt(taxableCents)*BigInt(input.taxRateBps),10000n);
   const taxAlloc = allocate(
     shaped.map((l) => l.taxBase),
     taxCents,
   );
-  const costCents = lines.reduce((s, l) => s + l.costCents * l.qty, 0);
+  const costCents = lines.reduce((s, l) => s + amount(l.costCents,l.costQty??l.qty), 0);
   return {
     subtotalCents,
     discountCents: lineDisc + input.orderDiscountCents,
@@ -105,11 +106,10 @@ export function calcCart(input: CartInput): CartTotals {
 /** Cents belonging to `take` units out of `qty`, after `already` were taken. Sums to `total`. */
 export function chunkCents(total: number, qty: number, already: number, take: number): number {
   if (take <= 0) return 0;
-  if (already + take > qty) throw new Error("La devolución supera lo vendido");
-  const prev = Math.floor((total * already) / qty);
-  if (already + take === qty) return total - prev;
-  const next = Math.floor((total * (already + take)) / qty);
-  return next - prev;
+  const start=milli(already),end=start+milli(take),count=milli(qty);
+  if(end>count || start<0 || count<=0) throw Error("La devolución supera lo vendido");
+  const part=(n:number)=>exact(BigInt(total)*BigInt(n)/BigInt(count));
+  return part(end)-part(start);
 }
 
 export function cashChange(cashApplied: number, tendered: number): number {

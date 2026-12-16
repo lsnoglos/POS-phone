@@ -1,3 +1,4 @@
+import {amount,consume,defaults,milli,saleQuantity,baseQty,type Measure} from "./measure";
 import { calcCart, cashChange, chunkCents } from "./money";
 import type { CheckoutInput, SaleDoc } from "./types";
 import { withTx } from "./tx";
@@ -19,23 +20,6 @@ import {
   stockOf,
 } from "./access";
 
-function mergeLines(lines: CheckoutInput["lines"]) {
-  const map = new Map<string, CheckoutInput["lines"][number]>();
-  for (const line of lines) {
-    const prev = map.get(line.productId);
-    if (!prev) map.set(line.productId, { ...line, note: line.note ?? "" });
-    else {
-      if (prev.unitPriceCents !== line.unitPriceCents) {
-        throw new Error("El mismo producto está con dos precios. Separe la venta.");
-      }
-      prev.qty += line.qty;
-      prev.discountCents += line.discountCents;
-      prev.note = [prev.note, line.note].filter(Boolean).join(" · ");
-    }
-  }
-  return [...map.values()];
-}
-
 export async function checkout(userId: string, input: CheckoutInput) {
   return withTx((sql) => checkoutTx(sql, userId, input));
 }
@@ -49,10 +33,11 @@ async function checkoutTx(sql: Parameters<Parameters<typeof withTx>[0]>[0], user
   if (dup[0]) {
     return { saleId: dup[0].id, number: dup[0].number, totalCents: num(dup[0].total_cents), idempotent: true };
   }
-  const lines = mergeLines(input.lines);
-  const ids = lines.map((line) => line.productId).sort();
+  const lines = input.lines;
+  const ids = [...new Set(lines.map(line=>line.productId))].sort();
   const clock = await bizClock(sql, input.businessId);
   type Prod = {
+    measure:Measure|null; unit:string;
     id: string;
     name: string;
     active: boolean;
@@ -65,27 +50,30 @@ async function checkoutTx(sql: Parameters<Parameters<typeof withTx>[0]>[0], user
   for (const id of ids) {
     const stock = await stockOf(sql, id, input.branchId);
     const rows = await sql<Prod>`
-      select id, name, active, cost_cents, tax_exempt, regulated, expires_on
+      select id, name, active, measure, unit, cost_cents, tax_exempt, regulated, expires_on
       from products where id = ${id} and business_id = ${input.businessId}`;
     if (!rows[0] || stock == null) throw new Error("Un producto del carrito ya no existe");
     products.set(id, { ...rows[0], stock });
   }
-  for (const line of lines) {
-    const product = products.get(line.productId)!;
+  const quantities=lines.map(line=>{
+    const product=products.get(line.productId)!;
+    const q=saleQuantity(product.measure??defaults(product.unit),line.qty,line.option);
+    if((line.factor??1)!==q.factor || q.pack && q.pack.price!==line.unitPriceCents)
+      throw Error("Presentación modificada. Vuelva a seleccionar el producto");
     if (!product.active) throw new Error(`${product.name} está inactivo`);
     const expires = product.expires_on ? String(product.expires_on).slice(0, 10) : null;
     if (expires && expires < clock.day) throw new Error(`${product.name} está vencido y no se puede vender`);
     if (product.regulated && !(line.note ?? "").trim()) {
       throw new Error(`${product.name} es regulado. Anote la referencia de la receta o autorización.`);
     }
-    if (product.stock < line.qty && !clock.allowNegative) {
-      throw new Error(`Existencia insuficiente de ${product.name}. Hay ${product.stock}.`);
-    }
-  }
+    product.stock=consume(product.stock,q.base,clock.allowNegative);
+    return q;
+  });
   const totals = calcCart({
     taxRateBps: clock.taxRateBps,
     orderDiscountCents: input.orderDiscountCents,
-    lines: lines.map((line) => ({
+    lines: lines.map((line,i) => ({
+      costQty:quantities[i].base,
       qty: line.qty,
       unitPriceCents: line.unitPriceCents,
       discountCents: line.discountCents,
@@ -155,14 +143,14 @@ async function checkoutTx(sql: Parameters<Parameters<typeof withTx>[0]>[0], user
     await sql`
       insert into sale_items (
         id, sale_id, product_id, name, qty, unit_price_cents, discount_cents, tax_cents,
-        line_total_cents, unit_cost_cents, extended_cost_cents, note
+        line_total_cents, unit_cost_cents, extended_cost_cents, note, base_factor
       ) values (
-        ${crypto.randomUUID()}, ${saleId}, ${line.productId}, ${product.name}, ${line.qty}, ${line.unitPriceCents},
+        ${crypto.randomUUID()}, ${saleId}, ${line.productId}, ${product.name+" · "+(quantities[i].pack?.unit??product.unit)}, ${line.qty}, ${line.unitPriceCents},
         ${priced.discountCents}, ${priced.taxCents}, ${priced.lineTotalCents}, ${num(product.cost_cents)},
-        ${num(product.cost_cents) * line.qty}, ${line.note ?? ""}
+        ${amount(num(product.cost_cents),quantities[i].base)}, ${line.note ?? ""}, ${quantities[i].factor}
       )`;
-    await setStock(sql, line.productId, input.branchId, product.stock - line.qty);
-    await movement(sql, input.businessId, line.productId, input.branchId, -line.qty, "Venta", "sale", saleId, number, userId);
+    await setStock(sql, line.productId, input.branchId, product.stock);
+    await movement(sql, input.businessId, line.productId, input.branchId, -quantities[i].base, "Venta", "sale", saleId, number, userId);
   }
   for (const pay of input.payments) {
     const status = pay.method === "cash" || pay.method === "credit" || pay.confirmed ? "confirmed" : "pending";
@@ -355,7 +343,7 @@ export async function returnSale(
     let cost = 0;
     const chosen: { item: Record<string, unknown>; qty: number; discount: number; tax: number; total: number; cost: number }[] = [];
     for (const request of input.lines) {
-      if (!Number.isInteger(request.qty) || request.qty <= 0) continue;
+      if(request.qty<=0 || chosen.some(c=>c.item.id===request.saleItemId)) throw Error("Devolución inválida o repetida");
       const item = items.find((row) => row.id === request.saleItemId);
       if (!item) throw new Error("Línea de venta no encontrada");
       const qty = num(item.qty);
@@ -409,8 +397,9 @@ export async function returnSale(
         )`;
       await sql`update sale_items set returned_qty = returned_qty + ${line.qty} where id = ${line.item.id}`;
       const stock = (await stockOf(sql, String(line.item.product_id), sale.branch_id)) ?? 0;
-      await setStock(sql, String(line.item.product_id), sale.branch_id, stock + line.qty);
-      await movement(sql, input.businessId, String(line.item.product_id), sale.branch_id, line.qty, "Devolución", "return", returnId, number, userId);
+      const restored=baseQty(line.qty,num(line.item.base_factor));
+      await setStock(sql, String(line.item.product_id), sale.branch_id, (milli(stock)+milli(restored))/1000);
+      await movement(sql, input.businessId, String(line.item.product_id), sale.branch_id, restored, "Devolución", "return", returnId, number, userId);
     }
     if (creditCut > 0 && sale.customer_id) {
       await sql`update customers set balance_cents = balance_cents - ${creditCut} where id = ${sale.customer_id}`;

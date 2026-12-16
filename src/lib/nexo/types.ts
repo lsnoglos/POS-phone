@@ -1,3 +1,4 @@
+import type {Measure} from "./measure";
 export type VolumePrice = { minQty: number; priceCents: number };
 
 export type Business = {
@@ -44,6 +45,8 @@ export type Product = {
   regulated: boolean;
   minQty: number;
   unit: string;
+  measure?: Measure;
+  scannedOption?:number;
   supplierId: string | null;
   expiresOn: string | null;
   lotCode: string;
@@ -57,6 +60,8 @@ export type Product = {
 };
 
 export type CartLineDraft = {
+  option?: number;
+  factor?: number;
   productId: string;
   qty: number;
   unitPriceCents: number;

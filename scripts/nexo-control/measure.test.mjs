@@ -17,3 +17,16 @@ test("mitad hacia arriba y aproximación por importe",()=>{
   assert.equal(byValue(5000,1800,2),2.78);
   assert.equal(amount(1800,2.78)-5000,4);
 });
+import {saleQuantity,consume} from "../../src/lib/nexo/measure.ts";
+import {calcCart,chunkCents} from "../../src/lib/nexo/money.ts";
+test("dos piezas, modificación, control agregado y devolución exacta",()=>{
+  const unit={...defaults("libra"),precision:3,variable:true};
+  const lines=[2.54,.5];
+  lines[0]=2.12;
+  const cart=calcCart({lines:lines.map(qty=>({qty,unitPriceCents:1001,costCents:100,discountCents:0,taxExempt:false})),orderDiscountCents:0,taxRateBps:1500});
+  assert.equal(cart.subtotalCents,2623);
+  assert.equal(cart.costCents,262);
+  assert.equal(chunkCents(101,.3,0,.1)+chunkCents(101,.3,.1,.2),101);
+  assert.throws(()=>lines.reduce((s,q)=>consume(s,saleQuantity(unit,q).base),2.5));
+  assert.equal(lines.reduce((s,q)=>consume(s,q),3),.38);
+});

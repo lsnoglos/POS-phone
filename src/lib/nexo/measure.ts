@@ -74,3 +74,15 @@ export function validateMeasure(unit:string,m:Measure) {
 }
 export type ScaleReading={productId:string;kind:"weight"|"price";value:number};
 export interface ScaleAdapter {protocol:string; decode(raw:string):ScaleReading|null}
+export function saleQuantity(m:Measure,qty:number,option=0) {
+  const pack=m.options[option-1];
+  if(option && !pack) throw Error("Presentación no disponible");
+  if(!m.manual && (option!==m.selected || milli(qty)%milli(m.initial))) throw Error("Cantidad fija");
+  const factor=pack?.factor??1;
+  return {factor,base:baseQty(qty,factor,option?0:m.precision),pack};
+}
+export function consume(stock:number,qty:number,allowNegative=false) {
+  const remaining=milli(stock)-milli(qty);
+  if(remaining<0&&!allowNegative) throw Error("Existencia insuficiente");
+  return remaining/1000;
+}

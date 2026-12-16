@@ -123,3 +123,5 @@ Los vínculos apuntan a la entrega funcional, sin contar documentos posteriores.
 - Se usaron SQLite, criptografía, archivos PDF y libros XLSX reales en el entorno de prueba. Las cuentas, API de Google, Firebase, DOM de Control y transporte de Drive se simularon. La lectura óptica de CI usa un patrón sintético. No se han certificado operaciones fiscales, impresión física, cámara, lector USB/Bluetooth, crédito parcial, carga reanudable grande, revocación en hardware ni restauración sobre equipos de clientes.
 
 feature/nexo-pos-12-unidades-configuracion desde feature/nexo-google-04-respaldo-diario (1fb10102b). Dos pruebas locales aprobadas. Migración PGlite añadida a CI. Pendiente conectar formularios.
+
+feature/nexo-pos-13-venta-fraccionaria desde feature/nexo-pos-12-unidades-configuracion (3e4bb139d). Siete pruebas de cálculo aprobadas. El servidor separa piezas y guarda la equivalencia para devoluciones. Falta la interfaz.

@@ -1,3 +1,4 @@
+import {amount,baseQty,validateMeasure,defaults,type Measure} from "./measure";
 import { inviteToken, invitationKey } from "./invitations";
 import { ALL_CAPS } from "./money";
 import { decodeInternal } from "./barcodes";
@@ -396,6 +397,7 @@ function mapProduct(row: Record<string, unknown>, stock: number): Product {
     regulated: Boolean(row.regulated),
     minQty: num(row.min_qty),
     unit: String(row.unit ?? "unidad"),
+    measure:(row.measure as Measure|null)??undefined,
     supplierId: (row.supplier_id as string | null) ?? null,
     expiresOn: row.expires_on ? String(row.expires_on).slice(0, 10) : null,
     lotCode: String(row.lot_code ?? ""),
@@ -458,6 +460,7 @@ export type ProductInput = {
   regulated: boolean;
   minQty: number;
   unit: string;
+  measure?:Measure;
   supplierId: string | null;
   expiresOn: string | null;
   lotCode: string;
@@ -473,6 +476,9 @@ export async function saveProduct(userId: string, input: ProductInput) {
   const name = input.name.trim();
   if (name.length < 2) throw new Error("Escriba el nombre del producto");
   if (input.priceCents < 0 || input.costCents < 0) throw new Error("Precio inválido");
+  const mode=validateMeasure(input.unit||"unidad",input.measure??defaults(input.unit||"unidad"));
+  if(input.initialQty) baseQty(input.initialQty,1,mode.precision);
+  const measureJSON=input.measure?JSON.stringify(mode):null;
   const volume = JSON.stringify(
     input.volumePrices.filter((row) => row.minQty >= 2 && row.priceCents >= 0).slice(0, 8),
   );
@@ -492,7 +498,7 @@ export async function saveProduct(userId: string, input: ProductInput) {
           wholesale_cents = ${input.wholesaleCents}, promo_cents = ${input.promoCents},
           promo_until = ${input.promoUntil || null}, volume_prices = ${volume}::jsonb,
           tax_exempt = ${input.taxExempt}, regulated = ${input.regulated}, min_qty = ${input.minQty},
-          unit = ${input.unit || "unidad"}, supplier_id = ${input.supplierId}, expires_on = ${input.expiresOn || null},
+          measure=coalesce(${measureJSON}::jsonb,measure), unit = ${input.unit || "unidad"}, supplier_id = ${input.supplierId}, expires_on = ${input.expiresOn || null},
           lot_code = ${input.lotCode.trim()}, location = ${input.location.trim()}, active = ${input.active},
           favorite = ${input.favorite}, parent_id = ${input.parentId}, variant_label = ${input.variantLabel.trim()},
           updated_at = now()
@@ -505,12 +511,12 @@ export async function saveProduct(userId: string, input: ProductInput) {
       insert into products (
         id, business_id, name, description, photo, category_id, subcategory, brand, sku, barcode,
         cost_cents, price_cents, wholesale_cents, promo_cents, promo_until, volume_prices, tax_exempt,
-        regulated, min_qty, unit, supplier_id, expires_on, lot_code, location, active, favorite, parent_id, variant_label
+        regulated, min_qty, measure, unit, supplier_id, expires_on, lot_code, location, active, favorite, parent_id, variant_label
       ) values (
         ${id}, ${input.businessId}, ${name}, ${input.description.trim()}, ${photo}, ${cat}, ${input.subcategory.trim()},
         ${input.brand.trim()}, ${input.sku.trim()}, ${input.barcode.trim()}, ${input.costCents}, ${input.priceCents},
         ${input.wholesaleCents}, ${input.promoCents}, ${input.promoUntil || null}, ${volume}::jsonb, ${input.taxExempt},
-        ${input.regulated}, ${input.minQty}, ${input.unit || "unidad"}, ${input.supplierId}, ${input.expiresOn || null},
+        ${input.regulated}, ${input.minQty}, ${measureJSON}::jsonb, ${input.unit || "unidad"}, ${input.supplierId}, ${input.expiresOn || null},
         ${input.lotCode.trim()}, ${input.location.trim()}, ${input.active}, ${input.favorite}, ${input.parentId},
         ${input.variantLabel.trim()}
       )`;
@@ -521,7 +527,7 @@ export async function saveProduct(userId: string, input: ProductInput) {
     }
     if (input.initialQty > 0) {
       await movement(sql, input.businessId, id, input.branchId, input.initialQty, "Inventario inicial", "product", id, "", userId);
-      const value = input.initialQty * input.costCents;
+      const value = amount(input.costCents,input.initialQty);
       await postJournal(sql, {
         businessId: input.businessId,
         userId,
@@ -737,6 +743,12 @@ export async function resolveCode(userId: string, businessId: string, branchId: 
   const products = await listProducts(userId, businessId, branchId, "");
   const text = raw.trim();
   if (!text) throw new Error("Código vacío");
+  const options=products.flatMap(p=>(p.measure?.options??[]).flatMap((o,i)=>o.code===text&&p.active?[{...p,scannedOption:i+1}]:[]));
+  if(options.length){
+    if(options.length!==1 || products.some(p=>[p.id,p.barcode,p.sku].includes(text)) || decodeInternal(text) || text.startsWith("nexo:p:"))
+      throw Error("Código de presentación duplicado");
+    return options[0];
+  }
   const internal = decodeInternal(text);
   if (internal) {
     const exact = products.filter(p => p.active && (p.id === internal || p.barcode === text || p.sku === text));
