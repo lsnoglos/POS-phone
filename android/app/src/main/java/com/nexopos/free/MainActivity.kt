@@ -124,9 +124,10 @@ class MainActivity : Activity() {
         try{
             val json=org.json.JSONObject(getSharedPreferences("nexo_cart",Context.MODE_PRIVATE).getString("pending", "{}")?:"{}")
             val keys=json.keys()
+            val known=store.products().map{it.id}.toHashSet()
             while(keys.hasNext()){
                 val id=keys.next();val qty=thousandths(json.getString(id))
-                if(qty>0 && store.products().any{it.id==pieceId(id)})cart[id]=qty
+                if(qty>0 && pieceId(id) in known)cart[id]=qty
             }
         }catch(_:Exception){}
         root=LinearLayout(this).apply{
@@ -134,12 +135,13 @@ class MainActivity : Activity() {
             setPadding(dp(12),dp(3),dp(12),dp(4))
         }
         root.setOnApplyWindowInsetsListener { view, insets ->
-            val bars = insets.getInsets(
-                WindowInsets.Type.statusBars() or
-                    WindowInsets.Type.navigationBars() or
-                    WindowInsets.Type.displayCutout()
-            )
-            view.setPadding(dp(12) + bars.left, dp(3) + bars.top, dp(12) + bars.right, dp(4) + bars.bottom)
+            if(Build.VERSION.SDK_INT>=30){
+                val bars=insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
+                view.setPadding(dp(12)+bars.left,dp(3)+bars.top,dp(12)+bars.right,dp(4)+bars.bottom)
+            }else{
+                view.setPadding(dp(12)+insets.systemWindowInsetLeft,dp(3)+insets.systemWindowInsetTop,
+                    dp(12)+insets.systemWindowInsetRight,dp(4)+insets.systemWindowInsetBottom)
+            }
             insets
         }
         setContentView(root)
@@ -316,6 +318,7 @@ class MainActivity : Activity() {
         page.addView(TextView(this).apply{text="NEXO POS";textSize=28f;typeface=Typeface.DEFAULT_BOLD;gravity=Gravity.CENTER;setTextColor(terracotta)},LinearLayout.LayoutParams(-1,dp(54)))
         page.addView(TextView(this).apply{text="Tu negocio, en buenas manos";textSize=18f;gravity=Gravity.CENTER;setTextColor(ink)})
         page.addView(TextView(this).apply{text="Inicia sesión para acceder a tus datos. Los registros de una cuenta no deben compartirse con otra.";textSize=15f;gravity=Gravity.CENTER;setTextColor(muted);setPadding(0,dp(28),0,dp(30))})
+        if(packageName.endsWith(".prueba"))page.addView(info("Edición de prueba · Solo datos ficticios. Google requiere registrar el paquete y la firma que aparecen abajo."))
         addButton(page,"Continuar con Google"){launchGoogleLogin()}
         val content=ScrollView(this).apply{isFillViewport=true;addView(page)}
         root.addView(content,LinearLayout.LayoutParams(-1,0,1f))

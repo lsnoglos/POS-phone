@@ -95,3 +95,5 @@ feature/nexo-pos-28-fidelizacion desde dbf9b03cd. Precios unitarios con descuent
 feature/nexo-pos-29-lotes-variantes desde decad614f. Una ficha por lote y variante, bloqueo por fecha local de Nicaragua y etiqueta histórica. Restauradas dos funciones de caja omitidas en fase 27 tras fallo de compilación. Dos pruebas locales de stock pasan. Pendiente validar en Android.
 
 feature/nexo-pos-30-inventario-apk desde 8fb7277ab. Siete pruebas locales de esquema y laboratorio pasan. Búsqueda, filtro de vencidos, cuadrícula adaptable y APK debug con sufijo .prueba y SHA-256 en Actions. Pendiente compilar y registrar OAuth de prueba.
+
+feature/nexo-pos-30-inventario-apk desde 08bf5b94e. Evita API 30 en Android 8 a 10, carga identificadores una vez y muestra aviso de cuenta de prueba. Siete pruebas locales pasan. Se exigen siete casos de integración en CI.

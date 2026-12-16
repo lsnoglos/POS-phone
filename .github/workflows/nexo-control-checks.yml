@@ -103,7 +103,7 @@ jobs:
           suites = [ET.parse(f).getroot() for f in glob.glob('android/app/build/test-results/testDebugUnitTest/TEST-*.xml')]
           counts = {s.get('name'):len(s.findall('testcase')) for s in suites}
           print(counts)
-          assert counts.get('com.nexopos.free.StoreIntegrationTest',0)>=6
+          assert counts.get('com.nexopos.free.StoreIntegrationTest',0)>=7
           assert not any(s.findall('.//skipped') for s in suites)
           PY
           cd android/app/build/outputs/apk/debug
