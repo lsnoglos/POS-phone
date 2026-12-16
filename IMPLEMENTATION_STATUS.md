@@ -131,3 +131,5 @@ feature/nexo-pos-13-venta-fraccionaria desde feature/nexo-pos-13-venta-fracciona
 feature/nexo-pos-14-inventario-equivalencias desde feature/nexo-pos-13-venta-fraccionaria (0f928a436). Siete pruebas de cálculo aprobadas. La migración anterior pasó en PGlite. Compra por presentación y ajustes decimales. Pendientes pruebas integradas.
 
 feature/nexo-pos-15-venta-por-importe desde feature/nexo-pos-14-inventario-equivalencias (c01745e2b). Diálogo web con teclado, sugerencias y diferencia monetaria. Siete pruebas de cálculo aprobadas. Pendiente prueba de navegador y lectores físicos.
+
+feature/nexo-pos-16-android-medidas desde feature/nexo-pos-15-venta-por-importe (283487d9b). Android v6 escala existencias y líneas a milésimas. Conversión SQL ensayada en memoria con tres tablas, 86 pruebas Node pasan. Compilación en CI y prueba física pendientes.

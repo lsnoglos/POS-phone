@@ -34,7 +34,7 @@ class ContinuousScanActivity:Activity(){
     private lateinit var scanner:DecoratedBarcodeView
     private lateinit var cartText:LinearLayout
     private lateinit var message:TextView
-    private val cart=linkedMapOf<String,Int>()
+    private val cart=linkedMapOf<String,Long>()
     private var lastCode=""
     private var lastSeenAt=0L
     private var lastProduct:String?=null
@@ -62,8 +62,8 @@ class ContinuousScanActivity:Activity(){
             val keys=raw.keys()
             while(keys.hasNext()){
                 val id=keys.next()
-                val q=raw.optInt(id,0)
-                if(q>0&&db.products().any{it.id==id})cart[id]=q
+                val q=raw.optLong(id,0L)
+                if(q>0&&db.products().any{it.id==pieceId(id)})cart[id]=q
             }
         }catch(_:Exception){}
         val root=LinearLayout(this).apply{
@@ -121,33 +121,24 @@ class ContinuousScanActivity:Activity(){
     private fun read(raw:String){
         val p=db.findCode(raw)
         if(p==null){message.text="Código desconocido. Registre primero el producto.";return}
-        val current=cart[p.id]?:0
-        if(current>=p.qty){message.text="No hay más existencias de "+p.name;return}
-        cart[p.id]=current+1
-        lastProduct=p.id
-        message.text="✓ "+p.name+" agregado · "+(current+1)+" unidad(es)"
-        updateCart()
+        if(window.decorView.hasWindowFocus())chooseMeasure(p,cart,asPack=p.scannedPack){
+            lastProduct=p.id;message.text="✓ "+p.name+" agregado";updateCart()
+        }
     }
     private fun updateCart(){
         cartText.removeAllViews()
         var total=0L
+        val catalog=db.products().associateBy{it.id}
         for((id,count) in cart.toMap()){
-            val p=db.products().firstOrNull{it.id==id}?:continue
-            total+=p.price*count
+            val p=catalog[pieceId(id)]?:continue
+            total=Math.addExact(total,extended(p.linePrice(id),count))
             val line=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
-            line.addView(label(p.name+" × "+count,14f),LinearLayout.LayoutParams(0,-2,1f))
-            line.addView(button("−"){
-                if(count==1)cart.remove(id) else cart[id]=count-1
-                updateCart()
-            })
-            line.addView(button("+"){
-                if(count<p.qty)cart[id]=count+1
-                else Toast.makeText(this,"Sin existencias adicionales",Toast.LENGTH_SHORT).show()
-                updateCart()
-            })
+            line.addView(label(p.name+" × "+measured(count)+" "+p.lineUnit(id),14f),LinearLayout.LayoutParams(0,-2,1f))
+            if(p.mode.manual)line.addView(button("Editar"){chooseMeasure(p,cart,id){updateCart()}})
+            line.addView(button("Quitar"){cart.remove(id);updateCart()})
             cartText.addView(line)
         }
-        val totalText=label("Carrito · "+cart.values.sum()+" unidades · C$"+String.format(Locale.US,"%.2f",total/100.0),17f)
+        val totalText=label("Carrito · "+cart.size+" líneas · C$"+String.format(Locale.US,"%.2f",total/100.0),17f)
         totalText.typeface=Typeface.DEFAULT_BOLD
         cartText.addView(totalText)
     }

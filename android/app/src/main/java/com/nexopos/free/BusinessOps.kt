@@ -7,7 +7,7 @@ import java.util.Locale
 import java.util.UUID
 
 private fun stamp():String=SimpleDateFormat("yyyy-MM-dd HH:mm:ss",Locale.US).format(Date())
-data class PurchaseItem(val productId:String?,val name:String,val category:String,val qty:Int,val cost:Long,val salePrice:Long,val barcode:String="",val photo:String="")
+data class PurchaseItem(val productId:String?,val name:String,val category:String,val qty:Long,val cost:Long,val salePrice:Long,val barcode:String="",val photo:String="")
 data class PurchaseRecord(val id:String,val date:String,val supplier:String,val total:Long,val method:String)
 data class CashShift(val id:String,val opened:String,val opening:Long,val expected:Long,val operator:String)
 data class CashShiftHistory(val id:String,val opened:String,val opening:Long,val closed:String?,val counted:Long?,val expected:Long,val operator:String)
@@ -59,12 +59,12 @@ class BusinessOps(private val store:Store){
         val yesterdayTotal=sum("SELECT COALESCE(SUM(total),0) FROM sales WHERE substr(date,1,10)=?",arrayOf(yesterday))
         val week=sum("SELECT COALESCE(SUM(total),0) FROM sales WHERE substr(date,1,10)>=?",arrayOf(weekStart))
         val month=sum("SELECT COALESCE(SUM(total),0) FROM sales WHERE substr(date,1,7)=?",arrayOf(now.take(7)))
-        val profit=sum("SELECT COALESCE(SUM((price-cost)*qty),0) FROM lines l JOIN sales s ON s.id=l.sale_id WHERE substr(s.date,1,7)=?",arrayOf(now.take(7)))
+        val profit=sum("SELECT COALESCE(SUM((price*qty+500)/1000-(cost*qty+500)/1000),0) FROM lines l JOIN sales s ON s.id=l.sale_id WHERE substr(s.date,1,7)=?",arrayOf(now.take(7)))
         val recv=sum("SELECT COALESCE(SUM(balance),0) FROM parties WHERE type='cliente'")
         val pay=sum("SELECT COALESCE(SUM(balance),0) FROM parties WHERE type='proveedor'")
         val purchases=sum("SELECT COALESCE(SUM(total),0) FROM purchases WHERE substr(date,1,7)=?",arrayOf(now.take(7)))
-        val low=sum("SELECT COUNT(*) FROM products WHERE qty<=3").toInt()
-        val stock=sum("SELECT COALESCE(SUM(cost*qty),0) FROM products")
+        val low=sum("SELECT COUNT(*) FROM products WHERE qty<=3000").toInt()
+        val stock=sum("SELECT COALESCE(SUM((cost*qty+500)/1000),0) FROM products")
         return FinanceSummary(today,yesterdayTotal,week,month,profit,recv,pay,purchases,low,stock,
             openCash()?.expected,openCash()!=null)
     }
@@ -85,8 +85,8 @@ class BusinessOps(private val store:Store){
         if(method=="Crédito")require(supplier!=null){"Seleccione un proveedor para compra a crédito"}
         var total=freight
         items.forEach{
-            require(it.name.isNotBlank()&&it.qty in 1..99999&&it.cost>=0&&it.salePrice>=0){"Revise las cantidades y precios"}
-            total=Math.addExact(total,Math.multiplyExact(it.cost,it.qty.toLong()))
+            require(it.name.isNotBlank()&&it.qty in 1L..99999000L&&it.cost>=0&&it.salePrice>=0){"Revise las cantidades y precios"}
+            total=Math.addExact(total,extended(it.cost,it.qty))
         }
         val id=UUID.randomUUID().toString()
         val at=stamp()
@@ -100,8 +100,12 @@ class BusinessOps(private val store:Store){
                 if(saved==null){
                     store.saveProduct(Product(pid,item.name,item.category,item.barcode,item.cost,item.salePrice,item.qty,item.photo))
                 }else{
+                    val base=equivalent(item.qty,saved.mode.factor)
+                    require(base%stepFor(saved.mode.digits)==0L){"Precisión inválida"}
+                    Math.addExact(saved.qty,base)
+                    val perUnit=java.math.BigDecimal.valueOf(item.cost).divide(java.math.BigDecimal.valueOf(saved.mode.factor,3),0,java.math.RoundingMode.HALF_UP).longValueExact()
                     db.execSQL("UPDATE products SET qty=qty+?,cost=?,price=?,updated=? WHERE id=?",
-                        arrayOf(item.qty,item.cost,item.salePrice,at,pid))
+                        arrayOf(base,perUnit,item.salePrice,at,pid))
                 }
                 db.execSQL("INSERT INTO purchase_lines(id,purchase_id,product_id,name,qty,cost) VALUES(?,?,?,?,?,?)",
                     arrayOf(UUID.randomUUID().toString(),id,pid,item.name,item.qty,item.cost))
@@ -136,7 +140,7 @@ class BusinessOps(private val store:Store){
         }
         val lines=mutableListOf<String>()
         db.rawQuery("SELECT name,qty,cost FROM purchase_lines WHERE purchase_id=? ORDER BY name",arrayOf(id)).use{cursor->
-            while(cursor.moveToNext())lines.add(cursor.getString(0)+" × "+cursor.getInt(1)+
+            while(cursor.moveToNext())lines.add(cursor.getString(0)+" × "+measured(cursor.getLong(1))+
                 " · C$"+(cursor.getLong(2)/100.0)+" c/u")
         }
         return header+"\n\nProductos:\n"+lines.joinToString("\n").ifEmpty{"Sin detalle"}

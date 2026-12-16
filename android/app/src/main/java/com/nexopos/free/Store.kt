@@ -9,14 +9,14 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-data class Product(val id:String,val name:String,val category:String,val barcode:String,val cost:Long,val price:Long,val qty:Int,val photo:String)
+data class Product(val id:String,val name:String,val category:String,val barcode:String,val cost:Long,val price:Long,val qty:Long,val photo:String,val mode:Measures=Measures(),val scannedPack:Boolean=false)
 data class Party(val id:String,val type:String,val name:String,val phone:String,val balance:Long)
 data class Sale(val id:String,val date:String,val customer:String,val method:String,val total:Long)
 
-data class ReceiptLine(val name:String,val quantity:Int,val unitPrice:Long)
+data class ReceiptLine(val name:String,val quantity:Long,val unitPrice:Long)
 data class ReceiptDetails(val sale:Sale,val lines:List<ReceiptLine>,val phone:String,val currency:String,val received:Long,val rate:String,val receivedNio:Long,val changeNio:Long)
 
-class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,5){
+class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,6){
     override fun onCreate(db:SQLiteDatabase){
         db.execSQL("CREATE TABLE products(id TEXT PRIMARY KEY,name TEXT NOT NULL,category TEXT NOT NULL,barcode TEXT NOT NULL,cost INTEGER NOT NULL,price INTEGER NOT NULL,qty INTEGER NOT NULL CHECK(qty>=0),photo TEXT NOT NULL,updated TEXT NOT NULL)")
         db.execSQL("CREATE TABLE parties(id TEXT PRIMARY KEY,type TEXT NOT NULL,name TEXT NOT NULL,phone TEXT NOT NULL,balance INTEGER NOT NULL DEFAULT 0)")
@@ -37,6 +37,12 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,5){
         if(oldVersion<3)db.execSQL("ALTER TABLE cash_sessions ADD COLUMN operator TEXT NOT NULL DEFAULT 'No registrado'")
         if(oldVersion<4)createCurrencySchema(db)
         if(oldVersion<5)createCashierSchema(db)
+        if(oldVersion<6)for(table in listOf("products","lines","purchase_lines")){
+            db.rawQuery("SELECT 1 FROM "+table+" WHERE typeof(qty) != 'integer' OR qty<0 OR qty>9223372036854775 LIMIT 1",null).use{
+                require(!it.moveToFirst()){"Cantidad anterior inválida"}
+            }
+            db.execSQL("UPDATE "+table+" SET qty=qty*1000")
+        }
     }
     private fun createCashierSchema(db:SQLiteDatabase){
         db.execSQL("CREATE TABLE IF NOT EXISTS cashiers(id TEXT PRIMARY KEY,name TEXT NOT NULL,phone TEXT NOT NULL DEFAULT '',active INTEGER NOT NULL DEFAULT 1)")
@@ -69,20 +75,24 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,5){
     private fun date()=SimpleDateFormat("yyyy-MM-dd HH:mm:ss",Locale.US).format(Date())
     @Synchronized fun products():List<Product>{
         val rows=mutableListOf<Product>()
-        readableDatabase.rawQuery("SELECT id,name,category,barcode,cost,price,qty,photo FROM products ORDER BY name COLLATE NOCASE",null).use { c ->
-            while(c.moveToNext()) rows.add(Product(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getLong(4),c.getLong(5),c.getInt(6),c.getString(7)))
+        readableDatabase.rawQuery("SELECT id,name,category,barcode,cost,price,qty,photo,(SELECT value FROM business_settings WHERE key='measure:'||products.id) FROM products ORDER BY name COLLATE NOCASE",null).use { c ->
+            while(c.moveToNext()) rows.add(Product(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getLong(4),c.getLong(5),c.getLong(6),c.getString(7),Measures.read(c.getString(8))))
         }
         return rows
     }
     @Synchronized fun findCode(raw:String):Product? {
         val code=raw.trim()
+        if(code.isBlank())return null
+        val all=products()
+        val packs=all.filter{it.mode.code==code}
+        if(packs.isNotEmpty())return packs.singleOrNull()?.takeIf{all.none{v->v.barcode==code||v.id==code} && !code.startsWith("nexo:p:") && InternalCode.decode(code)==null}?.copy(scannedPack=true)
         val internal=InternalCode.decode(code)
         if(internal!=null) {
-            return products().filter{it.id.equals(internal,true) || it.barcode==code}
+            return all.filter{it.id.equals(internal,true) || it.barcode==code}
                 .singleOrNull()?.takeIf{it.id.equals(internal,true)}
         }
         val id=code.removePrefix("nexo:p:")
-        return products().firstOrNull { it.id==id || (it.barcode.isNotBlank() && it.barcode==code) }
+        return all.firstOrNull { it.id==id || (it.barcode.isNotBlank() && it.barcode==code) }
     }
     @Synchronized fun saveProduct(p:Product){
         require(p.name.trim().length>=2){"Escriba el nombre"}
@@ -92,7 +102,15 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,5){
             put("barcode",p.barcode.trim());put("cost",p.cost);put("price",p.price)
             put("qty",p.qty);put("photo",p.photo);put("updated",date())
         }
-        check(writableDatabase.insertWithOnConflict("products",null,v,SQLiteDatabase.CONFLICT_REPLACE)!=-1L)
+        p.mode.checked()
+        require(p.qty%stepFor(p.mode.digits)==0L){"Revise los decimales del inventario"}
+        val db=writableDatabase
+        db.beginTransaction()
+        try{
+            check(db.insertWithOnConflict("products",null,v,SQLiteDatabase.CONFLICT_REPLACE)!=-1L)
+            db.execSQL("INSERT OR REPLACE INTO business_settings(key,value) VALUES(?,?)",arrayOf("measure:"+p.id,p.mode.json()))
+            db.setTransactionSuccessful()
+        }finally{db.endTransaction()}
     }
     @Synchronized fun parties(type:String):List<Party>{
         val rows=mutableListOf<Party>()
@@ -122,7 +140,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,5){
         }?:return null
         val lines=mutableListOf<ReceiptLine>()
         db.rawQuery("SELECT name,qty,price FROM lines WHERE sale_id=? ORDER BY rowid",arrayOf(saleId)).use{c->
-            while(c.moveToNext())lines.add(ReceiptLine(c.getString(0),c.getInt(1),c.getLong(2)))
+            while(c.moveToNext())lines.add(ReceiptLine(c.getString(0),c.getLong(1),c.getLong(2)))
         }
         val payment=db.rawQuery("SELECT currency,received,rate,received_nio,change_nio FROM sale_currency WHERE sale_id=?",arrayOf(saleId)).use{c->
             if(c.moveToFirst())listOf(c.getString(0),c.getLong(1).toString(),c.getString(2),c.getLong(3).toString(),c.getLong(4).toString()) else null
@@ -132,21 +150,22 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,5){
             payment?.get(3)?.toLongOrNull()?:0L,payment?.get(4)?.toLongOrNull()?:0L)
     }
     /** Stock and sale commit atomically; no duplicate lines for repeated scans. */
-    @Synchronized fun charge(cart:Map<String,Int>,partyId:String?,method:String,currency:String="NIO",received:Long=0L,rate:String="1",receivedNio:Long=0L,changeNio:Long=0L):Sale{
+    @Synchronized fun charge(cart:Map<String,Long>,partyId:String?,method:String,currency:String="NIO",received:Long=0L,rate:String="1",receivedNio:Long=0L,changeNio:Long=0L):Sale{
         require(cart.isNotEmpty()){"El carrito está vacío"}
         require(method in listOf("Efectivo","Transferencia","Tarjeta","Fiado"))
         require(readableDatabase.rawQuery("SELECT id FROM cash_sessions WHERE closed IS NULL LIMIT 1",null).use{it.moveToFirst()}){"Debe abrir un turno de caja antes de vender"}
         val db=writableDatabase
         db.beginTransaction()
         try{
-            val picked=mutableListOf<Pair<Product,Int>>()
+            val catalog=products().associateBy{it.id}
+            val used=mutableMapOf<String,Long>()
             var total=0L
-            for((id,amount) in cart){
-                require(amount in 1..99999){"Cantidad inválida"}
-                val p=products().firstOrNull{it.id==id} ?: error("Producto no encontrado")
-                require(p.qty>=amount){"Existencias insuficientes: "+p.name}
-                total=Math.addExact(total,Math.multiplyExact(p.price,amount.toLong()))
-                picked.add(p to amount)
+            for((key,q) in cart){
+                val p=catalog[pieceId(key)]?:error("Producto no encontrado")
+                val sum=Math.addExact(used[p.id]?:0L,p.base(key,q))
+                require(sum<=p.qty){"Existencias insuficientes: "+p.name}
+                used[p.id]=sum
+                total=Math.addExact(total,extended(p.linePrice(key),q))
             }
             val customer=partyId?.let{id->parties("cliente").firstOrNull{it.id==id}}
             if(method=="Fiado")require(customer!=null){"Seleccione un cliente para el fiado"}
@@ -154,12 +173,14 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,5){
             val at=date()
             db.execSQL("INSERT INTO sales(id,date,party_id,customer,method,total) VALUES(?,?,?,?,?,?)",
                 arrayOf(id,at,customer?.id,customer?.name ?: "Consumidor final",method,total))
-            for((p,qty) in picked){
+            for((key,qty) in cart){
+                val p=catalog.getValue(pieceId(key))
+                val consumed=p.base(key,qty)
                 val st=db.compileStatement("UPDATE products SET qty=qty-?,updated=? WHERE id=? AND qty>=?")
-                st.bindLong(1,qty.toLong());st.bindString(2,at);st.bindString(3,p.id);st.bindLong(4,qty.toLong())
+                st.bindLong(1,consumed);st.bindString(2,at);st.bindString(3,p.id);st.bindLong(4,consumed)
                 check(st.executeUpdateDelete()==1){"No hay suficientes existencias"}
                 db.execSQL("INSERT INTO lines(id,sale_id,product_id,name,qty,price,cost) VALUES(?,?,?,?,?,?,?)",
-                    arrayOf(UUID.randomUUID().toString(),id,p.id,p.name,qty,p.price,p.cost))
+                    arrayOf(UUID.randomUUID().toString(),id,p.id,p.name+" · "+p.lineUnit(key),qty,p.linePrice(key),if(packed(key))extended(p.cost,p.mode.size) else p.cost))
             }
             if(method=="Efectivo"){
                 require(currency in listOf("NIO","USD")){"Moneda inválida"}
@@ -209,7 +230,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,5){
             val values=mutableListOf<List<String>>()
             readableDatabase.rawQuery(sql,null).use{c->
                 values.add((0 until c.columnCount).map{c.getColumnName(it)})
-                while(c.moveToNext())values.add((0 until c.columnCount).map{if(c.isNull(it))"" else c.getString(it)})
+                while(c.moveToNext())values.add((0 until c.columnCount).map{if(c.isNull(it))"" else if(c.getColumnName(it)=="qty")measured(c.getLong(it)) else c.getString(it)})
             }
             result[name]=values
         }
@@ -247,9 +268,9 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,5){
                 db.execSQL("DELETE FROM "+it)
             }
             for(row in tables.getValue("Productos").drop(1)){
-                require(row[1].isNotBlank()&&row[4].toLong()>=0&&row[5].toLong()>=0&&row[6].toInt()>=0)
+                require(row[1].isNotBlank()&&row[4].toLong()>=0&&row[5].toLong()>=0&&thousandths(row[6])>=0)
                 db.execSQL("INSERT INTO products(id,name,category,barcode,cost,price,qty,photo,updated) VALUES(?,?,?,?,?,?,?,?,?)",
-                    arrayOf(row[0],row[1],row[2],row[3],row[4].toLong(),row[5].toLong(),row[6].toInt(),row[7],row[8]))
+                    arrayOf(row[0],row[1],row[2],row[3],row[4].toLong(),row[5].toLong(),thousandths(row[6]),row[7],row[8]))
             }
             for(tab in listOf("Clientes","Proveedores"))for(row in tables.getValue(tab).drop(1)){
                 val type=if(tab=="Clientes")"cliente" else "proveedor"
@@ -261,7 +282,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,5){
                     arrayOf(row[0],row[1],row[2].ifBlank{null},row[3],row[4],row[5].toLong()))
             for(row in tables.getValue("DetalleVentas").drop(1))
                 db.execSQL("INSERT INTO lines(id,sale_id,product_id,name,qty,price,cost) VALUES(?,?,?,?,?,?,?)",
-                    arrayOf(row[0],row[1],row[2],row[3],row[4].toInt(),row[5].toLong(),row[6].toLong()))
+                    arrayOf(row[0],row[1],row[2],row[3],thousandths(row[4]),row[5].toLong(),row[6].toLong()))
             for(row in tables.getValue("Abonos").drop(1))
                 db.execSQL("INSERT INTO payments(id,date,party_id,amount) VALUES(?,?,?,?)",
                     arrayOf(row[0],row[1],row[2],row[3].toLong()))
@@ -282,6 +303,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,5){
                     val stmt=db.compileStatement("INSERT INTO "+spec.first+"("+columns+") VALUES("+holders+")")
                     values.forEachIndexed{index,value->
                         if(value.isEmpty()&&spec.second[index] in listOf("supplier_id","closed","counted","expected"))stmt.bindNull(index+1)
+                        else if(spec.second[index]=="qty")stmt.bindLong(index+1,thousandths(value))
                         else stmt.bindString(index+1,value)
                     }
                     stmt.executeInsert()
@@ -305,6 +327,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,5){
                         row.toTypedArray())
                 }
             }
+            products().forEach{require(it.qty%stepFor(it.mode.digits)==0L){"Medida de respaldo incompatible"}}
             db.setTransactionSuccessful()
         }finally{db.endTransaction()}
     }

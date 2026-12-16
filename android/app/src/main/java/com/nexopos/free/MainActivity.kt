@@ -53,7 +53,7 @@ class MainActivity : Activity() {
     private var purchaseMethod="Contado"
     private var purchaseInvoice=""
     private var purchaseFreight="0"
-    private val cart = linkedMapOf<String,Int>()
+    private val cart = linkedMapOf<String,Long>()
     private var saleQuery=""
     private var chosenCustomer: String? = null
     private var chosenMethod = "Efectivo"
@@ -125,8 +125,8 @@ class MainActivity : Activity() {
             val json=org.json.JSONObject(getSharedPreferences("nexo_cart",Context.MODE_PRIVATE).getString("pending", "{}")?:"{}")
             val keys=json.keys()
             while(keys.hasNext()){
-                val id=keys.next();val qty=json.optInt(id)
-                if(qty>0 && store.products().any{it.id==id})cart[id]=qty
+                val id=keys.next();val qty=thousandths(json.getString(id))
+                if(qty>0 && store.products().any{it.id==pieceId(id)})cart[id]=qty
             }
         }catch(_:Exception){}
         root=LinearLayout(this).apply{
@@ -245,8 +245,8 @@ class MainActivity : Activity() {
                 when(mode){
                     "purchase"->{
                         val old=purchaseCart[product.id]
-                        purchaseCart[product.id]=if(old!=null)old.copy(qty=old.qty+1)
-                            else PurchaseItem(product.id,product.name,product.category,1,product.cost,product.price)
+                        purchaseCart[product.id]=if(old!=null)old.copy(qty=old.qty+1000)
+                            else PurchaseItem(product.id,product.name+" · "+product.mode.purchase,product.category,1000L,extended(product.cost,product.mode.factor),product.price)
                         render()
                     }
                     else->{cartAdd(product);if(mode=="inventory"){tab="Venta";render()}}
@@ -262,8 +262,8 @@ class MainActivity : Activity() {
         },LinearLayout.LayoutParams(-1,dp(53)))
         val price=if(mode=="purchase")product.cost else product.price
         tile.addView(title(money(price),19f).apply{setPadding(0,0,0,0)})
-        tile.addView(info(if(mode=="inventory")"Costo "+money(product.cost)+" · "+product.qty+" disponibles"
-            else if(mode=="purchase")"Existencias: "+product.qty else "Disponibles: "+product.qty).apply{
+        tile.addView(info(if(mode=="inventory")"Costo "+money(product.cost)+" · "+measured(product.qty)+" "+product.mode.unit+" disponibles"
+            else if(mode=="purchase")"Existencias: "+measured(product.qty) else "Disponibles: "+measured(product.qty)).apply{
             textSize=12f;maxLines=2
         })
         if(mode=="inventory"){
@@ -574,16 +574,13 @@ class MainActivity : Activity() {
     }
     private fun rememberCart(){
         val json=org.json.JSONObject()
-        cart.forEach{(id,qty)->json.put(id,qty)}
+        cart.forEach{(id,qty)->json.put(id,measured(qty))}
         getSharedPreferences("nexo_cart",Context.MODE_PRIVATE).edit()
             .putString("pending",json.toString()).apply()
     }
     private fun cartAdd(product:Product){
         if(product.qty<=0){toast("Sin existencias: "+product.name);return}
-        val current=cart[product.id]?:0
-        if(current>=product.qty){toast("Se alcanzó la existencia disponible");return}
-        cart[product.id]=current+1
-        rememberCart();render()
+        chooseMeasure(product,cart,asPack=product.scannedPack){rememberCart();render()}
     }
     private fun renderSale(){
         body.addView(title("Nueva venta",25f))
@@ -592,36 +589,28 @@ class MainActivity : Activity() {
         scan.setTextColor(Color.WHITE)
         body.addView(scan,LinearLayout.LayoutParams(-1,dp(52)).apply{bottomMargin=dp(8)})
         val search=field("Buscar producto, categoría, SKU o código",saleQuery)
+        search.setOnEditorActionListener{_,_,event->
+            if(event!=null && event.action!=android.view.KeyEvent.ACTION_DOWN) return@setOnEditorActionListener false
+            val product=store.findCode(search.text.toString())
+            if(product!=null){saleQuery="";search.setText("");cartAdd(product);true}else false
+        }
         body.addView(search)
-        body.addView(title("Carrito · "+cart.values.sum()+" artículos",20f))
+        body.addView(title("Carrito · "+cart.size+" líneas",20f))
         val list=store.products()
         val selected=card()
         var total=0L
         if(cart.isEmpty())selected.addView(info("Agregue productos desde el catálogo o utilice la cámara."))
         cart.toMap().forEach{(id,qty)->
-            val product=list.firstOrNull{it.id==id}?:return@forEach
-            total+=product.price*qty
+            val product=list.firstOrNull{it.id==pieceId(id)}?:return@forEach
+            val value=extended(product.linePrice(id),qty)
+            total=Math.addExact(total,value)
             val row=row()
-            row.addView(info(product.name+" × "+qty+"\n"+money(product.price*qty)),
+            row.addView(info(product.name+" × "+measured(qty)+" "+product.lineUnit(id)+"\n"+money(value)),
                 LinearLayout.LayoutParams(0,-2,1f))
-            row.addView(btn("−"){
-                if(qty<=1)cart.remove(id)else cart[id]=qty-1
-                rememberCart();render()
+            if(product.mode.manual)row.addView(btn("Editar"){
+                chooseMeasure(product,cart,id){rememberCart();render()}
             })
-            row.addView(btn(qty.toString()){
-                val amount=field("Cantidad",qty.toString(),true)
-                AlertDialog.Builder(this).setTitle(product.name)
-                    .setView(amount).setNegativeButton("Cancelar",null)
-                    .setPositiveButton("Actualizar"){_,_->
-                        val value=amount.text.toString().toIntOrNull()?:0
-                        if(value in 1..product.qty){cart[id]=value;rememberCart();render()}
-                        else toast("Ingrese entre 1 y "+product.qty+" unidades")
-                    }.show()
-            })
-            row.addView(btn("+"){
-                if(qty<product.qty){cart[id]=qty+1;rememberCart();render()}
-                else toast("No hay más existencias")
-            })
+            row.addView(btn("Quitar"){cart.remove(id);rememberCart();render()})
             row.setPadding(dp(2),dp(6),dp(2),dp(6))
             selected.addView(row)
         }
@@ -660,9 +649,9 @@ class MainActivity : Activity() {
         out.append("Cliente: ").append(sale.customer).append("\n")
         out.append("------------------------------\n")
         receipt.lines.forEach{line->
-            out.append(line.name).append(" × ").append(line.quantity).append("\n")
+            out.append(line.name).append(" × ").append(measured(line.quantity)).append("\n")
             out.append("    ").append(money(line.unitPrice)).append(" c/u    ")
-                .append(money(line.unitPrice*line.quantity)).append("\n")
+                .append(money(extended(line.unitPrice,line.quantity))).append("\n")
         }
         out.append("------------------------------\n")
         out.append("TOTAL: ").append(money(sale.total)).append("\n")
@@ -826,8 +815,37 @@ class MainActivity : Activity() {
         val name=field("Nombre",existing?.name?:"")
         val cost=field("Precio del proveedor",existing?.let{BigDecimal.valueOf(it.cost,2).toPlainString()}?:"",true)
         val price=field("Precio de venta",existing?.let{BigDecimal.valueOf(it.price,2).toPlainString()}?:"",true)
-        val qty=field("Cantidad en inventario",existing?.qty?.toString()?:"0",true)
+        val qty=field("Cantidad en inventario",existing?.qty?.let{measured(it)}?:"0",true)
         listOf("Nombre del producto" to name,"Costo por unidad (C$)" to cost,"Precio de venta (C$)" to price,"Cantidad en inventario" to qty).forEach{(label,input)->wrapper.addView(info(label));wrapper.addView(input)}
+        val m=existing?.mode?:Measures()
+        val panel=column().apply{visibility=View.GONE}
+        wrapper.addView(btn("Unidad y modalidad de venta ▾"){panel.visibility=if(panel.visibility==View.GONE)View.VISIBLE else View.GONE})
+        wrapper.addView(panel)
+        fun option(label:String,value:String,numeric:Boolean=false):EditText{
+            val input=field(label,value,numeric)
+            panel.addView(info(label));panel.addView(input);return input
+        }
+        val unit=option("Unidad base (libra, litro, metro u otra)",m.unit)
+        val variable=CheckBox(this).apply{text="Preguntar cantidad al vender";isChecked=m.variable;setTextColor(ink)}
+        val manual=CheckBox(this).apply{text="Permitir editar cantidad";isChecked=m.manual;setTextColor(ink)}
+        panel.addView(variable);panel.addView(manual)
+        val digits=option("Decimales de 0 a 3",m.digits.toString(),true)
+        variable.setOnCheckedChangeListener{_,on->if(on){manual.isChecked=true;digits.setText("3")}}
+        val initial=option("Cantidad por escaneo",measured(m.initial),true)
+        val quick=option("Sugerencias separadas por espacios",m.quick)
+        val purchase=option("Unidad de compra (vacío usa la base)",if(m.purchase==m.unit)"" else m.purchase)
+        val factor=option("Equivalencia de compra",measured(m.factor),true)
+        val pack=option("Presentación adicional opcional",m.pack)
+        val size=option("Cantidad base por presentación",measured(m.size),true)
+        val packPrice=option("Precio por presentación",BigDecimal.valueOf(m.price,2).toPlainString(),true)
+        val packCode=option("Código de presentación",m.code)
+        fun readMode():Measures {
+            val u=unit.text.toString().trim()
+            return Measures(u,variable.isChecked,digits.text.toString().toInt(),thousandths(initial.text.toString()),
+                manual.isChecked,quick.text.toString(),purchase.text.toString().trim().ifBlank{u},
+                thousandths(factor.text.toString()),pack.text.toString().trim(),thousandths(size.text.toString()),
+                cents(packPrice.text.toString()),packCode.text.toString().trim()).checked()
+        }
         val detail=column()
         val category=field("Categoría",existing?.category?:"")
         val barcode=field("Código de barras (opcional)",existing?.barcode?:"")
@@ -850,14 +868,14 @@ class MainActivity : Activity() {
             .setView(scroll).setNegativeButton("Cancelar",null).setNeutralButton("Guardar y otro"){_,_->
                 try{
                     store.saveProduct(Product(existing?.id?:UUID.randomUUID().toString(),name.text.toString(),category.text.toString(),
-                        barcode.text.toString(),cents(cost.text.toString()),cents(price.text.toString()),qty.text.toString().toInt(),photo))
+                        barcode.text.toString(),cents(cost.text.toString()),cents(price.text.toString()),thousandths(qty.text.toString()),photo,readMode()))
                     productDialog(null)
                     render()
                 }catch(e:Exception){toast(e.message?:"Datos inválidos")}
             }.setPositiveButton("Guardar"){_,_->
                 try{
                     store.saveProduct(Product(existing?.id?:UUID.randomUUID().toString(),name.text.toString(),category.text.toString(),
-                        barcode.text.toString(),cents(cost.text.toString()),cents(price.text.toString()),qty.text.toString().toInt(),photo))
+                        barcode.text.toString(),cents(cost.text.toString()),cents(price.text.toString()),thousandths(qty.text.toString()),photo,readMode()))
                     render();toast("Producto guardado")
                 }catch(e:Exception){toast(e.message?:"Datos inválidos")}
             }.show()
@@ -961,22 +979,22 @@ class MainActivity : Activity() {
         purchaseCart.toMap().forEach{(key,item)->
             val box=card()
             box.addView(title(item.name,16f))
-            box.addView(info(item.qty.toString()+" unidades × "+money(item.cost)+" = "+money(item.cost*item.qty)))
+            box.addView(info(measured(item.qty)+" unidades × "+money(item.cost)+" = "+money(extended(item.cost,item.qty))))
             val actions=row()
             actions.addView(btn("−"){
-                if(item.qty<=1)purchaseCart.remove(key)
-                else purchaseCart[key]=item.copy(qty=item.qty-1)
+                if(item.qty<=1000)purchaseCart.remove(key)
+                else purchaseCart[key]=item.copy(qty=item.qty-1000)
                 render()
             })
             actions.addView(btn("+"){
-                purchaseCart[key]=item.copy(qty=item.qty+1);render()
+                purchaseCart[key]=item.copy(qty=item.qty+1000);render()
             })
             actions.addView(btn("Cantidad/costo"){editPurchaseLine(key,item)})
             actions.addView(btn("Quitar"){purchaseCart.remove(key);render()})
             box.addView(actions)
             body.addView(box,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(7)})
         }
-        val sum=purchaseCart.values.sumOf{it.cost*it.qty}
+        val sum=purchaseCart.values.sumOf{extended(it.cost,it.qty)}
         body.addView(info("Subtotal mercancía: "+money(sum)))
         addButton(body,"+ Nuevo producto en esta compra"){newPurchaseItem()}
         body.addView(title("Agregar del inventario",18f))
@@ -1081,7 +1099,7 @@ class MainActivity : Activity() {
             .setNegativeButton("Cancelar",null).setPositiveButton("Añadir"){_,_->
                 try{
                     val item=PurchaseItem(null,name.text.toString().trim(),category.text.toString().trim(),
-                        qty.text.toString().toInt(),cents(cost.text.toString()),cents(price.text.toString()),barcode.text.toString().trim(),selectedPhoto)
+                        thousandths(qty.text.toString()),cents(cost.text.toString()),cents(price.text.toString()),barcode.text.toString().trim(),selectedPhoto)
                     require(item.name.length>=2&&item.qty>0&&item.cost>=0&&item.salePrice>=0){"Revise los datos"}
                     purchaseCart[UUID.randomUUID().toString()]=item
                     render()
@@ -1091,17 +1109,17 @@ class MainActivity : Activity() {
 
     private fun editPurchaseLine(key:String,item:PurchaseItem){
         val box=column().apply{setPadding(dp(12),dp(8),dp(12),0)}
-        val qty=field("Cantidad",item.qty.toString(),true)
+        val qty=field("Cantidad",measured(item.qty),true)
         val cost=field("Costo unitario",BigDecimal.valueOf(item.cost,2).toPlainString(),true)
         val price=field("Precio venta",BigDecimal.valueOf(item.salePrice,2).toPlainString(),true)
         listOf("Cantidad de unidades" to qty,"Costo unitario (C$)" to cost,"Precio de venta (C$)" to price).forEach{(label,input)->box.addView(info(label));box.addView(input)}
         AlertDialog.Builder(this).setTitle(item.name).setView(ScrollView(this).apply{addView(box)})
             .setNegativeButton("Cancelar",null).setPositiveButton("Aplicar"){_,_->
                 try{
-                    val q=qty.text.toString().toInt()
+                    val q=thousandths(qty.text.toString())
                     val c=cents(cost.text.toString())
                     val p=cents(price.text.toString())
-                    require(q in 1..99999&&c>=0&&p>=0){"Cantidad o precios inválidos"}
+                    require(q in 1L..99999000L&&c>=0&&p>=0){"Cantidad o precios inválidos"}
                     purchaseCart[key]=item.copy(qty=q,cost=c,salePrice=p)
                     render()
                 }catch(e:Exception){toast(e.message?:"Valores incorrectos")}
@@ -1578,7 +1596,7 @@ class MainActivity : Activity() {
                     val iterator=json.keys()
                     while(iterator.hasNext()){
                         val id=iterator.next()
-                        val qty=json.optInt(id,0)
+                        val qty=json.optLong(id,0L)
                         if(qty>0)cart[id]=qty
                     }
                 }catch(e:Exception){toast("No se pudo recuperar el carrito del escáner")}
