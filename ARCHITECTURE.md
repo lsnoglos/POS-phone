@@ -155,3 +155,7 @@ El ensayo de sincronización procesa comandos por negocio, UUID y versiones de c
 
 ## Medidas
 La migración 0010 conserva cantidades y cambia su escala a NUMERIC(15,3). La frontera de cálculo usa milésimas y centavos con mitades hacia arriba por línea. Ninguna unidad de peso se convierte automáticamente en volumen. El precio de cada presentación se expresa en centavos. La configuración nula conserva venta de una unidad.
+
+La migración 0011 conserva precisión y 0010 conserva factor por línea de venta. El servidor bloquea existencias por producto en orden de ID, acumula el consumo de piezas y presentaciones antes de escribir el saldo final y registra cada movimiento dentro de la misma transacción. La devolución usa las proporciones acumuladas de centavos para no perder el residuo. La lectura de códigos de presentación precede a la resolución habitual y rechaza ambigüedad.
+
+Android SQLite v6 guarda enteros en milésimas. En los respaldos, las cantidades se expresan en unidades decimales y la configuración viaja en Configuracion. El lector continuo y la venta usan la misma función chooseMeasure. La sesión de Control, el menú fiscal condicionado y el servidor comercial heredado siguen separados. La prueba en Chrome carga solo el diálogo de cantidad con catálogo ficticio. Ver [límites de integración](docs/MEDIDAS.md).

@@ -12,7 +12,7 @@ Verificar la última rama indicada al final del documento contra GitHub. Nueva c
 | Acceso | Firma RSA interna, proveedor y verificador inyectables, pruebas de permisos y renovación | Sin credenciales reales, enlace seguro de sujetos, canje de sesión ni cobertura completa de rutas. Access API permanece cerrada. |
 | Fiscal | Formularios en código ocultos sin sesión, servicio demostrativo y motor SQLite en laboratorio | No hay flujo conectado de extremo a extremo. Verificar requisitos, plantillas y actualización de series. Solo reversiones totales. |
 | Respaldos | Copia diaria, recuperación RSA-OAEP, cifrado AES-GCM, Drive y restauración separada en laboratorio | Integrar llavero, autorización del dueño, servicio persistente y subida reanudable para más de 5 MB. |
-| Comercial | Cálculos de cambio, equivalencias, reservas, combos y fidelización en laboratorio | Falta transacción conjunta con la venta comercial y sus interfaces. |
+| Comercial | Medidas, compras y cobro en web y Android. Devolución parcial web | Reservas, combos y fidelización siguen en laboratorio. Falta devolución nativa. |
 | Windows | Instalador de consola de prueba por usuario y base local | Sin edición gráfica, actualizador firmado ni multicaja. Los conflictos se simulan localmente. |
 
 ## Siguiente trabajo prioritario
@@ -67,3 +67,7 @@ feature/nexo-pos-19-devoluciones-parciales desde feature/nexo-pos-18-pruebas-and
 feature/nexo-pos-20-comprobantes-medidas desde feature/nexo-pos-19-devoluciones-parciales (0e416a71d). Ajuste de texto en carta y térmicos. Verificación sintáctica de prueba de tres PDF. Compra, venta y devolución con PGlite pasaron en 0e416a71d.
 
 feature/nexo-pos-21-escaneo-y-precision desde feature/nexo-pos-20-comprobantes-medidas (e9a54a2ff). Ocho pruebas de medidas e importes pasan. La cámara web pausa lecturas durante la elección y distingue leer de confirmar. Retorno del foco para puntero preciso. Validar con lector real.
+
+## Corte de medidas y experiencia de venta · 16 de diciembre de 2026
+
+Rama feature/nexo-pos-21-escaneo-y-precision. Código validado en [43c235138](https://github.com/lsnoglos/POS-phone/commit/43c2351389c794dee78ad50d838dd8bc4d463476), 19 commits desde 1fb10102. [Actions 49874731757](https://github.com/lsnoglos/POS-phone/actions/runs/49874731757) completó cuatro trabajos. Pasaron las 87 pruebas Node, la comprobación web, PGlite, tres formatos de PDF, Chrome, Android con pruebas JVM y el laboratorio Windows. [Instalación, alcance y pruebas](docs/MEDIDAS.md). La siguiente tarea es verificar migración y restauración Android con datos ficticios y conectar reservas al descuento transaccional. No desplegado en producción.

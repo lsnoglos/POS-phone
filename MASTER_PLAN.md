@@ -89,3 +89,9 @@ El registro de expedientes y la auditoría se conservan desde ee58243. Esta cade
 
 ## Medidas y experiencia comercial
 Medidas en los tres planes. Conservar ventas enteras existentes. Priorizar integración transaccional, luego ergonomía y validación de clientes. No habilitar emisión fiscal real ni múltiples cajas.
+
+## Corte de medidas y experiencia de venta · 16 de diciembre de 2026
+
+Rama feature/nexo-pos-21-escaneo-y-precision. Código validado en [43c235138](https://github.com/lsnoglos/POS-phone/commit/43c2351389c794dee78ad50d838dd8bc4d463476), 19 commits desde 1fb10102. [Actions 49874731757](https://github.com/lsnoglos/POS-phone/actions/runs/49874731757) completó cuatro trabajos. Pasaron las 87 pruebas Node, la comprobación web, PGlite, tres formatos de PDF, Chrome, Android con pruebas JVM y el laboratorio Windows. [Instalación, alcance y pruebas](docs/MEDIDAS.md). La siguiente tarea es verificar migración y restauración Android con datos ficticios y conectar reservas al descuento transaccional. No desplegado en producción.
+
+Mantener la venta por medida disponible sin condición adicional de plan. Completar devoluciones nativas, reservas, apartados y combos por sucursal antes de conectar el flujo fiscal de demostración. Conservar el bloqueo de emisión fiscal y multicaja. Ver [investigación](docs/UI_UX_RESEARCH.md) y [sistema de diseño](docs/DESIGN_SYSTEM.md).
