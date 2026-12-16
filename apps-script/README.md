@@ -158,3 +158,6 @@ Prueba conflicts.test.mjs con dos emisores simulados. No compartir SQLite ni sin
 
 ## feature/nexo-pos-11-etiquetas
 En Android elegir Etiquetas y CODE 128. En web elegir papel y marcar CODE 128. Cinco pruebas específicas de identificación y cálculo. Sin impresora física ni cámara real. Validación local con node --test scripts/nexo-control/*.test.mjs (77 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-fiscal-05-borradores
+Usar fiscalService con base de configuración y archivo de serie distintos. No variar configuración de una serie iniciada. Pendiente política de versionado sin perder consulta de archivos previos. Validación local con node --test scripts/nexo-control/*.test.mjs (78 pruebas). Mantener el despliegue privado.

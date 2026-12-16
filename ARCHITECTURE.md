@@ -138,3 +138,6 @@ Simulación local de recepción de operaciones versionadas. Un UUID por negocio 
 
 ## feature/nexo-pos-11-etiquetas
 Android genera y reconoce CODE 128 con UUID compatible con web. Web ofrece etiquetas de 58 y 80 mm o carta, con nombre y precio opcionales.
+
+## feature/nexo-fiscal-05-borradores
+Borradores fiscales versionados en SQLite de laboratorio, autorización separada por operación y emisor derivado de identidad. Emisión real denegada. Sin red.

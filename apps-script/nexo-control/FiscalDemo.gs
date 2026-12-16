@@ -21,6 +21,8 @@ function fiscalDemo_(book, id, identity, branch, draft) {
     ["general","cuota_fija"].includes(draft.regimen) && validDate_(draft.fecha,false) &&
     validDate_(draft.inicio,false) && ["desde","hasta","inicial"].every(k=>/^[1-9]\d{0,11}$/.test(draft[k])) &&
     +draft.desde<=+draft.inicial && +draft.inicial<=+draft.hasta;
-  return { business:id, editable, contracted:true, complete, demo:true, real:false,
+  return { business:id, user:access.member.usuario_id, branch, editable, contracted:true, available:true,
+    permissions:grants.filter(p=>p.startsWith("fiscal.")), complete, demo:true, real:false,
+    values:draft || null,
     dossier:record ? { id:record.id, status:record.estado, number:record.numero, date:record.fecha } : null };
 }

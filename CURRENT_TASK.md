@@ -1,6 +1,6 @@
-# Continuidad · feature/nexo-pos-11-etiquetas
+# Continuidad · feature/nexo-fiscal-05-borradores
 
-Base feature/nexo-windows-02-conflictos en c91ae97b. Android genera y reconoce CODE 128 con UUID compatible con web. Web ofrece etiquetas de 58 y 80 mm o carta, con nombre y precio opcionales.
+Base feature/nexo-pos-11-etiquetas en 19ae3f79. Borradores fiscales versionados en SQLite de laboratorio, autorización separada por operación y emisor derivado de identidad. Emisión real denegada. Sin red.
 
-Siguiente avance — Validar en hardware la densidad de barras. Revisar CI y pendientes de comercialización.
+Siguiente avance — Verificar CI, compilar Android tras fallo de dependencias y preparar matriz de continuidad.
 Mantener Access API cerrada, sin activación comercial ni emisión real. Sin fusionar main. Verificar el último SHA remoto y ejecutar node --test scripts/nexo-control/*.test.mjs. Pendientes Google real, Firebase y pruebas físicas.

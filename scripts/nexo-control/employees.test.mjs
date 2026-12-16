@@ -276,3 +276,43 @@ test("suspensión conserva ámbito de exportación solo para dueño verificado",
     assert.throws(()=>api.ownerHistoryScope_(book,id,a,"sale.create"),/restringido/);
   });
 });
+
+import {fiscalService} from "../../laboratorio/fiscal/service.mjs";
+import {tmpdir} from "node:os";
+import {mkdtempSync,rmSync} from "node:fs";
+test("borrador con revisión, expediente, autorización por acción y emisión solo de muestra",t=>{
+  const {api,id,owner,staff,other,save}=setup();
+  save(staff,0,{rol:"custom",permisos:'["fiscal.read"]'});
+  const dir=mkdtempSync(tmpdir()+"/fiscal-");
+  const db=new DatabaseSync(dir+"/settings.sqlite");
+  t.after(()=>{db.close();rmSync(dir,{recursive:true});});
+  verifiedTeam(api,owner,staff,other,(book,a,b)=>{
+    for(const mod of book.tables.MODULOS.filter(m=>m.codigo==="NEXO_FISCAL")){
+      mod.estado_tecnico="validado";
+      book.tables.PLAN_MODULOS.filter(r=>r.modulo_id===mod.id).forEach(r=>r.contratado=true);
+    }
+    let identity=a;
+    const service=fiscalService(db,dir+"/sample.sqlite","test",id,"Centro",
+      (business,branch,draft)=>api.fiscalDemo_(book,business,identity,branch,draft));
+    const draft={regimen:"general",razon:"Ejemplo",comercial:"Ejemplo",ruc:"FICTICIO",direccion:"Prueba",
+      telefono:"FICTICIO",sucursal:"Centro",autorizacion:"DEMO",fecha:"2026-12-01",inicio:"2026-12-01",
+      serie:"TEST",desde:"1",hasta:"50",inicial:"3",version:"demo",formato:"carta",
+      impuestos:"Prueba",tratamientos:"Prueba"};
+    service.save(0,{sucursal:"Centro"});
+    assert.throws(()=>service.save(0,draft),/obsoleta/);
+    assert.throws(()=>service.exportJSON(),/incompleta/);
+    service.save(1,draft);
+    assert.equal(service.history().length,2);
+    assert.throws(()=>service.issue({mode:"real"}),/bloqueada/);
+    const doc=service.issue({mode:"demo",kind:"contado",request:"test",customer:"Ficticio",user:"fake",
+      currency:"NIO",rateMicros:1000000,lines:[{name:"Prueba",product:"A",unit:20,milli:1000,
+        included:false,tax:"exento",bps:0,discount:0}]});
+    assert.equal(doc.number,3);
+    assert.equal(doc.input.user,owner);
+    identity=b;
+    assert.equal(service.read().values.serie,"TEST");
+    assert.throws(()=>service.exportJSON(),/restringido/);
+    assert.throws(()=>service.save(2,draft),/consulta/);
+    assert.throws(()=>service.issue({mode:"demo",kind:"anulacion"}),/restringido/);
+  });
+});
