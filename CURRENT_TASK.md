@@ -77,3 +77,5 @@ feature/nexo-pos-22-devoluciones-android desde c0b1cc73e. SQLite v7 y copias v2 
 feature/nexo-pos-22-devoluciones-android desde 12e875692. Dos pruebas de esquema locales pasan. Incorporadas dos pruebas JVM de redondeo y presentación. Devolución interna en córdobas, fiado limitado al saldo y pagos bancarios por confirmar externamente. Solo ventas con datos históricos v7.
 
 feature/nexo-pos-23-restauracion-android desde e326be3cc. Dos pruebas de esquema pasan. Se añaden escenarios de actualización desde v5, reposición, caja, duplicación y reversión ante copia dañada. Robolectric pendiente de ejecución CI.
+
+feature/nexo-pos-23-restauracion-android desde 11cfdf604. Cabeceras antiguas de turno compatibles. Fotos recuperadas en archivos nuevos y validación de importe y costo devueltos. Dos pruebas SQLite y contratos aprobadas localmente.

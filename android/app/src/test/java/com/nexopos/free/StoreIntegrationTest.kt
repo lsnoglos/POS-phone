@@ -41,6 +41,7 @@ class StoreIntegrationTest {
         assertEquals(300000L,store.products().single().qty)
         assertEquals(5000L,ops.openCash()!!.expected)
         store.restore(backup)
+        assertEquals("Prueba",ops.openCash()!!.operator)
         assertEquals(backup,store.sheets())
         assertEquals(4995L,store.returnLines(sale.id).single{it.id==piece.id}.available)
         val broken=backup.toMutableMap()

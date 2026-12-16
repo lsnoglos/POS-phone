@@ -155,7 +155,7 @@ class GoogleCloud(private val activity: Activity,private val store: Store){
                             try{
                                 val dir=File(activity.filesDir,"nexo-fotos")
                                 dir.mkdirs()
-                                val file=File(dir,cols[0].replace(Regex("[^a-zA-Z0-9_-]"),"")+".jpg")
+                                val file=File.createTempFile("recuperada-", ".jpg",dir)
                                 downloadPhoto(token,photoId,file)
                                 cols[7]=Uri.fromFile(file).toString()
                             }catch(_:Exception){photoIssues++}

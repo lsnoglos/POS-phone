@@ -241,7 +241,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,7){
             "Compras" to "SELECT id,date,supplier_id,supplier_name,invoice,freight,method,total FROM purchases ORDER BY date",
             "DetalleCompras" to "SELECT id,purchase_id,product_id,name,qty,cost FROM purchase_lines ORDER BY rowid",
             "ProveedorProductos" to "SELECT product_id,supplier_id,last_cost,updated FROM product_suppliers ORDER BY updated",
-            "CajaTurnos" to "SELECT id,opened,opening,closed,counted,expected FROM cash_sessions ORDER BY opened",
+            "CajaTurnos" to "SELECT id,opened,opening,closed,counted,expected,operator FROM cash_sessions ORDER BY opened",
             "CajaMovimientos" to "SELECT id,session_id,date,kind,amount,note,reference FROM cash_movements ORDER BY date",
             "Configuracion" to "SELECT key,value FROM business_settings ORDER BY key",
             "AbonosProveedores" to "SELECT id,date,party_id,amount FROM supplier_payments ORDER BY date")
@@ -262,6 +262,8 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,7){
      * locally stored sales. Call only after the user confirms replacement.
      */
     @Synchronized fun restore(tables:Map<String,List<List<String>>>){
+        val shifts=listOf("id","opened","opening","closed","counted","expected")
+        val shiftColumns=if(tables["CajaTurnos"]?.firstOrNull()==shifts)shifts else shifts+"operator"
         val headers=mapOf(
             "Productos" to listOf("id","name","category","barcode","cost","price","qty","photo","updated"),
             "Ventas" to listOf("id","date","party_id","customer","method","total"),
@@ -272,7 +274,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,7){
             "Compras" to listOf("id","date","supplier_id","supplier_name","invoice","freight","method","total"),
             "DetalleCompras" to listOf("id","purchase_id","product_id","name","qty","cost"),
             "ProveedorProductos" to listOf("product_id","supplier_id","last_cost","updated"),
-            "CajaTurnos" to listOf("id","opened","opening","closed","counted","expected"),
+            "CajaTurnos" to shiftColumns,
             "CajaMovimientos" to listOf("id","session_id","date","kind","amount","note","reference"),
             "Configuracion" to listOf("key","value"),
             "AbonosProveedores" to listOf("id","date","party_id","amount"))
@@ -311,7 +313,7 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,7){
                 "Compras" to Pair("purchases",listOf("id","date","supplier_id","supplier_name","invoice","freight","method","total")),
                 "DetalleCompras" to Pair("purchase_lines",listOf("id","purchase_id","product_id","name","qty","cost")),
                 "ProveedorProductos" to Pair("product_suppliers",listOf("product_id","supplier_id","last_cost","updated")),
-                "CajaTurnos" to Pair("cash_sessions",listOf("id","opened","opening","closed","counted","expected")),
+                "CajaTurnos" to Pair("cash_sessions",shiftColumns),
                 "CajaMovimientos" to Pair("cash_movements",listOf("id","session_id","date","kind","amount","note","reference")),
                 "Configuracion" to Pair("business_settings",listOf("key","value")),
                 "AbonosProveedores" to Pair("supplier_payments",listOf("id","date","party_id","amount"))
@@ -343,6 +345,15 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,7){
             }
             db.rawQuery("SELECT r.line_id FROM refunds r LEFT JOIN line_units u ON u.line_id=r.line_id LEFT JOIN lines l ON l.id=r.line_id GROUP BY r.line_id HAVING u.line_id IS NULL OR l.id IS NULL OR SUM(r.qty)>l.qty OR MAX(r.qty%u.step)>0",null).use{
                 require(!it.moveToFirst()){"Devoluciones incompatibles con las ventas"}
+            }
+            db.rawQuery("SELECT 1 FROM line_units u LEFT JOIN lines l ON l.id=u.line_id LEFT JOIN sales s ON s.id=l.sale_id WHERE s.id IS NULL OR l.qty<=0 OR l.qty%u.step<>0 OR trim(u.unit)='' LIMIT 1",null).use{
+                require(!it.moveToFirst()){"Equivalencia sin venta válida"}
+            }
+            db.rawQuery("SELECT l.price,l.cost,SUM(r.qty),SUM(r.amount),SUM(r.cost) FROM refunds r JOIN lines l ON l.id=r.line_id GROUP BY l.id",null).use{c->
+                while(c.moveToNext()){
+                    require(extended(c.getLong(0),c.getLong(2))==c.getLong(3) &&
+                        extended(c.getLong(1),c.getLong(2))==c.getLong(4)){"Importes de devolución alterados"}
+                }
             }
             val cashierRows=tables["Cajeros"]
             if(cashierRows!=null){
