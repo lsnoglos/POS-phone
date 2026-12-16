@@ -4,11 +4,13 @@ plugins {
 }
 
 android {
+    buildFeatures { buildConfig = true }
     namespace = "com.nexopos.free"
     compileSdk = 35
 
     defaultConfig {
         applicationId = "com.nexopos.free"
+        buildConfigField("boolean", "LOCAL_SHOWCASE", "false")
         minSdk = 26
         targetSdk = 35
         versionCode = 2
@@ -17,7 +19,8 @@ android {
     buildTypes {
         getByName("debug") {
             if (providers.gradleProperty("nexoLab").orNull == "true") {
-                applicationIdSuffix = ".prueba"
+                applicationIdSuffix = ".muestra"
+                buildConfigField("boolean", "LOCAL_SHOWCASE", "true")
                 versionNameSuffix = "-prueba"
             }
         }

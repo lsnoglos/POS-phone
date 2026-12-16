@@ -74,11 +74,13 @@ class MainActivity : Activity() {
         }
     }
     private fun scheduleAutoSync(){
+        if(showcase)return
         syncHandler.removeCallbacks(syncTask)
         val minutes=appearance.getInt("sync_minutes",0)
         if(minutes>=5)syncHandler.postDelayed(syncTask,minutes*60000L)
     }
     private fun syncNow(){
+        if(showcase)return
         if(syncInProgress)return
         val account=GoogleSignIn.getLastSignedInAccount(this)?:return
         val scopes=arrayOf(Scope(GoogleCloud.DRIVE_SCOPE))
@@ -122,7 +124,7 @@ class MainActivity : Activity() {
         appearance.getString("logo_uri",null)?.let{runCatching{loadLogo(Uri.parse(it))}}
         store=Store(this)
         ops=BusinessOps(store)
-        google=GoogleCloud(this,store)
+        if(!showcase)google=GoogleCloud(this,store)
         try{
             val json=org.json.JSONObject(getSharedPreferences("nexo_cart",Context.MODE_PRIVATE).getString("pending", "{}")?:"{}")
             val keys=json.keys()
@@ -343,12 +345,87 @@ class MainActivity : Activity() {
             .setPositiveButton("Revisar respaldo"){_,_->tab="Google";render()}
             .show()
     }
+    private val showcase get()=BuildConfig.DEBUG && BuildConfig.LOCAL_SHOWCASE &&
+        packageName=="com.nexopos.free.muestra"
+    private var editingBrand=false
+    private val kinds=listOf("Abarrotes","Bebidas","Comida","Ropa","Calzado","Ferretería","Tecnología","Belleza","Servicios","Otros")
+    private fun pickBrand(){
+        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply{
+            addCategory(Intent.CATEGORY_OPENABLE);type="image/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        },160)
+    }
+    private fun welcome(){
+        val page=column().apply{setPadding(dp(12),dp(16),dp(12),dp(22))}
+        root.setBackgroundColor(cream)
+        root.addView(ScrollView(this).apply{addView(page)},LinearLayout.LayoutParams(-1,0,1f))
+        page.addView(title(if(editingBrand)"Tu negocio" else "¡Te damos la bienvenida!",26f))
+        page.addView(info(if(showcase)"NEXO POS · Demostración local. Usá solo datos ficticios." else "Personalizá NEXO POS. Podés cambiar todo después."))
+        val name=field("Ej. Pulpería La Esquina",appearance.getString("draft_name",ops.setting("name",""))?:"")
+        page.addView(info("¿Cómo se llama tu negocio?"))
+        page.addView(name)
+        name.addTextChangedListener(simpleWatcher{appearance.edit().putString("draft_name",it).apply()})
+        val preview=card()
+        val logo=logoBitmap
+        if(logo!=null)preview.addView(ImageView(this).apply{setImageBitmap(logo);contentDescription="Logo elegido";scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(-1,dp(86)))
+        addButton(preview,if(logo==null)"Elegir logo o ícono · opcional" else "Cambiar imagen"){pickBrand()}
+        if(logo!=null)preview.addView(palettePreview())
+        page.addView(preview)
+        page.addView(title("¿Qué vendés?",19f))
+        page.addView(info("Opcional · Elegí varias categorías para sugerirlas al registrar productos."))
+        val selected=appearance.getStringSet("draft_kinds",appearance.getStringSet("kinds",emptySet()))!!.toMutableSet()
+        kinds.chunked(2).forEach{pair->
+            val line=row()
+            for(kind in pair)line.addView(CheckBox(this).apply{
+                text=kind;setTextColor(ink);minHeight=dp(48);isChecked=kind in selected
+                setOnCheckedChangeListener{_,on->
+                    if(on)selected.add(kind) else selected.remove(kind)
+                    appearance.edit().putStringSet("draft_kinds",selected.toSet()).apply()
+                }
+            },LinearLayout.LayoutParams(0,-2,1f))
+            page.addView(line)
+        }
+        val fx=CheckBox(this).apply{text="Efectos 3D y monedas C$";isChecked=appearance.getBoolean("motion_draft",appearance.getBoolean("motion",false));setTextColor(ink)
+            setOnCheckedChangeListener{_,on->appearance.edit().putBoolean("motion_draft",on).apply()}
+        }
+        page.addView(fx)
+        addButton(page,if(editingBrand)"Guardar perfil" else "Comenzar"){
+            val value=name.text.toString().trim()
+            if(value.length !in 2..80){name.error="Usá entre 2 y 80 caracteres";name.requestFocus()}
+            else{
+                ops.saveSettings(mapOf("name" to value))
+                appearance.edit().putStringSet("kinds",selected.toSet()).putBoolean("motion",fx.isChecked)
+                    .putBoolean("welcomed",true).remove("draft_name").remove("draft_kinds").remove("motion_draft").apply()
+                editingBrand=false;tab="Inicio";render()
+            }
+        }
+        addButton(page,if(editingBrand)"Volver" else "Configurar después"){
+            appearance.edit().putBoolean("welcomed",true).remove("draft_name").remove("draft_kinds").remove("motion_draft").apply()
+            editingBrand=false;render()
+        }
+    }
+    private fun loadExamples(){
+        if(!showcase || store.products().isNotEmpty())return
+        val db=store.writableDatabase
+        db.beginTransaction()
+        try{
+            store.saveProduct(Product("demo-coffee","Café de Nicaragua","Bebidas","",3500,5500,12000,""))
+            store.saveProduct(Product("demo-rice","Arroz","Abarrotes","",1200,1800,300000,"",Measures("libra",true,3,purchase="quintal",factor=100000)))
+            store.saveProduct(Product("demo-cacao","Chocolate de cacao","Comida","",1500,2500,8000,""))
+            if(ops.openCash()==null)ops.startCash(100000,"Demostración")
+            db.setTransactionSuccessful()
+        }finally{db.endTransaction()}
+        tab="Venta";render()
+    }
     private fun render(){
         root.removeAllViews()
-        val signedEmail=GoogleSignIn.getLastSignedInAccount(this)?.email
+        val signedEmail=if(showcase)null else GoogleSignIn.getLastSignedInAccount(this)?.email
         val ownerEmail=getSharedPreferences("nexo_google",Context.MODE_PRIVATE).getString("owner_email",null)
-        if(signedEmail==null || (ownerEmail!=null && !ownerEmail.equals(signedEmail,ignoreCase=true))){renderLoginGate();return}
-        val currentName=ops.setting("name","La pulpe")
+        if(!showcase && (signedEmail==null || (ownerEmail!=null && !ownerEmail.equals(signedEmail,ignoreCase=true)))){renderLoginGate();return}
+        if(!appearance.contains("welcomed") && (ops.setting("name").isNotBlank() || store.products().isNotEmpty() || store.sales().isNotEmpty()))
+            appearance.edit().putBoolean("welcomed",true).apply()
+        if(editingBrand || !appearance.getBoolean("welcomed",false)){welcome();return}
+        val currentName=ops.setting("name","Mi negocio")
         root.setBackgroundColor(cream)
         window.statusBarColor=cream
         window.navigationBarColor=cream
@@ -361,12 +438,12 @@ class MainActivity : Activity() {
         }
         val identity=column()
         identity.addView(title("NEXO POS · "+currentName,18f))
-        val email=GoogleSignIn.getLastSignedInAccount(this)?.email
+        val email=signedEmail
         identity.addView(TextView(this).apply{
-            text=email?:"Sin sesión de Google · toca aquí para entrar"
+            text=if(showcase)"DEMO LOCAL · Datos ficticios" else email
             textSize=11f;setTextColor(if(email==null)muted else if(lightTheme())0xff08754d.toInt() else 0xffa3edb7.toInt())
             maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END
-            setOnClickListener{tab="Google";render()}
+            setOnClickListener{tab=if(showcase)"Configuración" else "Google";render()}
         })
         header.addView(identity,LinearLayout.LayoutParams(0,-2,1f))
         header.addView(btn("⚙"){showQuickSettings()},LinearLayout.LayoutParams(dp(48),dp(42)))
@@ -425,6 +502,7 @@ class MainActivity : Activity() {
     private fun renderDashboard(){
         val summary=ops.summary()
         body.addView(title("Panel de tu negocio",25f))
+        if(showcase && store.products().isEmpty())addButton(body,"Probar venta con productos de ejemplo"){loadExamples()}
         val hero=card().apply{
             background=GradientDrawable().apply{setColor(Brand.blend(surface,colors[3],.12));cornerRadius=dp(17).toFloat()}
             addView(TextView(this@MainActivity).apply{text="Ventas de hoy";setTextColor(ink);textSize=14f});addView(TextView(this@MainActivity).apply{text=money(summary.today);setTextColor(ink);textSize=30f;typeface=Typeface.DEFAULT_BOLD})
@@ -1003,6 +1081,9 @@ class MainActivity : Activity() {
         val category=field("Categoría",existing?.category?:"")
         val barcode=field("Código de barras (opcional)",existing?.barcode?:"")
         detail.addView(info("Categoría"));detail.addView(category)
+        val suggestions=row()
+        appearance.getStringSet("kinds",emptySet())?.sorted()?.forEach{kind->suggestions.addView(btn(kind){category.setText(kind)})}
+        if(suggestions.childCount>0)detail.addView(HorizontalScrollView(this).apply{addView(suggestions)})
         detail.addView(info("Código de barras (opcional)"));detail.addView(barcode)
         val v=existing?.variant?:Variant()
         val lot=field("Lote",v.lot)
@@ -1482,6 +1563,11 @@ class MainActivity : Activity() {
     }
     private fun renderSettings(){
         body.addView(title("Configuración del negocio",24f))
+        addButton(body,"Mi negocio y categorías"){editingBrand=true;render()}
+        if(logoBitmap!=null)addButton(body,"Poner mi logo en la pantalla de inicio"){
+            val ok=runCatching{pinBusiness(ops.setting("name","Mi negocio"),logoBitmap!!)}.getOrDefault(false)
+            toast(if(ok)"Revisá el acceso directo en tu pantalla de inicio" else "Tu lanzador no permitió fijar el acceso")
+        }
         val props=listOf(
             Triple("name","Nombre comercial","La pulpe"),
             Triple("address","Dirección",""),
@@ -1676,6 +1762,7 @@ class MainActivity : Activity() {
         },{step->runOnUiThread{status.text=step}})
     }
     private fun renderCloud(){
+        if(showcase){body.addView(info("Google y Drive están desconectados en la demostración."));return}
         body.addView(title("Cuenta y datos",25f))
         val account=GoogleSignIn.getLastSignedInAccount(this)
         body.addView(TextView(this).apply{
@@ -1914,6 +2001,7 @@ class MainActivity : Activity() {
     }
     @Deprecated("Android back navigation")
     override fun onBackPressed(){
+        if(editingBrand){editingBrand=false;render();return}
         val target=when(tab){
             "Compra","Movimiento"->"Inicio"
             "Cierre","Caja","Turnos","Cobrar","Pagar"->"Finanzas"

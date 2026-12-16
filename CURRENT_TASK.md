@@ -101,3 +101,5 @@ feature/nexo-pos-30-inventario-apk desde 08bf5b94e. Evita API 30 en Android 8 a 
 feature/nexo-pos-30-inventario-apk desde 9e36e7fff. Corte desde feature/nexo-pos-21-escaneo-y-precision, c0b1cc73e. Ver docs/ANDROID_COMERCIAL.md. CI 49883847031 en 9e36e7fff pasó los cuatro trabajos y generó APK. Próximo paso validar OAuth y migración física en entorno de prueba. No se realizó despliegue comercial.
 
 feature/nexo-pos-31-marca desde ad4db8a77. Paleta determinista, tonos derivados, logo reducido en caché y colores de acción. Dos pruebas de esquema pasan. Contraste y extracción pendientes en JVM.
+
+feature/nexo-pos-32-bienvenida desde 3bc237ea5. Solo debug .muestra ofrece ensayo local sin Drive y con productos ficticios opcionales. Producción conserva Google. Perfil, sugerencias, logo y acceso directo. Dos pruebas de esquema pasan. Falta conectar movimientos.
