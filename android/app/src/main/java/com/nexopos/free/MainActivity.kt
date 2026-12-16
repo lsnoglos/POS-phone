@@ -102,14 +102,15 @@ class MainActivity : Activity() {
     private val surface get()=if(lightTheme())0xffffffff.toInt() else 0xff1d211c.toInt()
     private val ink get()=if(lightTheme())0xff1b2520.toInt() else 0xfff8f4eb.toInt()
     private val muted get()=if(lightTheme())0xff57635b.toInt() else 0xffb7aca0.toInt()
-    private val terracotta get():Int{
-        if(!appearance.getBoolean("use_logo_colors",false))return if(lightTheme())0xff176d56.toInt() else 0xfff4b783.toInt()
-        return appearance.getInt("logo_accent",0xff176d56.toInt())
-    }
-    private fun accentText():Int=if(androidxColorLuminance(terracotta)>0.47)Color.BLACK else Color.WHITE
-    private fun androidxColorLuminance(color:Int):Double{
-        fun channel(v:Int):Double{val x=v/255.0;return if(x<=0.04045)x/12.92 else Math.pow((x+0.055)/1.055,2.4)}
-        return 0.2126*channel(Color.red(color))+0.7152*channel(Color.green(color))+0.0722*channel(Color.blue(color))
+    private var swatches=Brand.standard
+    private var logoBitmap:android.graphics.Bitmap?=null
+    private val colors get()=if(appearance.getBoolean("use_logo_colors",false))swatches else Brand.standard
+    private val terracotta get()=Brand.readable(colors[0],surface,cream)
+    private fun accentText()=Brand.text(terracotta)
+    private fun loadLogo(uri:Uri){
+        val bitmap=readLogo(uri)
+        swatches=bitmap.brandColors()
+        logoBitmap=bitmap
     }
     private val tabs = listOf("Inicio","Inventario","Finanzas","Más")
 
@@ -118,6 +119,7 @@ class MainActivity : Activity() {
         window.statusBarColor=cream
         window.navigationBarColor=cream
         window.decorView.systemUiVisibility=if(lightTheme()) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
+        appearance.getString("logo_uri",null)?.let{runCatching{loadLogo(Uri.parse(it))}}
         store=Store(this)
         ops=BusinessOps(store)
         google=GoogleCloud(this,store)
@@ -167,17 +169,13 @@ class MainActivity : Activity() {
     private fun btn(text:String,action:()->Unit):Button=Button(this).apply{
         this.text=text;textSize=13f;setAllCaps(false);setTextColor(accentText());minHeight=dp(48);minimumHeight=dp(48);includeFontPadding=false
         val shade=when{
-            text.contains("QR",true)||text.contains("Escanear",true)->0xff5265c9.toInt()
-            text.contains("Compra",true)||text.contains("mercancía",true)->0xff6546dc.toInt()
-            text.contains("Foto",true)||text.contains("galería",true)->0xffba3992.toInt()
-            text.contains("Editar",true)||text.contains("detalles",true)->0xff4262bd.toInt()
-            text.contains("Retiro",true)||text.contains("Cerrar",true)||text.contains("Quitar",true)->0xffc44c4c.toInt()
-            text.contains("PDF",true)||text.contains("etiquetas",true)->0xffb47719.toInt()
-            text.contains("Guardar",true)||text.contains("Registrar",true)||text.contains("Recibir",true)->0xff078d72.toInt()
+            listOf("Retiro","Cerrar","Quitar","Cancelar").any{text.contains(it,true)}->0xffa13534.toInt()
+            listOf("Foto","Editar","Escanear","QR").any{text.contains(it,true)}->colors[1]
+            listOf("PDF","Etiquetas","Compra").any{text.contains(it,true)}->colors[2]
             else->terracotta
         }
         background=GradientDrawable().apply{setColor(shade);cornerRadius=dp(14).toFloat()}
-        setTextColor(if(androidxColorLuminance(shade)>0.47)Color.BLACK else Color.WHITE)
+        setTextColor(Brand.text(shade))
         elevation=0f
         setPadding(dp(10),dp(7),dp(10),dp(7))
         setOnClickListener{action()}
@@ -356,16 +354,10 @@ class MainActivity : Activity() {
         window.navigationBarColor=cream
         window.decorView.systemUiVisibility=if(lightTheme()) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
         val header=row()
-        val logoPath=appearance.getString("logo_uri",null)
-        if(!logoPath.isNullOrBlank()){
-            val image=ImageView(this).apply{
-                try{contentResolver.openInputStream(Uri.parse(logoPath))?.use{setImageBitmap(BitmapFactory.decodeStream(it))}}
-                catch(_:Exception){}
-                scaleType=ImageView.ScaleType.CENTER_CROP
-                background=GradientDrawable().apply{setColor(surface);cornerRadius=dp(12).toFloat()}
-                clipToOutline=true
-            }
-            header.addView(image,LinearLayout.LayoutParams(dp(42),dp(42)).apply{rightMargin=dp(9)})
+        logoBitmap?.let{logo->
+            header.addView(ImageView(this).apply{
+                setImageBitmap(logo);scaleType=ImageView.ScaleType.FIT_CENTER;contentDescription=currentName
+            },LinearLayout.LayoutParams(dp(42),dp(42)).apply{rightMargin=dp(9)})
         }
         val identity=column()
         identity.addView(title("NEXO POS · "+currentName,18f))
@@ -434,7 +426,7 @@ class MainActivity : Activity() {
         val summary=ops.summary()
         body.addView(title("Panel de tu negocio",25f))
         val hero=card().apply{
-            background=GradientDrawable().apply{setColor(if(lightTheme())0xffdff4ea.toInt() else 0xff204d42.toInt());cornerRadius=dp(17).toFloat()}
+            background=GradientDrawable().apply{setColor(Brand.blend(surface,colors[3],.12));cornerRadius=dp(17).toFloat()}
             addView(TextView(this@MainActivity).apply{text="Ventas de hoy";setTextColor(ink);textSize=14f});addView(TextView(this@MainActivity).apply{text=money(summary.today);setTextColor(ink);textSize=30f;typeface=Typeface.DEFAULT_BOLD})
             addView(TextView(this@MainActivity).apply{text="Ayer "+money(summary.yesterday)+" · Semana "+money(summary.week);setTextColor(muted);textSize=13f})
         }
@@ -446,10 +438,10 @@ class MainActivity : Activity() {
             Triple("Movimiento del turno","Entradas y retiros de efectivo","Movimiento"))
         actions.forEachIndexed{index,(label,detail,dest)->
             val item=card()
-            val color=listOf(0xffe93c9c.toInt(),0xff6246ea.toInt(),0xff0eaa86.toInt())[index]
+            val color=colors[index]
             item.background=GradientDrawable().apply{setColor(color);cornerRadius=dp(18).toFloat()}
-            item.addView(TextView(this).apply{text=label;textSize=if(index==0)23f else 17f;typeface=Typeface.DEFAULT_BOLD;setTextColor(Color.WHITE)})
-            item.addView(TextView(this).apply{text=detail;textSize=13f;setTextColor(Color.WHITE)})
+            item.addView(TextView(this).apply{text=label;textSize=if(index==0)23f else 17f;typeface=Typeface.DEFAULT_BOLD;setTextColor(Brand.text(color))})
+            item.addView(TextView(this).apply{text=detail;textSize=13f;setTextColor(Brand.text(color))})
             item.setOnClickListener{tab=dest;render()}
             if(index==0)body.addView(item,LinearLayout.LayoutParams(-1,dp(140)).apply{bottomMargin=dp(10)})
             else{
@@ -457,9 +449,9 @@ class MainActivity : Activity() {
                     val line=row()
                     line.addView(item,LinearLayout.LayoutParams(0,dp(118),1f).apply{rightMargin=dp(6)})
                     val other=card()
-                    other.background=GradientDrawable().apply{setColor(0xff0eaa86.toInt());cornerRadius=dp(18).toFloat()}
-                    other.addView(TextView(this).apply{text=actions[2].first;textSize=17f;typeface=Typeface.DEFAULT_BOLD;setTextColor(Color.WHITE)})
-                    other.addView(TextView(this).apply{text=actions[2].second;textSize=13f;setTextColor(Color.WHITE)})
+                    other.background=GradientDrawable().apply{setColor(colors[2]);cornerRadius=dp(18).toFloat()}
+                    other.addView(TextView(this).apply{text=actions[2].first;textSize=17f;typeface=Typeface.DEFAULT_BOLD;setTextColor(Brand.text(colors[2]))})
+                    other.addView(TextView(this).apply{text=actions[2].second;textSize=13f;setTextColor(Brand.text(colors[2]))})
                     other.setOnClickListener{tab="Movimiento";render()}
                     line.addView(other,LinearLayout.LayoutParams(0,dp(118),1f))
                     body.addView(line,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(8)})
@@ -635,8 +627,8 @@ class MainActivity : Activity() {
     private fun renderSale(){
         body.addView(title("Nueva venta",25f))
         val scan=btn("▣  Escanear QR o barras"){openScanner()}
-        scan.background=GradientDrawable().apply{setColor(0xff5265c9.toInt());cornerRadius=dp(14).toFloat()}
-        scan.setTextColor(Color.WHITE)
+        scan.background=GradientDrawable().apply{setColor(colors[1]);cornerRadius=dp(14).toFloat()}
+        scan.setTextColor(Brand.text(colors[1]))
         body.addView(scan,LinearLayout.LayoutParams(-1,dp(52)).apply{bottomMargin=dp(8)})
         val search=field("Buscar producto, categoría, SKU o código",saleQuery)
         search.setOnEditorActionListener{_,_,event->
@@ -680,8 +672,8 @@ class MainActivity : Activity() {
             if(cart.isEmpty())toast("Agregue productos al carrito")
             else checkoutDialog(total)
         }
-        collect.background=GradientDrawable().apply{setColor(0xff0f6e62.toInt());cornerRadius=dp(14).toFloat()}
-        collect.setTextColor(Color.WHITE)
+        collect.background=GradientDrawable().apply{setColor(colors[0]);cornerRadius=dp(14).toFloat()}
+        collect.setTextColor(Brand.text(colors[0]))
         root.addView(collect,LinearLayout.LayoutParams(-1,dp(54)).apply{bottomMargin=dp(8)})
         if(cart.size>=2)addButton(body,"Guardar carrito como combo"){
             val name=field("Nombre del combo")
@@ -1479,6 +1471,15 @@ class MainActivity : Activity() {
                 render()
             }.show()
     }
+    private fun palettePreview()=row().apply{
+        swatches.forEachIndexed{i,c->
+            addView(TextView(this@MainActivity).apply{
+                text="Aa";textSize=18f;gravity=Gravity.CENTER
+                contentDescription="Color "+(i+1);setTextColor(Brand.text(c))
+                background=GradientDrawable().apply{setColor(c);cornerRadius=dp(10).toFloat()}
+            },LinearLayout.LayoutParams(0,dp(48),1f).apply{rightMargin=dp(5)})
+        }
+    }
     private fun renderSettings(){
         body.addView(title("Configuración del negocio",24f))
         val props=listOf(
@@ -1554,7 +1555,7 @@ class MainActivity : Activity() {
         }
         body.addView(themeSpinner)
         val autoColor=CheckBox(this).apply{
-            text="Aplicar el color principal del logo";setTextColor(ink)
+            text="Usar la paleta del negocio";setTextColor(ink)
             isChecked=appearance.getBoolean("use_logo_colors",false)
             setOnCheckedChangeListener{_,checked->
                 appearance.edit().putBoolean("use_logo_colors",checked).apply()
@@ -1562,6 +1563,7 @@ class MainActivity : Activity() {
             }
         }
         body.addView(autoColor)
+        body.addView(palettePreview())
         body.addView(info("Los datos del negocio se incluirán en el respaldo de Google Drive cuando esté conectado."))
         body.addView(info("Contabilidad en córdobas. Seleccione Mixto para recibir dólares y córdobas o combinar efectivo con pagos bancarios."))
     }
@@ -1819,14 +1821,11 @@ class MainActivity : Activity() {
             if(resultCode==RESULT_OK && data?.data!=null){
                 val uri=data.data!!
                 try{
-                    contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    val bitmap=contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it)}
-                        ?:error("No se pudo leer el logo")
-                    val scaled=android.graphics.Bitmap.createScaledBitmap(bitmap,1,1,true)
-                    val pixel=scaled.getPixel(0,0)
-                    val accent=if(androidxColorLuminance(pixel)>0.93)0xff176d56.toInt() else pixel or 0xff000000.toInt()
-                    appearance.edit().putString("logo_uri",uri.toString()).putInt("logo_accent",accent).apply()
-                    toast("Logo guardado. Active colores del logo si desea usar su paleta.")
+                    loadLogo(uri)
+                    val file=java.io.File(filesDir,"marca.png")
+                    file.outputStream().use{check(logoBitmap!!.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it))}
+                    appearance.edit().putString("logo_uri",Uri.fromFile(file).toString()).putBoolean("use_logo_colors",true).apply()
+                    toast("Logo y paleta guardados")
                     render()
                 }catch(e:Exception){toast("No se pudo cargar el logo: "+e.message)}
             }
