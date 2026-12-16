@@ -149,3 +149,6 @@ Instalar openpyxl==3.1.5. Ejecutar python3 laboratorio/excel.py libro.xlsx > pro
 
 ## feature/nexo-pos-09-atajos
 Probar en Venta y Fiados con datos ficticios. F8 abre revisión y nunca confirma el cobro. Solo abrir WhatsApp tras revisar destinatario y texto. Validación local con node --test scripts/nexo-control/*.test.mjs (75 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-pos-10-fidelizacion
+Usar loyalty únicamente en laboratorio con tasa aprobada por el negocio. Política de saldo negativo experimental pendiente de aprobación. Validación local con node --test scripts/nexo-control/*.test.mjs (76 pruebas). Mantener el despliegue privado.

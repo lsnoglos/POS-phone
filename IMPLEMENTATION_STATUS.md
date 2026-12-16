@@ -68,3 +68,5 @@ Recuperación adicional sobre fdedd90e. Se reconstruye el índice de Drive por n
 **feature/nexo-pos-08-excel** desde feature/nexo-control-14-renovacion (e80dfb51). Importación web desde portapapeles de Excel, TSV y CSV simple. Conversor XLSX local sin evaluación de fórmulas. Prueba con libro real, sin escritura en servidor real. Node local con servicios simulados, 73 pruebas aprobadas. Pendiente validación real.
 
 **feature/nexo-pos-09-atajos** desde feature/nexo-pos-08-excel (071a6462). Atajos F2, F4 y F8, lectura con Enter y recordatorios de fiado revisables sin envío automático. Consulta de estado separada por negocio. Node local con servicios simulados, 75 pruebas aprobadas. Pendiente validación real.
+
+**feature/nexo-pos-10-fidelizacion** desde feature/nexo-pos-09-atajos (0d678bd2). Libro de puntos SQLite por cliente y negocio con tasa histórica, canjes y reversión idempotente. Cancelar una venta ya canjeada permite saldo negativo y bloquea nuevos canjes. Node local con servicios simulados, 76 pruebas aprobadas. Pendiente validación real.

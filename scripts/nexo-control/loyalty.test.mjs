@@ -1,0 +1,23 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {loyalty} from "../../laboratorio/loyalty.mjs";
+test("puntos aislados, canje y reversión única con regla histórica",()=>{
+  const db=new DatabaseSync(":memory:");
+  const a=loyalty(db,"A"),b=loyalty(db,"B");
+  const sale=()=>a.record("cliente","venta1","venta",{netCents:999,centsPerPoint:100});
+  assert.equal(sale().delta,9);
+  sale();
+  assert.equal(a.balance("cliente"),9);
+  assert.equal(b.balance("cliente"),0);
+  assert.throws(()=>a.record("otro","rev","reversion",{original:"venta1"}));
+  assert.throws(()=>a.record("cliente","venta1","venta",{netCents:999,centsPerPoint:1}));
+  a.record("cliente","canje1","canje",{points:4});
+  assert.throws(()=>a.record("cliente","canje2","canje",{points:6}));
+  a.record("cliente","rev","reversion",{original:"venta1"});
+  assert.equal(a.balance("cliente"),-4);
+  assert.throws(()=>a.record("cliente","rev2","reversion",{original:"venta1"}));
+  a.record("cliente","rev3","reversion",{original:"canje1"});
+  assert.equal(a.balance("cliente"),0);
+  db.close();
+});
