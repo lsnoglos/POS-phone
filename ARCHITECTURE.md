@@ -135,3 +135,6 @@ Libro de puntos SQLite por cliente y negocio con tasa histórica, canjes y rever
 
 ## feature/nexo-windows-02-conflictos
 Simulación local de recepción de operaciones versionadas. Un UUID por negocio y comando, transacción de lote, resultado persistido y conflictos visibles. No existe servicio de red ni habilitación multicaja.
+
+## feature/nexo-pos-11-etiquetas
+Android genera y reconoce CODE 128 con UUID compatible con web. Web ofrece etiquetas de 58 y 80 mm o carta, con nombre y precio opcionales.

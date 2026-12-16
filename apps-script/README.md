@@ -155,3 +155,6 @@ Usar loyalty únicamente en laboratorio con tasa aprobada por el negocio. Polít
 
 ## feature/nexo-windows-02-conflictos
 Prueba conflicts.test.mjs con dos emisores simulados. No compartir SQLite ni sincronizar copias de archivos. La resolución exige releer el estado y decidir explícitamente con otro UUID. Validación local con node --test scripts/nexo-control/*.test.mjs (77 pruebas). Mantener el despliegue privado.
+
+## feature/nexo-pos-11-etiquetas
+En Android elegir Etiquetas y CODE 128. En web elegir papel y marcar CODE 128. Cinco pruebas específicas de identificación y cálculo. Sin impresora física ni cámara real. Validación local con node --test scripts/nexo-control/*.test.mjs (77 pruebas). Mantener el despliegue privado.

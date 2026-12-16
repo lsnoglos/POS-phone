@@ -158,6 +158,7 @@ export async function invoiceBlob(sale: SaleDoc, format: "58" | "80" | "letter")
 }
 
 export type LabelOptions = {
+  thermal?: 58 | 80;
   businessName: string;
   currency: string;
   cols: number;
@@ -178,9 +179,11 @@ export type LabelOptions = {
 export async function labelsBlob(options: LabelOptions) {
   const { jsPDF } = await import("jspdf");
   const JsBarcode = (await import("jsbarcode")).default;
-  const grid = labelGrid(options);
+  const grid = options.thermal ? {cells:[{x:2,y:2,w:options.thermal-4,h:46}]} : labelGrid(options);
   const slots = options.products.flatMap((product) => Array.from({ length: options.copies }, () => product));
-  const doc = new jsPDF({ unit: "mm", format: "letter" });
+  const doc = options.thermal
+    ? new jsPDF({unit:"mm",orientation:"landscape",format:[options.thermal,50]})
+    : new jsPDF({ unit: "mm", format: "letter" });
   let page = 0;
   for (let index = 0; index < slots.length; index += 1) {
     const cellIndex = index % grid.cells.length;
@@ -231,7 +234,7 @@ export async function labelsBlob(options: LabelOptions) {
     if (options.showBarcode && product.barcode && cursor < cell.y + cell.h - 8) {
       try {
         const canvas = document.createElement("canvas");
-        JsBarcode(canvas, product.barcode, { format: "CODE128", displayValue: false, margin: 20, height: 80 });
+        JsBarcode(canvas, product.barcode, { format: "CODE128", displayValue: false, margin: 0, marginLeft:20, marginRight:20, height: 80 });
         doc.addImage(canvas.toDataURL("image/png"), "PNG", cell.x + 2, cursor, cell.w - 4, 7);
       } catch {
         throw new Error("No se pudo imprimir el código de " + product.name);

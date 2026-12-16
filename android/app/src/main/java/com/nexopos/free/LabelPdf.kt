@@ -19,11 +19,12 @@ object LabelPdf {
     data class Layout(
         val columns:Int=2,val rows:Int=5,val copies:Int=1,
         val marginMm:Float=10f,val gapMm:Float=2f,
-        val showPhoto:Boolean=true,val showBusiness:Boolean=true
+        val showPhoto:Boolean=true,val showBusiness:Boolean=true,val linear:Boolean=false
     ){
         fun validated():Layout{
             require(columns in 1..4 && rows in 1..10 && copies in 1..50){"Columnas, filas o copias fuera de rango"}
             require(marginMm in 4f..20f && gapMm in 0f..8f){"Márgenes inválidos"}
+            require(!linear || (columns<=2 && rows<=6)){"CODE 128 requiere hasta dos columnas y seis filas"}
             return this
         }
     }
@@ -82,7 +83,7 @@ object LabelPdf {
                     val reserved=min(29f,cellHeight*0.33f)
                     val visualArea=cellHeight-(top-y)-reserved-pad
                     val qrSize=min(min(cellWidth*0.35f,visualArea),68f).coerceAtLeast(18f)
-                    val photoSize=if(o.showPhoto)qrSize else 0f
+                    val photoSize=if(o.showPhoto && !o.linear)qrSize else 0f
                     if(photoSize>0f&&p.photo.isNotBlank()&&!p.photo.startsWith("drive:")){
                         try{
                             context.contentResolver.openInputStream(Uri.parse(p.photo))?.use{input->
@@ -95,10 +96,23 @@ object LabelPdf {
                             }
                         }catch(_:Exception){/* Missing photo must not block QR printing. */}
                     }
-                    val qr=barcode("nexo:p:"+p.id,256)
-                    val qx=x+cellWidth-pad-qrSize
-                    canvas.drawBitmap(qr,null,RectF(qx,top+2,qx+qrSize,top+qrSize+2),null)
-                    qr.recycle()
+                    if(o.linear){
+                        val code=InternalCode.encode(p.id)
+                        val bars=com.google.zxing.oned.Code128Writer().encode(code)
+                        val unit=(cellWidth-2*pad)/(bars.size+20)
+                        val paint=Paint().apply{color=Color.BLACK}
+                        for(k in bars.indices) if(bars[k]){
+                            val left=x+pad+(10+k)*unit
+                            canvas.drawRect(left,top+2,left+unit,top+visualArea-10,paint)
+                        }
+                        paint.textSize=7f
+                        canvas.drawText(code,x+pad,top+visualArea,paint)
+                    }else{
+                        val qr=barcode("nexo:p:"+p.id,256)
+                        val qx=x+cellWidth-pad-qrSize
+                        canvas.drawBitmap(qr,null,RectF(qx,top+2,qx+qrSize,top+qrSize+2),null)
+                        qr.recycle()
+                    }
                     val nameY=y+cellHeight-reserved+7f
                     black.typeface=android.graphics.Typeface.DEFAULT_BOLD
                     black.textSize=min(11f,cellHeight*0.135f)

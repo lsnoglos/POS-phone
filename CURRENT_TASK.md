@@ -1,6 +1,6 @@
-# Continuidad · feature/nexo-windows-02-conflictos
+# Continuidad · feature/nexo-pos-11-etiquetas
 
-Base feature/nexo-pos-10-fidelizacion en 6bf2f69e. Simulación local de recepción de operaciones versionadas. Un UUID por negocio y comando, transacción de lote, resultado persistido y conflictos visibles. No existe servicio de red ni habilitación multicaja.
+Base feature/nexo-windows-02-conflictos en c91ae97b. Android genera y reconoce CODE 128 con UUID compatible con web. Web ofrece etiquetas de 58 y 80 mm o carta, con nombre y precio opcionales.
 
-Siguiente avance — Revisar CI y documentación de continuidad. Antes de integración real diseñar conciliación, autorización y migración por instalación.
+Siguiente avance — Validar en hardware la densidad de barras. Revisar CI y pendientes de comercialización.
 Mantener Access API cerrada, sin activación comercial ni emisión real. Sin fusionar main. Verificar el último SHA remoto y ejecutar node --test scripts/nexo-control/*.test.mjs. Pendientes Google real, Firebase y pruebas físicas.

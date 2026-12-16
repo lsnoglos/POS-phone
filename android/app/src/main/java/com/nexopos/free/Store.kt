@@ -76,6 +76,11 @@ class Store(context:Context):SQLiteOpenHelper(context,"nexo_local.db",null,5){
     }
     @Synchronized fun findCode(raw:String):Product? {
         val code=raw.trim()
+        val internal=InternalCode.decode(code)
+        if(internal!=null) {
+            return products().filter{it.id.equals(internal,true) || it.barcode==code}
+                .singleOrNull()?.takeIf{it.id.equals(internal,true)}
+        }
         val id=code.removePrefix("nexo:p:")
         return products().firstOrNull { it.id==id || (it.barcode.isNotBlank() && it.barcode==code) }
     }

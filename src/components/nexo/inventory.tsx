@@ -70,6 +70,9 @@ export function Inventory() {
   const [showLabels, setShowLabels] = useState(false);
   const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
   const [labelCopies, setLabelCopies] = useState("1");
+  const [paper,setPaper]=useState("letter");
+  const [labelName,setLabelName]=useState(true);
+  const [labelPrice,setLabelPrice]=useState(true);
   const [linear, setLinear] = useState(false);
   const [labelPhotos, setLabelPhotos] = useState(true);
   const blankRow = () => ({ name: "", cost: "", price: "", qty: "0" });
@@ -283,7 +286,13 @@ export function Inventory() {
           </div>
           {showLabels && (
             <div className="card space-y-3 p-3">
-              <p className="font-semibold">Etiquetas en hoja carta</p>
+              <Field label="Papel de etiquetas"><Select value={paper} onChange={e=>setPaper(e.target.value)}>
+                <option value="letter">Carta adhesiva</option>
+                <option value="58">Térmico 58 × 50 mm</option>
+                <option value="80">Térmico 80 × 50 mm</option>
+              </Select></Field>
+              <label className="flex gap-2"><input type="checkbox" checked={labelName} onChange={e=>setLabelName(e.target.checked)} /> Mostrar nombre</label>
+              <label className="flex gap-2"><input type="checkbox" checked={labelPrice} onChange={e=>setLabelPrice(e.target.checked)} /> Mostrar precio</label>
               <label className="flex gap-2"><input type="checkbox" checked={linear} onChange={e=>setLinear(e.target.checked)} /> CODE 128 interno en lugar de QR</label>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={Boolean(products.data?.length) && selectedProducts.length === products.data?.length}
@@ -299,8 +308,9 @@ export function Inventory() {
               <Button type="button" disabled={!selectedProducts.length || !Number.isInteger(Number(labelCopies)) || Number(labelCopies) < 1 || Number(labelCopies) > 50}
                 onClick={() => void downloadPdf(() => labelsBlob({
                   businessName: business.name, currency: business.currency, cols: 2, rows: 5,
-                  marginMm: 10, gapX: 2, gapY: 2, showPhoto: labelPhotos,
-                  showName: true, showPrice: true, showQr: !linear, showBarcode: linear,
+                  marginMm: 10, gapX: 2, gapY: 2, showPhoto: !linear && labelPhotos,
+                  thermal: paper==="58"?58:paper==="80"?80:undefined,
+                  showName: labelName, showPrice: labelPrice, showQr: !linear, showBarcode: linear,
                   showBusiness: true, copies: Number(labelCopies),
                   products: (products.data ?? []).filter((item) => selectedProducts.includes(item.id))
                     .map(item=>linear ? {...item, barcode:internalCode(item.id)} : item),

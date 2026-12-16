@@ -587,7 +587,7 @@ class MainActivity : Activity() {
     }
     private fun renderSale(){
         body.addView(title("Nueva venta",25f))
-        val scan=btn("▣  Escanear QR continuamente"){openScanner()}
+        val scan=btn("▣  Escanear QR o barras"){openScanner()}
         scan.background=GradientDrawable().apply{setColor(0xff5265c9.toInt());cornerRadius=dp(14).toFloat()}
         scan.setTextColor(Color.WHITE)
         body.addView(scan,LinearLayout.LayoutParams(-1,dp(52)).apply{bottomMargin=dp(8)})
@@ -814,7 +814,7 @@ class MainActivity : Activity() {
         body.addView(title("Inventario"))
         val tools=row()
         tools.addView(btn("+ Producto"){productDialog(null)},LinearLayout.LayoutParams(0,dp(45),1f).apply{rightMargin=dp(5)})
-        tools.addView(btn("Etiquetas QR"){createPdf()},LinearLayout.LayoutParams(0,dp(45),1f).apply{leftMargin=dp(5)})
+        tools.addView(btn("Etiquetas"){createPdf()},LinearLayout.LayoutParams(0,dp(45),1f).apply{leftMargin=dp(5)})
         body.addView(tools,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(10)})
         val list=store.products()
         body.addView(info("Registrados: "+list.size+". Pulse un producto para editar sus datos."))
@@ -1480,7 +1480,7 @@ class MainActivity : Activity() {
         val products=store.products()
         if(products.isEmpty()){toast("Registre productos primero");return}
         val box=column().apply{setPadding(dp(14),dp(6),dp(14),0)}
-        box.addView(info("Elija artículos y medidas para imprimir etiquetas con QR en papel carta."))
+        box.addView(info("Para CODE 128 use una o dos columnas y hasta seis filas."))
         val cols=field("Columnas (1 a 4)",pdfOptions.columns.toString(),true)
         val rows=field("Filas (1 a 10)",pdfOptions.rows.toString(),true)
         val copies=field("Copias por producto (1 a 50)",pdfOptions.copies.toString(),true)
@@ -1503,6 +1503,14 @@ class MainActivity : Activity() {
 
         val photos=CheckBox(this).apply{text="Incluir fotografía si existe";isChecked=pdfOptions.showPhoto;setTextColor(if(lightTheme())ink else Color.WHITE);buttonTintList=android.content.res.ColorStateList.valueOf(if(lightTheme())0xff087e69.toInt() else 0xff85e6c8.toInt())}
         val business=CheckBox(this).apply{text="Mostrar nombre del negocio";isChecked=pdfOptions.showBusiness;setTextColor(if(lightTheme())ink else Color.WHITE);buttonTintList=android.content.res.ColorStateList.valueOf(if(lightTheme())0xff087e69.toInt() else 0xff85e6c8.toInt())}
+        val linear=CheckBox(this).apply{
+            text="CODE 128 interno (sin foto)"
+            isChecked=pdfOptions.linear
+            setTextColor(if(lightTheme())ink else Color.WHITE)
+            setOnCheckedChangeListener{_,checked->photos.isEnabled=!checked}
+        }
+        photos.isEnabled=!linear.isChecked
+        box.addView(linear)
         box.addView(photos);box.addView(business)
         box.addView(title("Seleccionar productos",16f))
         val checkboxes=products.map{p->
@@ -1510,7 +1518,7 @@ class MainActivity : Activity() {
                 .also{box.addView(it)}
         }
         val scroll=ScrollView(this).apply{addView(box)}
-        val dialog=AlertDialog.Builder(this,if(lightTheme())android.app.AlertDialog.THEME_DEVICE_DEFAULT_LIGHT else android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK).setTitle("Etiquetas QR · hoja carta")
+        val dialog=AlertDialog.Builder(this,if(lightTheme())android.app.AlertDialog.THEME_DEVICE_DEFAULT_LIGHT else android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK).setTitle("Etiquetas · hoja carta")
             .setView(scroll).setNegativeButton("Cancelar",null)
             .setPositiveButton("Generar PDF",null).create()
         dialog.setOnShowListener{
@@ -1523,7 +1531,7 @@ class MainActivity : Activity() {
                         copies.text.toString().toInt(),
                         margin.text.toString().replace(",",".").toFloat(),
                         gap.text.toString().replace(",",".").toFloat(),
-                        photos.isChecked,business.isChecked).validated()
+                        photos.isChecked,business.isChecked,linear.isChecked).validated()
                     pendingPdf=true
                     val intent=Intent(Intent.ACTION_CREATE_DOCUMENT).apply{
                         addCategory(Intent.CATEGORY_OPENABLE);type="application/pdf"
