@@ -13,3 +13,9 @@ node_modules/
 apps-script/**/credentials*.json
 apps-script/**/client_secret*.json
 apps-script/**/service-account*.json
+
+# Android development identity: configuration and private signing material
+android/**/google-services.json
+*.jks
+*.keystore
+*.pfx
